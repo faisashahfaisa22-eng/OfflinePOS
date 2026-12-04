@@ -1,5 +1,8 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../core/cloud/cloud_account.dart';
+import '../../core/security/local_auth_service.dart';
 import 'sandbox/mock_payment_service.dart';
 
 /// Internal-only payment foundation screen.
@@ -16,6 +19,8 @@ class _PaymentHubPageState extends State<PaymentHubPage> {
   final TextEditingController _amountController =
       TextEditingController(text: '125.00');
   String _currency = 'AFN';
+  final List<Map<String, dynamic>> _serverHistory = [];
+  bool _sending = false;
 
   @override
   void dispose() {
@@ -43,7 +48,7 @@ class _PaymentHubPageState extends State<PaymentHubPage> {
   String _money(int minor, String currency) =>
       '$currency ${(minor / 100).toStringAsFixed(2)}';
 
-  void _createMockPayment() {
+  Future<void> _createMockPayment() async {
     final amountMinor = _toMinorUnits(_amountController.text);
     if (amountMinor == null || amountMinor <= 0) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -51,19 +56,90 @@ class _PaymentHubPageState extends State<PaymentHubPage> {
       );
       return;
     }
-    final key =
-        'QAMVIO-${DateTime.now().microsecondsSinceEpoch}-${_sandbox.transactions.length}';
+    if (_sandbox.isFrozen || _sending) return;
+
+    final localUser = LocalAuthService.instance.current;
+    if (localUser == null) return;
+    final passwordController = TextEditingController();
+    final password = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Verify your account'),
+        content: TextField(
+          controller: passwordController,
+          autofocus: true,
+          obscureText: true,
+          decoration: const InputDecoration(
+            labelText: 'Current QAMVIO password',
+          ),
+          onSubmitted: (value) => Navigator.pop(dialogContext, value),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, passwordController.text),
+            child: const Text('Verify & continue'),
+          ),
+        ],
+      ),
+    );
+    passwordController.dispose();
+    if (!mounted || password == null || password.isEmpty) return;
+
+    setState(() => _sending = true);
     try {
+      // Re-check the local password without changing or exporting the DEK.
+      await LocalAuthService.instance.verifyCurrentCredentials(password);
+
+      // This is the existing Supabase Auth account used by QAMVIO cloud backup.
+      // It provides a genuine JWT; the publishable key alone is never identity.
+      final cloudResult = await CloudAccount.signIn(localUser.loginId, password);
+      if (cloudResult != CloudSignInResult.signedIn ||
+          Supabase.instance.client.auth.currentSession == null) {
+        throw StateError(
+          cloudResult == CloudSignInResult.needsConfirmation
+              ? 'Confirm your existing cloud account first, then sign in again.'
+              : 'Cloud account sign-in failed ($cloudResult). Check internet and cloud account confirmation.',
+        );
+      }
+
+      final key =
+          'QAMVIO-${DateTime.now().microsecondsSinceEpoch}-${_serverHistory.length}';
+      final response = await Supabase.instance.client.functions.invoke(
+        'qamvio-pay-sandbox',
+        body: {'amountMinor': amountMinor, 'currency': _currency},
+        headers: {'Idempotency-Key': key},
+      );
+      if (response.status < 200 || response.status >= 300) {
+        throw StateError('Sandbox returned HTTP ${response.status}.');
+      }
+      final data = Map<String, dynamic>.from(response.data as Map);
+      if (data['testOnly'] != true || data['transactionId'] == null) {
+        throw StateError('Unexpected sandbox response; no payment was recorded in the app.');
+      }
+
+      // Keep the UI history explicitly marked as synthetic test records.
       _sandbox.create(
         amountMinor: amountMinor,
         currency: _currency,
         idempotencyKey: key,
       );
-      setState(() {});
-    } on Object catch (error) {
+      if (!mounted) return;
+      setState(() => _serverHistory.insert(0, data));
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Sandbox rejected request: $error')),
+        SnackBar(content: Text('Test record saved: ${data['transactionId']}')),
       );
+    } on Object catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Sandbox request failed: $error')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _sending = false);
     }
   }
 
@@ -183,10 +259,19 @@ class _PaymentHubPageState extends State<PaymentHubPage> {
                   ),
                   const SizedBox(height: 12),
                   FilledButton.icon(
-                    onPressed:
-                        _sandbox.isFrozen ? null : _createMockPayment,
-                    icon: const Icon(Icons.add_card_rounded),
-                    label: const Text('Create test request'),
+                    onPressed: _sandbox.isFrozen || _sending
+                        ? null
+                        : _createMockPayment,
+                    icon: _sending
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.add_card_rounded),
+                    label: Text(_sending
+                        ? 'Connecting to secure sandbox...'
+                        : 'Create test request'),
                   ),
                   const SizedBox(height: 8),
                   SwitchListTile(
@@ -207,7 +292,23 @@ class _PaymentHubPageState extends State<PaymentHubPage> {
           const SizedBox(height: 16),
           _sectionTitle(context, 'Test request history'),
           const SizedBox(height: 8),
-          if (transactions.isEmpty)
+          for (final record in _serverHistory)
+            Card(
+              child: ListTile(
+                leading: const CircleAvatar(
+                  child: Icon(Icons.cloud_done_rounded),
+                ),
+                title: Text(
+                  '${record['currency']} ${((record['amountMinor'] as num) / 100).toStringAsFixed(2)}',
+                ),
+                subtitle: Text(
+                  '${record['transactionId']}\\n${record['status']}',
+                ),
+                isThreeLine: true,
+                trailing: const Chip(label: Text('SERVER TEST')),
+              ),
+            ),
+          if (transactions.isEmpty && _serverHistory.isEmpty)
             const Card(
               child: Padding(
                 padding: EdgeInsets.all(18),

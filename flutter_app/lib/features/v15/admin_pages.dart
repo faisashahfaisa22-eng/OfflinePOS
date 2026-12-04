@@ -1,6 +1,6 @@
 import 'package:cryptography/cryptography.dart'
     show SecretBoxAuthenticationError;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:sqflite_sqlcipher/sqflite.dart';
 
 import '../../core/database/app_database.dart';

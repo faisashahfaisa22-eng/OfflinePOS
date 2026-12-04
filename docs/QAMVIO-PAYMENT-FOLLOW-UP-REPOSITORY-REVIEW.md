@@ -13,7 +13,7 @@ Scope: payment hub, local mock service/tests, Supabase mock Edge Function and mi
 - Payment hub navigation is restricted to the local Admin role. This is a UI restriction only, not server authorization for future money movement.
 - The Chrome PWA workflow completed successfully on 2026-12-04: Analyze, Flutter tests, encrypted SQLite persistence/wrong-key checks, web release build, offline service-worker and install metadata checks, artifact packaging/upload.
 - The Flutter mock service now enforces the same 16–128 character idempotency-key length as the Edge Function and the same maximum amount minor-unit ceiling. Boundary tests were added.
-- The Edge Function's input checks were extracted into a pure validation module with Deno tests for idempotency-key boundaries, positive safe-integer amounts, supported currencies, and JSON object shape. A separate least-privilege CI workflow now runs those tests and type-checks the function.
+- The Edge Function's input checks were extracted into a pure validation module with Deno tests for idempotency-key boundaries, positive safe-integer amounts, supported currencies, and JSON object shape. A separate least-privilege CI workflow now runs those tests and type-checks the function; the run completed successfully on 2026-12-04.
 
 ## Important remaining gaps (not production-ready)
 

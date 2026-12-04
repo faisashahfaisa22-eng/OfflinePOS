@@ -41,7 +41,7 @@ class _PaymentHubPageState extends State<PaymentHubPage> {
   }
 
   String _money(int minor, String currency) =>
-      '\$currency \${(minor / 100).toStringAsFixed(2)}';
+      '$currency ${(minor / 100).toStringAsFixed(2)}';
 
   void _createMockPayment() {
     final amountMinor = _toMinorUnits(_amountController.text);
@@ -52,7 +52,7 @@ class _PaymentHubPageState extends State<PaymentHubPage> {
       return;
     }
     final key =
-        'QAMVIO-\${DateTime.now().microsecondsSinceEpoch}-\${_sandbox.transactions.length}';
+        'QAMVIO-${DateTime.now().microsecondsSinceEpoch}-${_sandbox.transactions.length}';
     try {
       _sandbox.create(
         amountMinor: amountMinor,
@@ -62,7 +62,7 @@ class _PaymentHubPageState extends State<PaymentHubPage> {
       setState(() {});
     } on Object catch (error) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Sandbox rejected request: \$error')),
+        SnackBar(content: Text('Sandbox rejected request: $error')),
       );
     }
   }
@@ -230,7 +230,7 @@ class _PaymentHubPageState extends State<PaymentHubPage> {
                     transaction.currency,
                   )),
                   subtitle: Text(
-                    '\${transaction.id}\\n\${transaction.status.name}',
+                    '${transaction.id}\n${transaction.status.name}',
                   ),
                   isThreeLine: true,
                   trailing: const Chip(label: Text('TEST')),
@@ -268,7 +268,7 @@ class _PaymentHubPageState extends State<PaymentHubPage> {
           title: Text(title, style: const TextStyle(fontWeight: FontWeight.w800)),
           subtitle: Padding(
             padding: const EdgeInsets.only(top: 4),
-            child: Text('\$detail\\n\$status'),
+            child: Text('$detail\n$status'),
           ),
           isThreeLine: true,
         ),

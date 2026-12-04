@@ -86,3 +86,23 @@ This is a repository migration only. It has **not** been applied to any Supabase
 - Verify a second user cannot read the business or membership before being added through a future authorized invitation flow.
 - Verify authenticated clients cannot INSERT, UPDATE, or DELETE business or membership rows directly.
 - Add automated SQL/RLS tests before any production deployment.
+
+
+## Follow-up: caller-scoped business role authorization
+
+A second migration, `supabase/migrations/20261204173000_qamvio_business_role_check.sql`, adds `qamvio_has_business_role(business_id, allowed_roles)`.
+
+- It derives the user only from `auth.uid()`; callers cannot supply another user ID.
+- It returns only whether the current user has one of the requested, allow-listed roles in that business.
+- It is read-only, uses a fixed empty search path, and is executable only by authenticated users.
+- It does not grant access to invoices or payments by itself. Every future tenant-owned table and Edge Function must still enforce its own business_id predicate and role policy.
+
+### Required authorization test cases
+
+1. Unauthenticated call returns false.
+2. User A with owner membership returns true for owner/admin and false for cashier/viewer if those roles are not assigned.
+3. User B with membership in Business B cannot pass role checks for Business A.
+4. Unknown role names and empty/null role arrays return false.
+5. No caller can use this function to inspect another user's membership or change a role.
+
+The two membership migrations and this helper remain unapplied repository SQL until an isolated Supabase test project is provisioned and the tests are run there.

@@ -1,7 +1,7 @@
 # QAMVIO local account ↔ Supabase Auth linking design
 
 Date: 2026-12-04
-Status: design gate — do not enable app-to-Edge-Function calls until implemented and tested.
+Status: staged implementation — local re-authentication helper added; remote OTP, identity binding, membership checks, and end-to-end tests remain release gates. Do not enable app-to-Edge-Function calls yet.
 
 ## 1. Current verified behavior
 
@@ -34,7 +34,7 @@ Non-goals:
 
 ### Step A — local re-authentication
 1. User signs in locally as the business owner/admin.
-2. Before linking, prompt for the current local password and verify it locally. Add a dedicated `verifyCurrentCredentials` method that verifies the password-wrapped DEK without changing the active session or exposing the DEK.
+2. Before linking, prompt for the current local password and verify it locally using `LocalAuthService.verifyCurrentCredentials`. This helper verifies the password-wrapped DEK against the currently unlocked DEK, zeroes the temporary unwrapped key, and does not change the active session, password, or recovery code.
 3. Explain that the remote account is separate and is used for cloud identity, membership, and online features.
 4. Do not proceed if the local user is inactive or is not authorized by the business owner policy.
 
@@ -82,7 +82,7 @@ Never use a service-role key in Flutter, browser/PWA code, or a public repositor
 ## 6. Required implementation and test gates
 
 ### Local authentication tests
-- Correct password verification succeeds; incorrect password fails.
+- `verifyCurrentCredentials` helper is implemented; add platform-backed tests for correct password success, incorrect password failure, lockout behavior, and unchanged session/key state before enabling the linking UI.
 - Re-authentication does not change session, rotate recovery code, or expose key material.
 - Inactive local accounts cannot initiate linking.
 - Offline login remains available when Supabase is unreachable.

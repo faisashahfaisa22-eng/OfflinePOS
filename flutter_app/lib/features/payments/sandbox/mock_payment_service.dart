@@ -48,7 +48,7 @@ class MockPaymentTransaction {
 }
 
 class MockPaymentService {
-  MockPaymentService({this.maxAmountMinor = 100000000});
+  MockPaymentService({this.maxAmountMinor = 99999999});
 
   final int maxAmountMinor;
   final Map<String, MockPaymentTransaction> _byIdempotencyKey = {};
@@ -80,8 +80,8 @@ class MockPaymentService {
       throw ArgumentError.value(currency, 'currency', 'Unsupported mock currency.');
     }
     final key = idempotencyKey.trim();
-    if (key.isEmpty) {
-      throw ArgumentError.value(idempotencyKey, 'idempotencyKey', 'Idempotency key is required.');
+    if (key.length < 16 || key.length > 128) {
+      throw ArgumentError.value(idempotencyKey, 'idempotencyKey', 'Idempotency key must be 16 to 128 characters.');
     }
 
     final existing = _byIdempotencyKey[key];

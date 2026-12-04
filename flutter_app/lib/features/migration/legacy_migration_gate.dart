@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/migration/legacy_migration_service.dart';
 import '../../core/ui/qamvio_ui.dart';

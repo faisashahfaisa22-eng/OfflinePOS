@@ -3,6 +3,12 @@
 // It stores synthetic test records only. It is not a wallet, ledger, or payment receipt.
 
 import { createClient } from "npm:@supabase/supabase-js@2";
+import {
+  isJsonObject,
+  isSupportedTestCurrency,
+  isValidAmountMinor,
+  isValidIdempotencyKey,
+} from "./validation.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Headers":
@@ -84,10 +90,7 @@ Deno.serve(async (request: Request) => {
   }
 
   const idempotencyKey = request.headers.get("Idempotency-Key")?.trim();
-  if (
-    !idempotencyKey || idempotencyKey.length < 16 ||
-    idempotencyKey.length > 128
-  ) {
+  if (!isValidIdempotencyKey(idempotencyKey)) {
     return json(400, { error: "valid_idempotency_key_required" }, origin);
   }
 
@@ -98,7 +101,7 @@ Deno.serve(async (request: Request) => {
     return json(400, { error: "invalid_json" }, origin);
   }
 
-  if (!body || typeof body !== "object" || Array.isArray(body)) {
+  if (!isJsonObject(body)) {
     return json(400, { error: "invalid_request" }, origin);
   }
 
@@ -106,13 +109,10 @@ Deno.serve(async (request: Request) => {
   const amountMinor = payload.amountMinor;
   const currency = payload.currency;
 
-  if (
-    typeof amountMinor !== "number" || !Number.isSafeInteger(amountMinor) ||
-    amountMinor <= 0 || amountMinor > 99_999_999
-  ) {
+  if (!isValidAmountMinor(amountMinor)) {
     return json(400, { error: "invalid_amount_minor" }, origin);
   }
-  if (currency !== "AFN" && currency !== "USD") {
+  if (!isSupportedTestCurrency(currency)) {
     return json(400, { error: "unsupported_test_currency" }, origin);
   }
 

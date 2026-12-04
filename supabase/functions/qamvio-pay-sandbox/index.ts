@@ -31,9 +31,8 @@ async function sha256Hex(value: string): Promise<string> {
     "SHA-256",
     new TextEncoder().encode(value),
   );
-  return [...new Uint8Array(digest)].map((b) =>
-    b.toString(16).padStart(2, "0")
-  ).join("");
+  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
 }
 
 async function stableTestId(userId: string, keyHash: string): Promise<string> {
@@ -85,8 +84,10 @@ Deno.serve(async (request: Request) => {
   }
 
   const idempotencyKey = request.headers.get("Idempotency-Key")?.trim();
-  if (!idempotencyKey || idempotencyKey.length < 16 ||
-    idempotencyKey.length > 128) {
+  if (
+    !idempotencyKey || idempotencyKey.length < 16 ||
+    idempotencyKey.length > 128
+  ) {
     return json(400, { error: "valid_idempotency_key_required" }, origin);
   }
 
@@ -105,8 +106,10 @@ Deno.serve(async (request: Request) => {
   const amountMinor = payload.amountMinor;
   const currency = payload.currency;
 
-  if (typeof amountMinor !== "number" || !Number.isSafeInteger(amountMinor) ||
-    amountMinor <= 0 || amountMinor > 99_999_999) {
+  if (
+    typeof amountMinor !== "number" || !Number.isSafeInteger(amountMinor) ||
+    amountMinor <= 0 || amountMinor > 99_999_999
+  ) {
     return json(400, { error: "invalid_amount_minor" }, origin);
   }
   if (currency !== "AFN" && currency !== "USD") {

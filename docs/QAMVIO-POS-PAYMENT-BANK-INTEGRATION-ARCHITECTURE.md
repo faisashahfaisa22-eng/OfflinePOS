@@ -154,6 +154,7 @@ No real-money feature is enabled in the current repository. The existing qamvio-
 
 Implemented in this branch:
 - Mock payment service and unit tests.
+- Admin-only Flutter QAMVIO Pay hub screen with a clearly labelled in-memory test request panel and emergency sandbox freeze.
 - Authenticated mock-only Supabase Edge Function and test-only transaction table/migration.
 - Payment integration plan and HesabPay documentation notes.
 

@@ -2,32 +2,33 @@
 
 **Status: developer scaffold only — TEST / NO REAL MONEY**
 
-## What was added
+## What is implemented
 
 `supabase/functions/qamvio-pay-sandbox/index.ts` is an authenticated, mock-only Supabase Edge Function. It:
 
-- Requires a valid Supabase user JWT (the function config also enables gateway JWT verification).
+- Requires a valid Supabase user JWT (gateway JWT verification is enabled).
 - Fails closed unless the server environment variable `PAYMENT_MODE=mock`.
 - Accepts only positive integer minor-unit amounts and AFN/USD test labels.
-- Requires an idempotency key and derives a deterministic synthetic test ID scoped to the authenticated user.
-- Returns `awaiting_confirmation` with a persistent-looking test ID, but does not persist a transaction.
+- Requires a random idempotency key (16–128 characters); only its SHA-256 hash is stored.
+- Persists a synthetic test record in `public.qamvio_pay_mock_transactions`.
+- Enforces one record per authenticated user + idempotency key in PostgreSQL.
+- Returns the existing record for a repeated identical request; returns HTTP 409 if the same key is reused with a different amount/currency.
+- Uses user-scoped Row Level Security. Users can only read/insert their own mock rows; no client update/delete policy exists.
 - Makes no HTTP request to HesabPay, a bank, APS, or any payment provider.
-- Does not read or modify balances, sales, accounts, or a financial ledger.
 
-## Important limitations
+## Database migration
 
-This is deliberately not a complete payment backend. Deterministic IDs are only a lightweight duplicate identifier; there is no durable idempotency store, transaction history, rate limiting, audit ledger, reconciliation, webhook receiver, or provider adapter. A successful HTTP response is **not** a successful payment. Do not show this as a paid sale or wallet balance. The function is not yet wired into Flutter UI.
+Apply `supabase/migrations/20261204160000_qamvio_pay_mock_transactions.sql` to a separate development Supabase project. The table stores test metadata only. Its status constraint deliberately permits only `awaiting_confirmation`; it cannot represent a successful/paid state. It is not a financial ledger and does not update sales or wallet balances.
 
 ## Safe setup
 
 1. Deploy only to a separate Supabase development project, never the production project.
-2. Set server-side function secret `PAYMENT_MODE=mock`. Do not add provider keys.
-3. Optionally set `QAMVIO_ALLOWED_ORIGIN` to the exact development web origin. Mobile/server clients still require normal authenticated requests.
-4. Deploy with Supabase CLI: `supabase functions deploy qamvio-pay-sandbox`.
-5. Invoke using a valid development user's Supabase access token, a POST JSON body such as:
-   `{"amountMinor":12500,"currency":"AFN"}`
-   and an `Idempotency-Key` header containing a random value of at least 16 characters.
-6. Confirm the response always contains `testOnly: true`, `TEST — NO REAL MONEY`, and `awaiting_confirmation`.
+2. Apply the migration above.
+3. Set server-side function secret `PAYMENT_MODE=mock`. Do not add provider keys.
+4. Optionally set `QAMVIO_ALLOWED_ORIGIN` to the exact development web origin.
+5. Deploy with Supabase CLI: `supabase functions deploy qamvio-pay-sandbox`.
+6. Invoke using a valid development user's Supabase access token, a POST JSON body such as `{"amountMinor":12500,"currency":"AFN"}`, and an `Idempotency-Key` header with a random value of at least 16 characters.
+7. Confirm the response always contains `testOnly: true`, `TEST — NO REAL MONEY`, and `awaiting_confirmation`.
 
 Do not paste access tokens, API keys, OTPs, or wallet PINs into chat, source code, commits, or issue reports.
 
@@ -36,7 +37,8 @@ Do not paste access tokens, API keys, OTPs, or wallet PINs into chat, source cod
 - HesabPay sandbox API calls or webhook handling.
 - Bank transfers, wallet funding, cash-out, P2P, or any live provider integration.
 - Production endpoints, production credentials, or real-money feature flags.
+- Paid sale marking, wallet balances, or settlement.
 
-## Next engineering gates
+## Remaining engineering gates
 
-Before a real provider sandbox adapter is considered: create a durable server-side transaction store and idempotency constraint; add per-user rate limits and audit events; implement exact HesabPay signature verification from the current official specification; verify transactions server-to-server before any sale is marked paid; add replay/duplicate webhook tests; and complete an independent security review. Production remains separately blocked by partner contracts, DAB/legal approval, penetration testing, reconciliation and incident-response readiness.
+Add server-side rate limiting and immutable audit events; implement exact HesabPay signature verification from its current official specification; verify transactions server-to-server before any sale is marked paid; add replay/duplicate webhook tests; and complete an independent security review. Production remains blocked by partner contracts, DAB/legal approval, penetration testing, reconciliation and incident-response readiness.

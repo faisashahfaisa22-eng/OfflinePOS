@@ -13,7 +13,7 @@ void main() {
       final tx = service.create(
         amountMinor: 1200,
         currency: 'AFN',
-        idempotencyKey: 'test-order-001',
+        idempotencyKey: 'test-order-000001',
       );
 
       expect(tx.isTest, isTrue);
@@ -26,12 +26,12 @@ void main() {
       final first = service.create(
         amountMinor: 1200,
         currency: 'AFN',
-        idempotencyKey: 'duplicate-key',
+        idempotencyKey: 'duplicate-key-0001',
       );
       final second = service.create(
         amountMinor: 1200,
         currency: 'AFN',
-        idempotencyKey: 'duplicate-key',
+        idempotencyKey: 'duplicate-key-0001',
       );
 
       expect(second.id, first.id);
@@ -42,16 +42,35 @@ void main() {
       service.create(
         amountMinor: 1200,
         currency: 'AFN',
-        idempotencyKey: 'conflicting-key',
+        idempotencyKey: 'conflicting-key-01',
       );
 
       expect(
         () => service.create(
           amountMinor: 1300,
           currency: 'AFN',
-          idempotencyKey: 'conflicting-key',
+          idempotencyKey: 'conflicting-key-01',
         ),
         throwsStateError,
+      );
+    });
+
+    test('rejects idempotency keys outside the backend contract', () {
+      expect(
+        () => service.create(
+          amountMinor: 100,
+          currency: 'AFN',
+          idempotencyKey: 'too-short',
+        ),
+        throwsArgumentError,
+      );
+      expect(
+        () => service.create(
+          amountMinor: 100,
+          currency: 'AFN',
+          idempotencyKey: 'x' * 129,
+        ),
+        throwsArgumentError,
       );
     });
 
@@ -60,7 +79,7 @@ void main() {
         () => service.create(
           amountMinor: 0,
           currency: 'AFN',
-          idempotencyKey: 'zero',
+          idempotencyKey: 'zero-amount-key01',
         ),
         throwsArgumentError,
       );
@@ -68,7 +87,7 @@ void main() {
         () => service.create(
           amountMinor: 60000,
           currency: 'AFN',
-          idempotencyKey: 'over-limit',
+          idempotencyKey: 'over-limit-key001',
         ),
         throwsArgumentError,
       );
@@ -76,7 +95,7 @@ void main() {
         () => service.create(
           amountMinor: 100,
           currency: 'EUR',
-          idempotencyKey: 'unsupported-currency',
+          idempotencyKey: 'unsupported-key001',
         ),
         throwsArgumentError,
       );
@@ -86,11 +105,11 @@ void main() {
       service.create(
         amountMinor: 100,
         currency: 'AFN',
-        idempotencyKey: 'state-test',
+        idempotencyKey: 'state-test-key001',
       );
 
       expect(
-        () => service.transition('state-test', MockPaymentStatus.succeeded),
+        () => service.transition('state-test-key001', MockPaymentStatus.succeeded),
         throwsStateError,
       );
     });
@@ -99,12 +118,12 @@ void main() {
       service.create(
         amountMinor: 100,
         currency: 'USD',
-        idempotencyKey: 'success-path',
+        idempotencyKey: 'success-path-key01',
       );
-      service.transition('success-path', MockPaymentStatus.submitted);
-      service.transition('success-path', MockPaymentStatus.pending);
+      service.transition('success-path-key01', MockPaymentStatus.submitted);
+      service.transition('success-path-key01', MockPaymentStatus.pending);
       final result = service.transition(
-        'success-path',
+        'success-path-key01',
         MockPaymentStatus.succeeded,
       );
 
@@ -116,7 +135,7 @@ void main() {
       service.create(
         amountMinor: 100,
         currency: 'AFN',
-        idempotencyKey: 'freeze-test',
+        idempotencyKey: 'freeze-test-key001',
       );
       service.setEmergencyFreeze(true);
 
@@ -124,12 +143,12 @@ void main() {
         () => service.create(
           amountMinor: 100,
           currency: 'AFN',
-          idempotencyKey: 'blocked-create',
+          idempotencyKey: 'blocked-create-key01',
         ),
         throwsStateError,
       );
       expect(
-        () => service.transition('freeze-test', MockPaymentStatus.submitted),
+        () => service.transition('freeze-test-key001', MockPaymentStatus.submitted),
         throwsStateError,
       );
       expect(service.isFrozen, isTrue);

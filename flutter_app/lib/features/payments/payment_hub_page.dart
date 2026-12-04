@@ -22,12 +22,113 @@ class _PaymentHubPageState extends State<PaymentHubPage> {
   String _currency = 'AFN';
   final List<Map<String, dynamic>> _serverHistory = [];
   bool _sending = false;
+  bool _checkingServer = false;
+  bool _refreshingHistory = false;
+  String _serverStatus = 'Not checked';
 
   @override
   void dispose() {
     _amountController.dispose();
     super.dispose();
   }
+
+  Future<void> _checkServerStatus() async {
+    if (_checkingServer) return;
+    setState(() {
+      _checkingServer = true;
+      _serverStatus = 'Checking...';
+    });
+    try {
+      final session = Supabase.instance.client.auth.currentSession;
+      if (session == null) {
+        throw StateError('Sign in to your QAMVIO cloud account first.');
+      }
+      await Supabase.instance.client
+          .from('qamvio_pay_mock_transactions')
+          .select('transaction_id')
+          .limit(1);
+      if (!mounted) return;
+      setState(() => _serverStatus = 'Connected — authenticated test database');
+    } on Object catch (error) {
+      if (!mounted) return;
+      setState(() => _serverStatus = 'Connection check failed: $error');
+    } finally {
+      if (mounted) setState(() => _checkingServer = false);
+    }
+  }
+
+  Future<void> _refreshHistory() async {
+    if (_refreshingHistory) return;
+    setState(() => _refreshingHistory = true);
+    try {
+      final session = Supabase.instance.client.auth.currentSession;
+      if (session == null) {
+        throw StateError('Sign in to your QAMVIO cloud account first.');
+      }
+      final rows = await Supabase.instance.client
+          .from('qamvio_pay_mock_transactions')
+          .select('transaction_id, amount_minor, currency, status, test_only, created_at')
+          .order('created_at', ascending: false)
+          .limit(50);
+      if (!mounted) return;
+      setState(() {
+        _serverHistory
+          ..clear()
+          ..addAll(List<Map<String, dynamic>>.from(rows).map((row) => {
+                'transactionId': row['transaction_id'],
+                'amountMinor': row['amount_minor'],
+                'currency': row['currency'],
+                'status': row['status'],
+                'testOnly': row['test_only'],
+                'createdAt': row['created_at'],
+              }));
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Loaded ${_serverHistory.length} server test records.')),
+      );
+    } on Object catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('History refresh failed: $error')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _refreshingHistory = false);
+    }
+  }
+
+  void _showTransactionDetails(Map<String, dynamic> record) {
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Test transaction details'),
+        content: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _detailLine('Transaction ID', '${record['transactionId'] ?? '-'}'),
+              _detailLine('Amount', '${record['currency'] ?? ''} ${(((record['amountMinor'] ?? 0) as num) / 100).toStringAsFixed(2)}'),
+              _detailLine('Status', '${record['status'] ?? '-'}'),
+              _detailLine('Created', '${record['createdAt'] ?? '-'}'),
+              _detailLine('Test only', '${record['testOnly'] == true ? 'YES' : 'Not confirmed'}'),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Close'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _detailLine(String label, String value) => Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: Text('$label: $value'),
+      );
 
   int? _toMinorUnits(String value) {
     final normalized = value.trim().replaceAll(',', '.');
@@ -293,11 +394,53 @@ class _PaymentHubPageState extends State<PaymentHubPage> {
             ),
           ),
           const SizedBox(height: 16),
-          _sectionTitle(context, 'Test request history'),
+          _sectionTitle(context, 'Server connection'),
+          const SizedBox(height: 8),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(_serverStatus),
+                  const SizedBox(height: 8),
+                  OutlinedButton.icon(
+                    onPressed: _checkingServer ? null : _checkServerStatus,
+                    icon: _checkingServer
+                        ? const SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.cloud_done_outlined),
+                    label: Text(_checkingServer ? 'Checking...' : 'Server Status Test'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              Expanded(child: _sectionTitle(context, 'Test request history')),
+              IconButton(
+                tooltip: 'Refresh server history',
+                onPressed: _refreshingHistory ? null : _refreshHistory,
+                icon: _refreshingHistory
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.refresh),
+              ),
+            ],
+          ),
           const SizedBox(height: 8),
           for (final record in _serverHistory)
             Card(
               child: ListTile(
+                onTap: () => _showTransactionDetails(record),
                 leading: const CircleAvatar(
                   child: Icon(Icons.cloud_done_rounded),
                 ),

@@ -168,7 +168,7 @@ class _PaymentHubPageState extends State<PaymentHubPage> {
                   ),
                   const SizedBox(height: 12),
                   DropdownButtonFormField<String>(
-                    value: _currency,
+                    initialValue: _currency,
                     decoration: const InputDecoration(
                       labelText: 'Test currency',
                       border: OutlineInputBorder(),

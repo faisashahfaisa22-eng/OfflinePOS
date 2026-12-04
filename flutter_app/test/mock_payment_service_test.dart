@@ -68,7 +68,7 @@ void main() {
         () => service.create(
           amountMinor: 100,
           currency: 'AFN',
-          idempotencyKey: 'x' * 129,
+          idempotencyKey: List.filled(129, 'x').join(),
         ),
         throwsArgumentError,
       );

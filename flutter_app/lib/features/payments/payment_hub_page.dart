@@ -6,7 +6,8 @@ import '../../core/security/local_auth_service.dart';
 import 'sandbox/mock_payment_service.dart';
 
 /// Internal-only payment foundation screen.
-/// This page uses synthetic in-memory records and never calls a provider.
+/// This page stores synthetic sandbox records through the authenticated Edge Function.
+/// It never contacts a bank, wallet, card network, or payment provider.
 class PaymentHubPage extends StatefulWidget {
   const PaymentHubPage({super.key});
 
@@ -281,9 +282,11 @@ class _PaymentHubPageState extends State<PaymentHubPage> {
                       'Blocks creation and progression of test requests.',
                     ),
                     value: _sandbox.isFrozen,
-                    onChanged: (value) {
-                      setState(() => _sandbox.setEmergencyFreeze(value));
-                    },
+                    onChanged: _sending
+                        ? null
+                        : (value) {
+                            setState(() => _sandbox.setEmergencyFreeze(value));
+                          },
                   ),
                 ],
               ),

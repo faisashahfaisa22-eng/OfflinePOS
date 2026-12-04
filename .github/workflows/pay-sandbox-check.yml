@@ -1,0 +1,30 @@
+name: QAMVIO Pay Sandbox Function Check
+
+on:
+  push:
+    branches:
+      - release/flutter-web-v16
+    paths:
+      - "supabase/**"
+      - ".github/workflows/pay-sandbox-check.yml"
+  pull_request:
+    paths:
+      - "supabase/**"
+      - ".github/workflows/pay-sandbox-check.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Format check
+        run: deno fmt --check supabase/functions/qamvio-pay-sandbox/index.ts
+      - name: Type check
+        run: deno check supabase/functions/qamvio-pay-sandbox/index.ts

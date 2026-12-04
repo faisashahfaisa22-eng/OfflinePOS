@@ -1006,6 +1006,7 @@ class _V15NavigationDrawerState extends State<V15NavigationDrawer> {
       (
         title: 'MONEY',
         pages: [
+          AppPage.paymentHub,
           AppPage.cashBook,
           AppPage.expenses,
           AppPage.customerLoans,

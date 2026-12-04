@@ -106,3 +106,16 @@ A second migration, `supabase/migrations/20261204173000_qamvio_business_role_che
 5. No caller can use this function to inspect another user's membership or change a role.
 
 The two membership migrations and this helper remain unapplied repository SQL until an isolated Supabase test project is provisioned and the tests are run there.
+
+
+## Additional hardening completed — CI write permission removed
+
+The Chrome PWA workflow now has `contents: read` only. Web scaffold generation and icon branding happen inside the ephemeral GitHub Actions runner and are no longer committed or pushed back to the release branch by the workflow. This removes the workflow's need for repository write access and prevents a build job from silently changing source history.
+
+## Supabase identity-linking design documented
+
+The actual local authentication implementation was inspected. Local accounts and their password/recovery-code wrapped database keys live in Flutter secure storage; Supabase is initialized for encrypted backup, not login. A separate design document now specifies local re-authentication, verified Supabase OTP identity, server-side business binding, device restore, secret-handling prohibitions and test gates:
+
+- `docs/QAMVIO-SUPABASE-AUTH-LINKING-DESIGN.md`
+
+This remains a design, not an implemented login feature. No local password, recovery code or DEK is uploaded. Flutter remains disconnected from the Supabase payment Edge Function until the identity and tenant authorization gates are implemented and tested.

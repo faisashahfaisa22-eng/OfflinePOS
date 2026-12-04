@@ -149,3 +149,53 @@ draft -> awaiting_user_confirmation -> submitted -> pending -> succeeded | faile
 
 ---
 **Implementation status:** This document records research and a safe plan only. No partner has approved QAMVIO, no live API credentials are held, and no real-money transfer capability has been implemented or activated.
+
+
+## 11. HesabPay hosted-checkout integration details (official docs reviewed 4 Dec 2026)
+
+### Correct first integration: merchant collection only
+
+- Sandbox create-session endpoint: `https://api-sandbox.hesab.com/api/v1/payment/create-session`.
+- Production endpoint (DO NOT USE in this phase): `https://api.hesab.com/api/v1/payment/create-session`.
+- Authentication: `Authorization: API-KEY <server-side-key>`. The key must exist only in a server-side secret manager/environment, never in Flutter, browser code, PWA assets, Git, logs, or this repository.
+- The backend creates a session with 1–20 item lines. Calculate line totals on the backend; each line includes merchant item/order ID, name and price. The documented total limit is 999,999.99 AFN.
+- Supply a unique merchant `user_id` (up to 50 characters) to map the checkout back to the QAMVIO order. Persist the returned `session_id`, unchanged checkout `url`, expiry and local order mapping.
+- Session expiry is 15 minutes according to the current API reference. Never assume a session is still valid; create a new session only after checking local state and avoiding duplicate orders.
+- Redirect the customer to the returned hosted checkout URL. Do not reconstruct or edit its encrypted query string.
+- Sandbox allows local/test redirect and webhook hosts under the current docs. Production has HTTPS and verified-domain requirements; verify the then-current domain enforcement rules before any production setup.
+
+### Webhook processing is the payment authority
+
+- Register a backend HTTPS webhook receiver for `payment_success` and `payment_failure` when the provider sandbox account is available.
+- Verify the webhook's `signature` and `timestamp` using HesabPay's documented signature-verification flow before trusting any payload.
+- The `webhook.validation` challenge with `test: true` is a reachability check only. It contains no payment and must never mark an invoice/order paid or change any balance.
+- Match the verified event to the QAMVIO order using the stored merchant reference and provider identifiers; compare amount, currency, receiving account and status. Enforce idempotency so repeated delivery never fulfills an order twice.
+- A `payment_failure` notification must not downgrade an order already confirmed paid.
+- Acknowledge accepted notifications with HTTP 200. Current docs describe up to five retries after the initial delivery (six total attempts); each retry has a fresh signature and timestamp. Use the stable transaction/order reference for duplicate detection, not signature/timestamp.
+- A successful customer browser redirect is not payment proof and must not fulfill an order.
+
+### Transaction reconciliation
+
+- Use the server-side transaction-detail endpoint for reconciliation with the saved HesabPay transaction ID, not the session ID, merchant order reference or RRN.
+- A lookup response with `success: true` means the record was found; it does **not** mean the payment succeeded. Inspect the actual transaction status and compare transaction ID, destination/receiving account and received amount to the expected QAMVIO order.
+- On timeouts, 503/504, missing fields or unknown status, leave the order pending/unknown and reconcile later. Do not mark paid or retry a charge blindly.
+- Refunds are full-amount only in the documented endpoint and require the original receiver's encrypted wallet PIN. There is no refund idempotency key. Do not automate refund retries after an uncertain response; reconcile first. Do not collect or store a raw PIN in QAMVIO.
+
+### Multi-vendor transfer boundary
+
+- Not part of the first QAMVIO POS collection release.
+- It is a separate post-payment vendor-distribution action for eligible marketplace accounts, after a verified successful checkout.
+- Do not interpret this endpoint as general P2P, arbitrary wallet transfer, or bank-account payout. Obtain written provider confirmation and contractual permission before considering it.
+
+### Official endpoint references
+
+- Overview: https://docs.hesab.com/introduction/overview/
+- Create payment session: https://docs.hesab.com/api-reference/create-payment-session/
+- Authentication: https://docs.hesab.com/api-reference/authentication/
+- Webhooks overview: https://docs.hesab.com/webhooks/overview/
+- Check transaction: https://docs.hesab.com/api-reference/check-transaction/
+- Check and refund transactions: https://docs.hesab.com/quickstart/check-and-refund-transactions/
+- Before you start / sandbox access: https://docs.hesab.com/quickstart/before-you-start/
+- Domain verification: https://docs.hesab.com/quickstart/domain-verification/
+
+**Implementation boundary:** These details update the technical specification only. No HesabPay API request, credential, webhook, production endpoint, customer charge, or real-money capability has been configured or activated.

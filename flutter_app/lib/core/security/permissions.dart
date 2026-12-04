@@ -52,7 +52,6 @@ class Permissions {
     AppPage.userManagement,
     AppPage.backup,
     AppPage.safetyCenter,
-    AppPage.paymentHub,
     AppPage.deleteEntry,
     AppPage.recycleBin,
     AppPage.capital,

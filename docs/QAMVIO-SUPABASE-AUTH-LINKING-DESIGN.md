@@ -1,7 +1,7 @@
 # QAMVIO local account ↔ Supabase Auth linking design
 
 Date: 2026-12-04
-Status: staged implementation — local re-authentication helper added; remote OTP, identity binding, membership checks, and end-to-end tests remain release gates. Do not enable app-to-Edge-Function calls yet.
+Status: staged implementation — local re-authentication and authenticated mock Edge Function invocation are wired in the app. Business membership enforcement, applied-migration verification, and live-provider integration remain separate release gates.
 
 ## 1. Current verified behavior
 
@@ -39,10 +39,11 @@ Non-goals:
 4. Do not proceed if the local user is inactive or is not authorized by the business owner policy.
 
 ### Step B — verify remote identity
-1. Start Supabase Auth using a supported, configured provider (email OTP/magic link or phone OTP); provider availability and deliverability must be verified in the target project.
-2. Require completion of the OTP/link verification. A typed email/mobile value alone is not proof of ownership.
-3. Persist the Supabase session using the SDK's supported secure session storage for each platform. Never write access/refresh tokens to ordinary preferences, logs, crash reports, or the SQL database.
-4. Keep local sign-in functional if remote auth fails or is cancelled.
+1. Reuse the existing `CloudAccount.signIn` Supabase Auth flow already used by encrypted cloud backup. It derives a separate cloud password from the local password; the raw local password, local KEK, recovery code, and DEK are not sent to Supabase.
+2. Require the existing Supabase Auth account to be confirmed where the project requires email/phone confirmation. A typed email/mobile value alone is not proof of ownership.
+3. The Flutter Supabase SDK manages the authenticated session. Never write access/refresh tokens to ordinary preferences, logs, crash reports, or the SQL database.
+4. The Payment Hub now re-verifies the local password and then calls `CloudAccount.signIn` before invoking the mock Edge Function. Keep local sign-in functional if remote auth fails or is cancelled.
+5. Do not create a second OTP identity-linking system unless a later product decision explicitly requires a separate identity provider.
 
 ### Step C — server-side account/business binding
 1. After a valid Supabase session exists, call a narrowly scoped authenticated RPC to create or retrieve the identity link for the current `auth.uid()`.

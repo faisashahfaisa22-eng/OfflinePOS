@@ -1,0 +1,33 @@
+name: Test QAMVIO Pay Mock Edge Function
+
+on:
+  push:
+    branches:
+      - release/flutter-web-v16
+    paths:
+      - "supabase/functions/qamvio-pay-sandbox/**"
+      - ".github/workflows/test-qamvio-pay-sandbox.yml"
+  pull_request:
+    paths:
+      - "supabase/functions/qamvio-pay-sandbox/**"
+      - ".github/workflows/test-qamvio-pay-sandbox.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deno-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Run mock payment validation tests
+        run: deno test supabase/functions/qamvio-pay-sandbox/validation_test.ts
+      - name: Type-check mock payment function
+        run: deno check supabase/functions/qamvio-pay-sandbox/index.ts

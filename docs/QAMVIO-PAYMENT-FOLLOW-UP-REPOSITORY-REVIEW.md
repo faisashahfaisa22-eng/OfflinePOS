@@ -13,6 +13,7 @@ Scope: payment hub, local mock service/tests, Supabase mock Edge Function and mi
 - Payment hub navigation is restricted to the local Admin role. This is a UI restriction only, not server authorization for future money movement.
 - The Chrome PWA workflow completed successfully on 2026-12-04: Analyze, Flutter tests, encrypted SQLite persistence/wrong-key checks, web release build, offline service-worker and install metadata checks, artifact packaging/upload.
 - The Flutter mock service now enforces the same 16–128 character idempotency-key length as the Edge Function and the same maximum amount minor-unit ceiling. Boundary tests were added.
+- The Edge Function's input checks were extracted into a pure validation module with Deno tests for idempotency-key boundaries, positive safe-integer amounts, supported currencies, and JSON object shape. A separate least-privilege CI workflow now runs those tests and type-checks the function.
 
 ## Important remaining gaps (not production-ready)
 
@@ -20,7 +21,7 @@ Scope: payment hub, local mock service/tests, Supabase mock Edge Function and mi
 2. **The Flutter payment hub uses the in-memory mock service.** It is not wired to the Supabase mock Edge Function. The Supabase endpoint and migration are repository assets only; this review does not establish that they have been deployed or applied.
 3. **No POS invoice/payment allocation is implemented.** A mock request cannot mark an invoice paid, issue a financial receipt, post a ledger entry, or reconcile a settlement.
 4. **No bank transfer, payout, wallet transfer, refund, QR checkout or hosted checkout is active.** The screen cards describe future capability only.
-5. **Server authorization is not yet business/tenant-aware.** The mock table is scoped by authenticated user ID, not a verified business membership/role model. Local Flutter roles must never authorize future provider calls.
+5. **The current app cannot yet authenticate to the Edge Function.** QAMVIO's current sign-in is local/offline; Supabase initialization is used for encrypted backup, and there is no established Supabase Auth session for the current user. Therefore the Edge Function must not be called from the app yet. Do not manufacture a JWT or use the publishable key as a user identity. A proper business membership + Supabase Auth identity-linking flow must be designed first. The mock table is also scoped by authenticated user ID, not a verified business membership/role model. Local Flutter roles must never authorize future provider calls.
 6. **Operational protections are incomplete.** Add server-side rate limits/quotas, monitoring and alerting, structured audit events, secret rotation, backup/restore drills, incident response, and reconciliation exception handling before a provider sandbox or production rollout.
 7. **Payment webhook processing is not implemented.** Future integration must verify raw-body signatures and timestamps, prevent replay, persist events safely, fetch authoritative transaction status server-to-server, and reconcile amount/currency/receiver/reference before ledger posting.
 8. **The migration has not been confirmed applied.** Apply only to an isolated Supabase test project after review, then verify RLS using separate users and unauthorized requests.
@@ -31,6 +32,7 @@ Scope: payment hub, local mock service/tests, Supabase mock Edge Function and mi
 
 ### Phase A — Safe test environment
 - Create a separate Supabase project for test data only.
+- Design and implement a real Supabase Auth identity-linking flow for locally created QAMVIO users, including account recovery, device changes, role and business membership checks. Until this exists, do not wire the Flutter app to the Edge Function.
 - Apply the mock migration and deploy the mock function with `PAYMENT_MODE=mock`.
 - Set `QAMVIO_ALLOWED_ORIGIN` to the exact test origin; do not use wildcard CORS.
 - Add automated tests for unauthenticated access, invalid session, invalid/oversized body, invalid amount/currency, idempotency replay and conflicting payload, RLS isolation, and CORS.

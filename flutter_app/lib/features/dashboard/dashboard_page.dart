@@ -15,6 +15,7 @@ import '../cloud/cloud_page.dart';
 import '../expenses/expenses_page.dart';
 import '../fuel/fuel_page.dart';
 import '../parties/party_page.dart';
+import '../payments/payment_hub_page.dart';
 import '../products/products_page.dart';
 import '../purchases/purchases_page.dart';
 import '../reports/reports_page.dart';
@@ -819,6 +820,12 @@ class _V15NavigationDrawerState extends State<V15NavigationDrawer> {
         label: 'Sales / Cash Report',
         icon: Icons.point_of_sale_rounded,
         widget: const SalesPage(),
+      ),
+      (
+        page: AppPage.paymentHub,
+        label: 'QAMVIO Pay & Banking',
+        icon: Icons.account_balance_wallet_rounded,
+        widget: const PaymentHubPage(),
       ),
       (
         page: AppPage.fuelPump,

@@ -297,6 +297,35 @@ class LocalAuthService extends ChangeNotifier {
     return code;
   }
 
+  /// Re-authenticates the currently signed-in local account before a
+  /// sensitive action such as linking a separately verified cloud identity.
+  /// The unwrapped DEK is immediately zeroed and is never returned or stored.
+  /// This does not change the active user, database lock state, password,
+  /// recovery code, or wrapped-key records.
+  Future<void> verifyCurrentCredentials(String password) async {
+    await _ensureNotLocked();
+    final user = _current;
+    if (user == null || _dek == null || !user.active) {
+      throw const AuthException('An active signed-in account is required.');
+    }
+
+    Uint8List? verificationDek;
+    try {
+      final kek = await CryptoUtils.deriveKey(password, user.kekSalt);
+      verificationDek = await CryptoUtils.decryptBox(user.wdekPw, kek);
+      if (!CryptoUtils.constantTimeEquals(verificationDek, _dek!)) {
+        await _registerFailure();
+        throw const AuthException('Current password is incorrect.');
+      }
+      await _clearFailures();
+    } on SecretBoxAuthenticationError {
+      await _registerFailure();
+      throw const AuthException('Current password is incorrect.');
+    } finally {
+      verificationDek?.fillRange(0, verificationDek.length, 0);
+    }
+  }
+
   Future<void> login(String loginRaw,String password) async {
     await _ensureNotLocked();
     final loginId=normalizeLoginId(loginRaw);

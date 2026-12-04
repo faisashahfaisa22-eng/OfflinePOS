@@ -11,7 +11,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: qamvio-web-${{ github.ref }}
@@ -34,7 +34,7 @@ jobs:
           channel: stable
           cache: true
 
-      - name: Generate web platform when missing
+      - name: Generate web platform when missing (runner only; never commits)
         shell: bash
         run: |
           set -euo pipefail
@@ -72,11 +72,6 @@ jobs:
           manifest.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
           PY
 
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add flutter_app/web
-            git commit -m "Add QAMVIO Chrome web scaffold"
-            git push origin HEAD:release/flutter-web-v16
           fi
 
       - name: Get dependencies
@@ -93,7 +88,7 @@ jobs:
             -o web/sqlite3mc.wasm
           echo "7271cf8fdf625b03d41dd43ae1d500cf855755f35ca575372022315b15f5a19e  web/sqlite3mc.wasm" | sha256sum -c -
 
-      - name: Brand PWA install icons
+      - name: Brand PWA install icons (runner only; never commits)
         shell: bash
         run: |
           set -euo pipefail
@@ -134,11 +129,6 @@ jobs:
           PY
             touch "$MARKER"
 
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add flutter_app/web
-            git commit -m "Brand QAMVIO Chrome install icons"
-            git push origin HEAD:release/flutter-web-v16
           fi
 
       - name: Analyze

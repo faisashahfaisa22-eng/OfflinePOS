@@ -80,8 +80,8 @@ Deno.serve(async (request: Request) => {
   const amountMinor = payload.amountMinor;
   const currency = payload.currency;
 
-  if (!Number.isSafeInteger(amountMinor) || (amountMinor as number) <= 0 ||
-      (amountMinor as number) > 99_999_999) {
+  if (typeof amountMinor !== "number" || !Number.isSafeInteger(amountMinor) ||
+      amountMinor <= 0 || amountMinor > 99_999_999) {
     return json(400, { error: "invalid_amount_minor" }, origin);
   }
   if (currency !== "AFN" && currency !== "USD") {

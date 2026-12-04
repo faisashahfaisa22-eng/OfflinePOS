@@ -62,3 +62,27 @@ Scope: payment hub, local mock service/tests, Supabase mock Edge Function and mi
 **Current status: SAFE MOCK FOUNDATION + DOCUMENTED ARCHITECTURE; NOT A LIVE PAYMENT GATEWAY OR BANK INTEGRATION.**
 
 The successful Chrome CI proves the checked Flutter/PWA build and automated tests pass at that commit. It does not prove that Supabase is deployed, provider APIs work, a bank is connected, legal approval exists, or real-money processing is safe. Keep all live money movement disabled.
+
+
+## Phase B implementation started — business tenancy foundation
+
+A new migration, `supabase/migrations/20261204170000_qamvio_business_memberships.sql`, adds:
+
+- `qamvio_businesses` as the tenant/business boundary.
+- `qamvio_business_memberships` with the server-side roles `owner`, `admin`, `manager`, `cashier`, `accountant`, and `viewer`.
+- RLS that limits business visibility to members and membership visibility to the signed-in member.
+- No direct client INSERT/UPDATE/DELETE privileges on either table, preventing a client from self-assigning an owner/admin role or joining an existing business.
+- A narrowly scoped `qamvio_create_business(p_name)` RPC that requires Supabase Auth and atomically creates the business plus its first owner membership.
+
+### Important rollout boundary
+
+This is a repository migration only. It has **not** been applied to any Supabase project, and the app's local/offline login is still not linked to Supabase Auth. Do not call this RPC from the Flutter app until identity linking, account recovery, and server-side membership verification are implemented and tested. Invitation flows, membership changes, tenant-scoped POS records, and tenant-scoped payment records remain future work. The migration does not connect a payment provider or enable money movement.
+
+### Required database verification before app integration
+
+- Apply only in a disposable Supabase test project after reviewing the SQL.
+- Verify unauthenticated RPC calls fail.
+- Verify a newly authenticated user can create a business and receives exactly one owner membership.
+- Verify a second user cannot read the business or membership before being added through a future authorized invitation flow.
+- Verify authenticated clients cannot INSERT, UPDATE, or DELETE business or membership rows directly.
+- Add automated SQL/RLS tests before any production deployment.

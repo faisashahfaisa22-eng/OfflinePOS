@@ -111,7 +111,7 @@ class _PaymentHubPageState extends State<PaymentHubPage> {
               _detailLine('Amount', '${record['currency'] ?? ''} ${(((record['amountMinor'] ?? 0) as num) / 100).toStringAsFixed(2)}'),
               _detailLine('Status', '${record['status'] ?? '-'}'),
               _detailLine('Created', '${record['createdAt'] ?? '-'}'),
-              _detailLine('Test only', '${record['testOnly'] == true ? 'YES' : 'Not confirmed'}'),
+              _detailLine('Test only', record['testOnly'] == true ? 'YES' : 'Not confirmed'),
             ],
           ),
         ),

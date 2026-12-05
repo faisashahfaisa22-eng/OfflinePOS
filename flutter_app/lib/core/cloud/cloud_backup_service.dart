@@ -225,7 +225,28 @@ class CloudBackupService {
       );
     }
 
-    await _upload(client, user.id, await encryptedEnvelope());
+    final envelope = await encryptedEnvelope();
+    await _upload(client, user.id, envelope);
+
+    // Remove only a pending snapshot that is not newer than this successful
+    // manual backup. A newer snapshot prepared while the upload was running
+    // must remain queued for the background worker.
+    final pending = await pending_store.readPendingBackup();
+    if (pending != null && pending.isNotEmpty) {
+      try {
+        final decoded = jsonDecode(pending);
+        if (decoded is Map &&
+            decoded['created_at'] is String &&
+            envelope['created_at'] is String &&
+            DateTime.parse(decoded['created_at'] as String)
+                .isBefore(DateTime.parse(envelope['created_at'] as String)) ||
+            (decoded is Map && decoded['created_at'] == envelope['created_at'])) {
+          await pending_store.deletePendingBackup();
+        }
+      } on FormatException {
+        // Leave an unreadable pending file for explicit diagnosis/recovery.
+      }
+    }
   }
 
   /// Restores the latest cloud backup transactionally.

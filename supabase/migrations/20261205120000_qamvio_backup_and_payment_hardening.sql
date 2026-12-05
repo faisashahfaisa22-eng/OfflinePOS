@@ -25,7 +25,7 @@ BEGIN
   ) THEN
     ALTER TABLE public.qamvio_flutter_backups
       ADD CONSTRAINT qamvio_flutter_backups_format2_only
-      CHECK (payload->>'format' = '2') NOT VALID;
+      CHECK (payload->>'format' IS NOT DISTINCT FROM '2') NOT VALID;
   END IF;
 END $$;
 
@@ -37,7 +37,7 @@ DECLARE
   old_created timestamptz;
   new_created timestamptz;
 BEGIN
-  IF NEW.payload->>'format' <> '2'
+  IF NEW.payload->>'format' IS DISTINCT FROM '2'
      OR NEW.payload->>'created_at' IS NULL THEN
     RAISE EXCEPTION 'Only timestamped encrypted format-2 QAMVIO backups are accepted';
   END IF;

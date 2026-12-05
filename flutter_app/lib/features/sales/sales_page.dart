@@ -57,6 +57,12 @@ class _SalesPageState extends State<SalesPage> {
 
   Future<void> openInvoice([Map<String,Object?>? sale]) async {
     final user=LocalAuthService.instance.current;
+    if(sale!=null&&!LocalAuthService.instance.isAdmin) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content:Text('Only an Admin can edit a saved invoice.')),
+      );
+      return;
+    }
     final forced=user?.role==UserRole.salesman ? user?.salesmanId??'' : '';
     if(user?.role==UserRole.salesman&&forced.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -177,7 +183,7 @@ class _SalesPageState extends State<SalesPage> {
                             DataCell(Row(
                               mainAxisSize:MainAxisSize.min,
                               children:[
-                                if(LocalAuthService.instance.canSell)
+                                if(LocalAuthService.instance.isAdmin)
                                   IconButton(
                                     tooltip:'Edit',
                                     onPressed:()=>openInvoice(x),
@@ -409,45 +415,79 @@ class _V15InvoicePageState extends State<V15InvoicePage> {
     )??false;
   }
 
+  bool _validAmount(String value) {
+    final parsed=double.tryParse(value.trim());
+    return parsed!=null&&parsed.isFinite&&parsed>=0;
+  }
+
   Future<bool> _validate() async {
+    if(editing&&!LocalAuthService.instance.isAdmin) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content:Text('Only an Admin can edit a saved invoice.')),
+      );
+      return false;
+    }
     if(cart.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content:Text('Enter sold quantity for at least one product.')),
       );
       return false;
     }
+    if(!_validAmount(received.text)||!_validAmount(oil.text)||!_validAmount(other.text)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content:Text('Received, Oil and Other amounts must be valid non-negative numbers.')),
+      );
+      return false;
+    }
     for(final line in cart.values) {
-      final amount=_n(line['price'])*_n(line['qty']);
-      if(_n(line['discount'])>amount) {
-        if(!await _confirm(
-          'Large Discount',
-          '${line['product_name']}: Discount (${_money(line['discount'])}) exceeds Amount (${_money(amount)}). Save anyway?',
-        )) {
-          return false;
-        }
+      final qty=_n(line['qty']);
+      final price=_n(line['price']);
+      final discount=_n(line['discount']);
+      if(!qty.isFinite||qty<=0||!price.isFinite||price<0||
+         !discount.isFinite||discount<0) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content:Text('Invalid quantity, price or discount for ${line['product_name']}.')),
+        );
+        return false;
+      }
+      final amount=price*qty;
+      if(discount>amount) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content:Text('Discount cannot exceed the line amount for ${line['product_name']}.')),
+        );
+        return false;
       }
     }
     final inv=invoiceNo.text.trim();
-    if(inv.isNotEmpty) {
-      final db=await AppDatabase.instance.database;
-      final duplicate=await db.rawQuery(
-        'SELECT id FROM sales WHERE lower(invoice_no)=lower(?) AND id<>? LIMIT 1',
-        [inv,widget.existingSale?['id']?.toString()??''],
+    if(inv.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content:Text('Invoice number is required.')),
       );
-      if(duplicate.isNotEmpty) {
-        if(!await _confirm('Duplicate Invoice No','Another Sales record already uses this Invoice No. Save anyway?')) {
-          return false;
-        }
-      }
+      return false;
+    }
+    final db=await AppDatabase.instance.database;
+    final duplicate=await db.rawQuery(
+      'SELECT id FROM sales WHERE lower(invoice_no)=lower(?) AND id<>? LIMIT 1',
+      [inv,widget.existingSale?['id']?.toString()??''],
+    );
+    if(duplicate.isNotEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content:Text('This invoice number already exists. Use a unique invoice number.')),
+      );
+      return false;
     }
     for(final line in cart.values) {
       final pid=line['product_id']?.toString();
       if(pid==null) continue;
       final p=products.where((x)=>x['id'].toString()==pid);
-      if(p.isEmpty) continue;
+      if(p.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content:Text('Product not found: ${line['product_name']}')),
+        );
+        return false;
+      }
       var available=_n(p.first['stock']);
       if(editing) {
-        final db=await AppDatabase.instance.database;
         final old=await db.query(
           'sale_items',
           columns:['qty'],
@@ -457,17 +497,14 @@ class _V15InvoicePageState extends State<V15InvoicePage> {
         );
         if(old.isNotEmpty) available+=_n(old.first['qty']);
       }
-      if(_n(line['qty'])>available&&available>=0) {
-        if(!await _confirm(
-          'Low Stock',
-          '${line['product_name']} stock is low. Available ${_money(available)}. Save anyway?',
-        )) {
-          return false;
-        }
+      if(!available.isFinite||available<0||_n(line['qty'])>available) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content:Text('${line['product_name']}: insufficient stock. Available ${_money(available)}.')),
+        );
+        return false;
       }
     }
     if((due>0||recovery>0)&&customerId.isEmpty&&salesmanId.isEmpty) {
-      if(!mounted) return false;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content:Text('Please select either a Customer or a Salesman so the due/recovery can be posted.')),
       );
@@ -477,17 +514,19 @@ class _V15InvoicePageState extends State<V15InvoicePage> {
       final c=customers.where((x)=>x['id'].toString()==customerId);
       final limit=c.isEmpty?0:_n(c.first['credit_limit']);
       if(limit>0&&newBalance>limit) {
-        if(!await _confirm('Customer Credit Limit','Customer credit limit is ${_money(limit)}. New balance will be ${_money(newBalance)}. Save anyway?')) {
-          return false;
-        }
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content:Text('Customer credit limit exceeded. Limit ${_money(limit)}, new balance ${_money(newBalance)}.')),
+        );
+        return false;
       }
     } else if(salesmanId.isNotEmpty) {
       final s=salesmen.where((x)=>x['id'].toString()==salesmanId);
       final limit=s.isEmpty?0:_n(s.first['credit_limit']);
       if(limit>0&&newBalance>limit) {
-        if(!await _confirm('Salesman Credit Limit','Salesman credit limit is ${_money(limit)}. New balance will be ${_money(newBalance)}. Save anyway?')) {
-          return false;
-        }
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content:Text('Salesman credit limit exceeded. Limit ${_money(limit)}, new balance ${_money(newBalance)}.')),
+        );
+        return false;
       }
     }
     return true;

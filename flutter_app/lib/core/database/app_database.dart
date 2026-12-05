@@ -492,14 +492,9 @@ class AppDatabase {
             'products',columns:['stock'],where:'id=?',whereArgs:[productId],limit:1,
           );
           if(stockRows.isEmpty) throw StateError('Sale product does not exist: $productId');
-          var available=_nDb(stockRows.first['stock']);
-          if(existing.isNotEmpty) {
-            final oldQty=await txn.rawQuery(
-              'SELECT COALESCE(SUM(qty),0) qty FROM sale_items WHERE sale_id=? AND product_id=?',
-              [id,productId],
-            );
-            available+=oldQty.isEmpty?0:_nDb(oldQty.first['qty']);
-          }
+          final available=_nDb(stockRows.first['stock']);
+          // Existing invoice quantities were restored above before replacement,
+          // so this is the true available stock for the edited invoice.
           if(!available.isFinite||available<qty) {
             throw StateError('Insufficient stock for ${item['product_name']}. Available: $available');
           }

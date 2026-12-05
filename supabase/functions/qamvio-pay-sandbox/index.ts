@@ -163,8 +163,16 @@ Deno.serve(async (request: Request) => {
     return json(500, { error: "mock_transaction_persistence_failed" }, origin);
   }
 
+  if (
+    transaction.test_only !== true ||
+    typeof transaction.transaction_id !== "string" ||
+    !transaction.transaction_id.startsWith("QAMVIO-TEST-")
+  ) {
+    return json(500, { error: "stored_test_record_not_verified" }, origin);
+  }
+
   return json(200, {
-    testOnly: true,
+    testOnly: transaction.test_only,
     label: "TEST — NO REAL MONEY",
     transactionId: transaction.transaction_id,
     amountMinor: transaction.amount_minor,

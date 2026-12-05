@@ -377,6 +377,7 @@ class AppDatabase {
         !oil.isFinite || oil < 0 || !other.isFinite || other < 0) {
       throw ArgumentError('Sale amounts must be finite and cannot be negative.');
     }
+    if (items.isEmpty) throw ArgumentError('A sale must contain at least one item.');
     double validatedSubtotal = 0;
     double validatedDiscount = discount;
     for (final item in items) {
@@ -392,10 +393,13 @@ class AppDatabase {
       if (cost != null && (!cost.isFinite || cost < 0)) {
         throw ArgumentError('Sale item cost must be finite and cannot be negative.');
       }
-      validatedSubtotal += qty * price;
+      final lineTotal = qty * price;
+      if (!lineTotal.isFinite) throw ArgumentError('Sale line total is too large.');
+      validatedSubtotal += lineTotal;
       validatedDiscount += lineDiscount;
     }
-    if (validatedDiscount > validatedSubtotal) {
+    if (!validatedSubtotal.isFinite || !validatedDiscount.isFinite ||
+        validatedDiscount > validatedSubtotal) {
       throw ArgumentError('Total sale discount cannot exceed the subtotal.');
     }
 
@@ -564,6 +568,7 @@ class AppDatabase {
     if (!paid.isFinite || paid < 0) {
       throw ArgumentError('Purchase payment must be finite and cannot be negative.');
     }
+    if (items.isEmpty) throw ArgumentError('A purchase must contain at least one item.');
     double validatedTotal = 0;
     for (final item in items) {
       final qty = (item['qty'] as num?)?.toDouble();
@@ -573,9 +578,11 @@ class AppDatabase {
           !cost.isFinite || cost < 0 || productId == null || productId.isEmpty) {
         throw ArgumentError('Purchase items require a product, positive quantity, and non-negative cost.');
       }
-      validatedTotal += qty * cost;
+      final lineTotal = qty * cost;
+      if (!lineTotal.isFinite) throw ArgumentError('Purchase line total is too large.');
+      validatedTotal += lineTotal;
     }
-    if (paid > validatedTotal) {
+    if (!validatedTotal.isFinite || paid > validatedTotal) {
       throw ArgumentError('Purchase payment cannot exceed the purchase total.');
     }
 

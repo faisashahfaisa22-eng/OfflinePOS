@@ -290,9 +290,12 @@ class CloudBackupService {
         secret,
         secretIsRecoveryCode,
       );
-    } else if (payload['format'] != 1) {
+    } else {
+      // Legacy format-1 backups contain plaintext business data. Do not
+      // silently restore them; a separate, explicit offline migration flow
+      // is required before they can be trusted.
       throw const FormatException(
-        'Unsupported QAMVIO Flutter backup format.',
+        'Unencrypted legacy backups are blocked. Use an approved local migration first.',
       );
     }
 

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -25,9 +27,22 @@ class _PaymentHubPageState extends State<PaymentHubPage> {
   bool _checkingServer = false;
   bool _refreshingHistory = false;
   String _serverStatus = 'Not checked';
+  Timer? _historyPoller;
+
+  @override
+  void initState() {
+    super.initState();
+    // Keep the visible test history in sync while this screen is open.
+    _refreshHistory(silent: true);
+    _historyPoller = Timer.periodic(
+      const Duration(seconds: 15),
+      (_) => _refreshHistory(silent: true),
+    );
+  }
 
   @override
   void dispose() {
+    _historyPoller?.cancel();
     _amountController.dispose();
     super.dispose();
   }
@@ -57,7 +72,7 @@ class _PaymentHubPageState extends State<PaymentHubPage> {
     }
   }
 
-  Future<void> _refreshHistory() async {
+  Future<void> _refreshHistory({bool silent = false}) async {
     if (_refreshingHistory) return;
     setState(() => _refreshingHistory = true);
     try {
@@ -90,11 +105,13 @@ class _PaymentHubPageState extends State<PaymentHubPage> {
                 'createdAt': row['created_at'],
               }));
       });
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Loaded ${_serverHistory.length} server test records.')),
-      );
+      if (!silent) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Loaded ${_serverHistory.length} server test records.')),
+        );
+      }
     } on Object catch (error) {
-      if (mounted) {
+      if (mounted && !silent) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('History refresh failed: $error')),
         );

@@ -401,20 +401,6 @@ class _V15InvoicePageState extends State<V15InvoicePage> {
     setState(() {});
   }
 
-  Future<bool> _confirm(String title,String text) async {
-    return await showDialog<bool>(
-      context:context,
-      builder:(ctx)=>AlertDialog(
-        title:Text(title),
-        content:Text(text),
-        actions:[
-          TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Cancel')),
-          FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Continue')),
-        ],
-      ),
-    )??false;
-  }
-
   bool _validAmount(String value) {
     final parsed=double.tryParse(value.trim());
     return parsed!=null&&parsed.isFinite&&parsed>=0;
@@ -466,10 +452,12 @@ class _V15InvoicePageState extends State<V15InvoicePage> {
       return false;
     }
     final db=await AppDatabase.instance.database;
+    if(!mounted) return false;
     final duplicate=await db.rawQuery(
       'SELECT id FROM sales WHERE lower(invoice_no)=lower(?) AND id<>? LIMIT 1',
       [inv,widget.existingSale?['id']?.toString()??''],
     );
+    if(!mounted) return false;
     if(duplicate.isNotEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content:Text('This invoice number already exists. Use a unique invoice number.')),
@@ -495,6 +483,7 @@ class _V15InvoicePageState extends State<V15InvoicePage> {
           whereArgs:[widget.existingSale!['id'],pid],
           limit:1,
         );
+        if(!mounted) return false;
         if(old.isNotEmpty) available+=_n(old.first['qty']);
       }
       if(!available.isFinite||available<0||_n(line['qty'])>available) {

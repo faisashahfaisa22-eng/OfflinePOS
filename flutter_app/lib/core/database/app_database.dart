@@ -374,12 +374,34 @@ class AppDatabase {
     DateTime? businessDate,
   }) async {
     final db=await database;
+    if(invoiceNo.trim().isEmpty) throw ArgumentError('Invoice number is required.');
+    for(final value in [paid,oil,other,discount]) {
+      if(!value.isFinite||value<0) throw ArgumentError('Sale amounts must be finite non-negative numbers.');
+    }
+    if(items.isEmpty) throw ArgumentError('A sale must contain at least one item.');
+    for(final item in items) {
+      final qty=_nDb(item['qty']);
+      final price=_nDb(item['price']);
+      final lineDiscount=_nDb(item['discount']);
+      if(!qty.isFinite||qty<=0||!price.isFinite||price<0||
+         !lineDiscount.isFinite||lineDiscount<0||lineDiscount>qty*price) {
+        throw ArgumentError('Sale item quantity, price or discount is invalid.');
+      }
+    }
     await db.transaction((txn) async {
       final now=DateTime.now().toUtc().toIso8601String();
+      final duplicate=await txn.rawQuery(
+        'SELECT id FROM sales WHERE lower(invoice_no)=lower(?) AND id<>? LIMIT 1',
+        [invoiceNo.trim(),id],
+      );
+      if(duplicate.isNotEmpty) throw StateError('Invoice number already exists.');
 
       // v15 edit semantics: reverse the existing invoice first, then write the
       // edited invoice with the same ID inside this one transaction.
       final existing=await txn.query('sales',where:'id=?',whereArgs:[id],limit:1);
+      final originalCreatedAt=existing.isEmpty
+        ?now
+        :existing.first['created_at']?.toString()??now;
       if(existing.isNotEmpty) {
         final old=existing.first;
         final oldItems=await txn.query('sale_items',where:'sale_id=?',whereArgs:[id]);
@@ -436,7 +458,7 @@ class AppDatabase {
         'oil':oil,
         'other':other,
         'note':note,
-        'created_at':now,
+        'created_at':originalCreatedAt,
         'updated_at':now,
         'sync_state':0,
       });
@@ -466,6 +488,21 @@ class AppDatabase {
           'total':(qty*price-disc).clamp(0,double.infinity).toDouble(),
         });
         if(productId!=null) {
+          final stockRows=await txn.query(
+            'products',columns:['stock'],where:'id=?',whereArgs:[productId],limit:1,
+          );
+          if(stockRows.isEmpty) throw StateError('Sale product does not exist: $productId');
+          var available=_nDb(stockRows.first['stock']);
+          if(existing.isNotEmpty) {
+            final oldQty=await txn.rawQuery(
+              'SELECT COALESCE(SUM(qty),0) qty FROM sale_items WHERE sale_id=? AND product_id=?',
+              [id,productId],
+            );
+            available+=oldQty.isEmpty?0:_nDb(oldQty.first['qty']);
+          }
+          if(!available.isFinite||available<qty) {
+            throw StateError('Insufficient stock for ${item['product_name']}. Available: $available');
+          }
           await txn.rawUpdate(
             'UPDATE products SET stock=stock-?,updated_at=?,sync_state=0 WHERE id=?',
             [qty,now,productId],

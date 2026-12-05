@@ -373,6 +373,36 @@ class AppDatabase {
     String? note,
     DateTime? businessDate,
   }) async {
+    if (!discount.isFinite || discount < 0 || !paid.isFinite || paid < 0 ||
+        !oil.isFinite || oil < 0 || !other.isFinite || other < 0) {
+      throw ArgumentError('Sale amounts must be finite and cannot be negative.');
+    }
+    if (items.isEmpty) throw ArgumentError('A sale must contain at least one item.');
+    double validatedSubtotal = 0;
+    double validatedDiscount = discount;
+    for (final item in items) {
+      final qty = (item['qty'] as num?)?.toDouble();
+      final price = (item['price'] as num?)?.toDouble();
+      final lineDiscount = (item['discount'] as num?)?.toDouble() ?? 0;
+      if (qty == null || !qty.isFinite || qty <= 0 || price == null ||
+          !price.isFinite || price < 0 || !lineDiscount.isFinite ||
+          lineDiscount < 0 || lineDiscount > qty * price) {
+        throw ArgumentError('Sale items require positive quantity, non-negative price, and a valid line discount.');
+      }
+      final cost = (item['cost'] as num?)?.toDouble();
+      if (cost != null && (!cost.isFinite || cost < 0)) {
+        throw ArgumentError('Sale item cost must be finite and cannot be negative.');
+      }
+      final lineTotal = qty * price;
+      if (!lineTotal.isFinite) throw ArgumentError('Sale line total is too large.');
+      validatedSubtotal += lineTotal;
+      validatedDiscount += lineDiscount;
+    }
+    if (!validatedSubtotal.isFinite || !validatedDiscount.isFinite ||
+        validatedDiscount > validatedSubtotal) {
+      throw ArgumentError('Total sale discount cannot exceed the subtotal.');
+    }
+
     final db=await database;
     await db.transaction((txn) async {
       final now=DateTime.now().toUtc().toIso8601String();
@@ -402,6 +432,21 @@ class AppDatabase {
         await txn.delete('salesman_loans',where:'linked_sale_id=?',whereArgs:[id]);
         await txn.delete('sale_items',where:'sale_id=?',whereArgs:[id]);
         await txn.delete('sales',where:'id=?',whereArgs:[id]);
+      }
+
+      // Validate stock after reversing an edited invoice, but before writing
+      // the replacement invoice. The transaction rolls back on any failure.
+      for (final item in items) {
+        final productId = item['product_id']?.toString();
+        if (productId != null && productId.isNotEmpty) {
+          final product = await txn.query('products', columns: ['stock'], where: 'id=?', whereArgs: [productId], limit: 1);
+          if (product.isEmpty) throw StateError('Sale product not found: $productId');
+          final available = _nDb(product.first['stock']);
+          final requested = (item['qty'] as num).toDouble();
+          if (requested > available) {
+            throw StateError('Insufficient stock for product $productId. Available: $available, requested: $requested.');
+          }
+        }
       }
 
       final day=(businessDate??DateTime.now()).toIso8601String().split('T').first;
@@ -520,6 +565,27 @@ class AppDatabase {
     String? fuelTankId,
     DateTime? businessDate,
   }) async {
+    if (!paid.isFinite || paid < 0) {
+      throw ArgumentError('Purchase payment must be finite and cannot be negative.');
+    }
+    if (items.isEmpty) throw ArgumentError('A purchase must contain at least one item.');
+    double validatedTotal = 0;
+    for (final item in items) {
+      final qty = (item['qty'] as num?)?.toDouble();
+      final cost = (item['cost'] as num?)?.toDouble();
+      final productId = item['product_id']?.toString();
+      if (qty == null || !qty.isFinite || qty <= 0 || cost == null ||
+          !cost.isFinite || cost < 0 || productId == null || productId.isEmpty) {
+        throw ArgumentError('Purchase items require a product, positive quantity, and non-negative cost.');
+      }
+      final lineTotal = qty * cost;
+      if (!lineTotal.isFinite) throw ArgumentError('Purchase line total is too large.');
+      validatedTotal += lineTotal;
+    }
+    if (!validatedTotal.isFinite || paid > validatedTotal) {
+      throw ArgumentError('Purchase payment cannot exceed the purchase total.');
+    }
+
     final db=await database;
     await db.transaction((txn) async {
       final now=DateTime.now().toUtc().toIso8601String();
@@ -546,6 +612,14 @@ class AppDatabase {
         }
         await txn.delete('purchase_items',where:'purchase_id=?',whereArgs:[id]);
         await txn.delete('purchases',where:'id=?',whereArgs:[id]);
+      }
+
+      final supplier = await txn.query('suppliers', columns: ['id'], where: 'id=?', whereArgs: [supplierId], limit: 1);
+      if (supplier.isEmpty) throw StateError('Purchase supplier not found: $supplierId');
+      for (final item in items) {
+        final productId = item['product_id'].toString();
+        final product = await txn.query('products', columns: ['id'], where: 'id=?', whereArgs: [productId], limit: 1);
+        if (product.isEmpty) throw StateError('Purchase product not found: $productId');
       }
 
       final day=(businessDate??DateTime.now()).toIso8601String().split('T').first;

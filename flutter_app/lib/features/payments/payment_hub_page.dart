@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -25,9 +27,22 @@ class _PaymentHubPageState extends State<PaymentHubPage> {
   bool _checkingServer = false;
   bool _refreshingHistory = false;
   String _serverStatus = 'Not checked';
+  Timer? _historyPoller;
+
+  @override
+  void initState() {
+    super.initState();
+    // Keep the visible test history in sync while this screen is open.
+    _refreshHistory(silent: true);
+    _historyPoller = Timer.periodic(
+      const Duration(seconds: 15),
+      (_) => _refreshHistory(silent: true),
+    );
+  }
 
   @override
   void dispose() {
+    _historyPoller?.cancel();
     _amountController.dispose();
     super.dispose();
   }
@@ -57,7 +72,7 @@ class _PaymentHubPageState extends State<PaymentHubPage> {
     }
   }
 
-  Future<void> _refreshHistory() async {
+  Future<void> _refreshHistory({bool silent = false}) async {
     if (_refreshingHistory) return;
     setState(() => _refreshingHistory = true);
     try {
@@ -70,11 +85,18 @@ class _PaymentHubPageState extends State<PaymentHubPage> {
           .select('transaction_id, amount_minor, currency, status, test_only, created_at')
           .order('created_at', ascending: false)
           .limit(50);
+      final serverRows = List<Map<String, dynamic>>.from(rows);
+      if (serverRows.any((row) =>
+          row['test_only'] != true ||
+          row['transaction_id'] is! String ||
+          !(row['transaction_id'] as String).startsWith('QAMVIO-TEST-'))) {
+        throw StateError('Unverified payment record rejected. Only confirmed QAMVIO TEST records may appear here.');
+      }
       if (!mounted) return;
       setState(() {
         _serverHistory
           ..clear()
-          ..addAll(List<Map<String, dynamic>>.from(rows).map((row) => {
+          ..addAll(serverRows.map((row) => {
                 'transactionId': row['transaction_id'],
                 'amountMinor': row['amount_minor'],
                 'currency': row['currency'],
@@ -83,11 +105,13 @@ class _PaymentHubPageState extends State<PaymentHubPage> {
                 'createdAt': row['created_at'],
               }));
       });
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Loaded ${_serverHistory.length} server test records.')),
-      );
+      if (!silent) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Loaded ${_serverHistory.length} server test records.')),
+        );
+      }
     } on Object catch (error) {
-      if (mounted) {
+      if (mounted && !silent) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('History refresh failed: $error')),
         );
@@ -451,7 +475,7 @@ class _PaymentHubPageState extends State<PaymentHubPage> {
                   '${record['transactionId']}\\n${record['status']}',
                 ),
                 isThreeLine: true,
-                trailing: const Chip(label: Text('SERVER TEST')),
+                trailing: Chip(label: Text(record['testOnly'] == true ? 'SERVER TEST' : 'UNVERIFIED')),
               ),
             ),
           if (transactions.isEmpty && _serverHistory.isEmpty)

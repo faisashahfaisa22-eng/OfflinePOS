@@ -70,11 +70,18 @@ class _PaymentHubPageState extends State<PaymentHubPage> {
           .select('transaction_id, amount_minor, currency, status, test_only, created_at')
           .order('created_at', ascending: false)
           .limit(50);
+      final serverRows = List<Map<String, dynamic>>.from(rows);
+      if (serverRows.any((row) =>
+          row['test_only'] != true ||
+          row['transaction_id'] is! String ||
+          !(row['transaction_id'] as String).startsWith('QAMVIO-TEST-'))) {
+        throw StateError('Unverified payment record rejected. Only confirmed QAMVIO TEST records may appear here.');
+      }
       if (!mounted) return;
       setState(() {
         _serverHistory
           ..clear()
-          ..addAll(List<Map<String, dynamic>>.from(rows).map((row) => {
+          ..addAll(serverRows.map((row) => {
                 'transactionId': row['transaction_id'],
                 'amountMinor': row['amount_minor'],
                 'currency': row['currency'],
@@ -451,7 +458,7 @@ class _PaymentHubPageState extends State<PaymentHubPage> {
                   '${record['transactionId']}\\n${record['status']}',
                 ),
                 isThreeLine: true,
-                trailing: const Chip(label: Text('SERVER TEST')),
+                trailing: Chip(label: Text(record['testOnly'] == true ? 'SERVER TEST' : 'UNVERIFIED')),
               ),
             ),
           if (transactions.isEmpty && _serverHistory.isEmpty)

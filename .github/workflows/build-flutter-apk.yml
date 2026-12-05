@@ -2,7 +2,7 @@ name: Build QAMVIO Flutter APK
 
 on:
   push:
-    branches: [ "flutter/qamvio-core", "release/flutter-web-v16" ]
+    branches: [ "flutter/qamvio-core", "release/flutter-web-v16", "fix/security-backup-payment-hardening" ]
     paths:
       - "flutter_app/**"
       - ".github/workflows/build-flutter-apk.yml"

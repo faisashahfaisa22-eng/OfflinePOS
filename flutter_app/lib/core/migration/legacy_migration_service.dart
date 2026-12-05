@@ -623,10 +623,12 @@ class LegacyMigrationService {
             'name':_text(row['name']).trim().isEmpty
               ?'Legacy Tank '+(i+1).toString()
               :_text(row['name']).trim(),
+            'product_id':_mapped(productIds,row['productId']),
             'fuel_type':linked==null
               ?_text(row['name'])
               :_text(linked['name']),
             'capacity':_n(row['capacity']),
+            'opening_liters':_n(row['openingLiters']),
             'current_stock':tankStock(oldId,row),
             'updated_at':now,
             'sync_state':0,
@@ -657,6 +659,7 @@ class LegacyMigrationService {
             'name':_text(row['name']).trim().isEmpty
               ?'Legacy Nozzle '+(i+1).toString()
               :_text(row['name']).trim(),
+            'opening_meter':_n(row['openingMeter']),
             'meter_reading':meter,
             'price_per_unit':oldProduct==null?0:_n(oldProduct['salePrice']),
             'updated_at':now,
@@ -716,8 +719,9 @@ class LegacyMigrationService {
                 :_text(line['productName']).trim(),
               'qty':qty,
               'price':price,
+              'discount':_n(line['haji']),
               'cost':_n(line['costAtSale']),
-              'total':qty*price,
+              'total':(qty*price-_n(line['haji'])).clamp(0,double.infinity).toDouble(),
             });
             inserted['sale_items']=inserted['sale_items']!+1;
           }

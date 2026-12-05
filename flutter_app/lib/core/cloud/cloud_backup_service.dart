@@ -237,11 +237,12 @@ class CloudBackupService {
         final decoded = jsonDecode(pending);
         if (decoded is Map &&
             decoded['created_at'] is String &&
-            envelope['created_at'] is String &&
-            DateTime.parse(decoded['created_at'] as String)
-                .isBefore(DateTime.parse(envelope['created_at'] as String)) ||
-            (decoded is Map && decoded['created_at'] == envelope['created_at'])) {
-          await pending_store.deletePendingBackup();
+            envelope['created_at'] is String) {
+          final pendingAt = DateTime.parse(decoded['created_at'] as String);
+          final uploadedAt = DateTime.parse(envelope['created_at'] as String);
+          if (!pendingAt.isAfter(uploadedAt)) {
+            await pending_store.deletePendingBackup();
+          }
         }
       } on FormatException {
         // Leave an unreadable pending file for explicit diagnosis/recovery.

@@ -1,0 +1,46 @@
+name: Validate QAMVIO HesabPay Sandbox
+
+on:
+  pull_request:
+    branches: ["fix/**"]
+    paths:
+      - "flutter_app/lib/features/payments/**"
+      - "flutter_app/test/hesabpay_sandbox_service_test.dart"
+      - "supabase/functions/qamvio-hesabpay-sandbox/**"
+      - "supabase/migrations/*hesabpay_sandbox_sessions.sql"
+      - "supabase/config.toml"
+      - ".github/workflows/validate-hesabpay-sandbox.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  edge-function:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Check Edge Function
+        run: deno check supabase/functions/qamvio-hesabpay-sandbox/index.ts
+      - name: Test validation rules
+        run: deno test supabase/functions/qamvio-hesabpay-sandbox/validation_test.ts
+
+  flutter:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: flutter_app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Install dependencies
+        run: flutter pub get
+      - name: Analyze
+        run: flutter analyze
+      - name: Run tests
+        run: flutter test

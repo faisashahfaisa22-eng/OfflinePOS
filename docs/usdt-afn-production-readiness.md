@@ -113,7 +113,7 @@ These published materials concern conventional money services, foreign exchange,
 ### Afghanistan-specific open facts
 
 - QAMVIO's legal registration name, registration number, and registered Afghan address.
-- Whether QAMVIO already holds any DAB license/permission, and the exact permitted activities.
+- The owner reports that QAMVIO holds a DAB Money Service Provider (MSP) license; its legal-entity match, validity, conditions, and exact permitted activities have not been reviewed or independently verified.
 - Written DAB/legal position on USDT exchange and custody (not yet obtained).
 - Named Afghan AFN collection/payout partner and written approval (not yet obtained).
 - Named USDT custodian/liquidity provider and permitted networks (not yet obtained).
@@ -124,6 +124,6 @@ The 2022 reports of a DAB direction to halt crypto trading and 2024 provincial e
 
 ### Operator statement — DAB license reported by owner (not yet verified)
 
-The QAMVIO owner states that the business has a Da Afghanistan Bank (DAB) license. This is recorded as an owner-provided statement only; the license category, legal entity name, permitted activities, validity, conditions, and whether it explicitly covers any virtual-asset/USDT activity have not yet been reviewed or independently verified.
+The QAMVIO owner identifies the license as category **2 — Money Service Provider (MSP)**. This is recorded as an owner-provided statement only; the license document, legal entity match, validity, conditions, and exact permitted activities have not yet been reviewed or independently verified. In particular, no evidence has been provided that the MSP license explicitly authorizes USDT/virtual-asset exchange, custody, or blockchain settlement.
 
 Before treating this as a production release gate satisfied, obtain and review the license scope through a secure business/legal review. Do not place the license number, scans, personal identifiers, or other sensitive license details in a public GitHub issue or repository. A money-service or foreign-exchange license must not be assumed to authorize USDT exchange, custody, or blockchain settlement unless the regulator's written permission explicitly says so.

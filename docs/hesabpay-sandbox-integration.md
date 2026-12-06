@@ -24,7 +24,7 @@ Set these Supabase Edge Function secrets securely in the project dashboard:
 
 Never put the key in Flutter, app assets, GitHub, SQL migrations, logs, screenshots, or chat. Do not use a production key with this sandbox endpoint.
 
-Deploy only qamvio-hesabpay-sandbox after reviewing the migration and function. Keep JWT verification enabled.
+The sandbox migration and qamvio-hesabpay-sandbox Edge Function have been deployed to the QAMVIO project. The current function is version 3; JWT verification remains enabled.
 
 ## Implemented API contract
 
@@ -34,7 +34,7 @@ Deploy only qamvio-hesabpay-sandbox after reviewing the migration and function. 
 - Amount is sent with two decimal places and bounded to AFN 999,999.99.
 - Returned checkout URL must use HTTPS and a HesabPay subdomain.
 - session_id and expires_at are stored in a server-only table.
-- Idempotency hashes prevent accidental duplicate session creation.
+- A database-side atomic reservation claims each user/idempotency key before contacting HesabPay; concurrent duplicate requests cannot create a second provider session. Failed or in-progress keys require a fresh request key.
 - Success/failure redirect URLs are omitted until QAMVIO confirms a public HTTPS domain and configures matching endpoints. The supplied HesabPay quickstart says sandbox domain verification is optional.
 
 ## Safe verification

@@ -229,7 +229,8 @@ class AppDatabase {
       final existing = await txn.query('products', where: 'id=?', whereArgs: [id], limit: 1);
       final old = existing.isEmpty ? <String, Object?>{} : Map<String, Object?>.from(existing.first);
       final newOpening = openingQty ?? stock;
-      final newStock = existing.isEmpty ? stock : _nDb(old['stock']) + (newOpening - _nDb(old['opening_qty']));
+      final oldOpening = old['opening_qty'] is num ? _nDb(old['opening_qty']) : _nDb(old['stock']);
+      final newStock = existing.isEmpty ? stock : _nDb(old['stock']) + (newOpening - oldOpening);
       _requireFiniteNonNegative(newStock, 'Updated product stock');
       final values = <String, Object?>{
         ...old,
@@ -1126,7 +1127,8 @@ class AppDatabase {
     await db.transaction((txn) async {
       final existing = await txn.query('products', where:'id=?', whereArgs:[id], limit:1);
       final old = existing.isEmpty ? <String,Object?>{} : Map<String,Object?>.from(existing.first);
-      final newStock = existing.isEmpty ? stock : _nDb(old['stock']) + (stock - _nDb(old['opening_qty']));
+      final oldOpening = old['opening_qty'] is num ? _nDb(old['opening_qty']) : _nDb(old['stock']);
+      final newStock = existing.isEmpty ? stock : _nDb(old['stock']) + (stock - oldOpening);
       _requireFiniteNonNegative(newStock, 'Updated medicine stock');
       await txn.insert('products',{
         ...old,

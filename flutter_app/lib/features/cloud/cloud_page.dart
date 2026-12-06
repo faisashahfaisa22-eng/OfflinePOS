@@ -110,7 +110,9 @@ class _CloudPageState extends State<CloudPage> {
     if (!LocalAuthService.instance.isAdmin) return;
     final cred=await showDialog<_RestoreCredentials>(
       context:context,
-      builder:(_)=>const _RestoreDialog(),
+      builder:(_)=>const _RestoreDialog(
+        description:'Enter the local QAMVIO account and password (or recovery code) that existed on this device before the cloud restore.',
+      ),
     );
     if(cred==null||!mounted) return;
     final confirmed=await showDialog<bool>(
@@ -472,7 +474,12 @@ class _RestoreCredentials {
 }
 
 class _RestoreDialog extends StatefulWidget {
-  const _RestoreDialog();
+  const _RestoreDialog({
+    super.key,
+    this.description='Enter the email/mobile and password (or recovery code) of the account that created the backup. This is what decrypts it.',
+  });
+
+  final String description;
 
   @override
   State<_RestoreDialog> createState()=>_RestoreDialogState();
@@ -496,7 +503,7 @@ class _RestoreDialogState extends State<_RestoreDialog> {
     content:Column(
       mainAxisSize:MainAxisSize.min,
       children:[
-        const Text('Enter the email/mobile and password (or recovery code) of the account that created the backup. This is what decrypts it.'),
+        Text(widget.description),
         const SizedBox(height:12),
         TextField(controller:id,decoration:const InputDecoration(labelText:'Email or mobile')),
         const SizedBox(height:8),

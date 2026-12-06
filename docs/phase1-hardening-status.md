@@ -11,7 +11,8 @@ Target review: PR #33 remains Draft and unmerged. This branch is a stacked, isol
 - Medicine writes require a valid expiry date and preserve existing batch/cost metadata. Sale writes reject malformed or already-expired product expiry dates.
 - Fuel shift sale, tank decrement, optimistic nozzle-meter update and shift insert now run in the same database transaction. Non-admin users cannot alter the opening meter or fuel price; tank stock is checked. Fuel delivery purchase and tank-stock update are in one transaction with a capacity check. Direct fuel-tank stock adjustments now check tank/product linkage, available stock and capacity; changing a tank's linked product applies opening-stock deltas to both products.
 - Fuel delivery/shift UI now displays save errors instead of silently closing after a failed write.
-- Legacy Java WebView debugging is disabled.
+- Legacy Java WebView debugging is disabled; file-URL and universal file-URL access from file pages are disabled, mixed content is blocked, Safe Browsing is enabled where supported, and navigation is restricted to bundled assets or external browser links. The plaintext emergency-pack bridge export was removed from both legacy Java shells because no repository caller used it. The remaining native bridge methods still require a complete method-level/origin audit.
+- Added no-secret CI workflows to compile the legacy Java WebView shell and the legacy Android app source without invoking release signing.
 - Cloud uploads reject known stale pending snapshots; a Supabase migration adds version-time ordering protection and a 20-entry history for `qamvio_flutter_backups`.
 - Restore of legacy format-1 plaintext backups is blocked. Before a format-2 restore, a separate encrypted local pre-restore snapshot is saved; it is deliberately not placed in the background upload queue.
 - Added unit tests for non-finite, negative, excessive and overflowed numeric values.
@@ -25,8 +26,9 @@ Target review: PR #33 remains Draft and unmerged. This branch is a stacked, isol
 - H-3 remains open: financial amounts are still stored in SQLite `REAL` columns. Converting to integer minor units requires a coordinated schema migration, conversion of every read/write/report path, and compatibility tests; it is not safe to do as a blind one-file patch.
 - H-6 is improved but still needs validation: role and Salesman-ownership checks now cover the direct business writers, with Admin-only protection for owner capital, historical invoice edits and destructive recycle-bin actions. A full role matrix/integration test suite is still required.
 - H-7 remains open: browser IndexedDB multi-tab concurrency and transaction ordering have not yet been hardened with cross-tab locking/version checks.
-- H-8 remains partial: the Android project is generated during CI rather than committed as a reproducible native project. APK signing still uses the workflow's default release signing unless a separately approved signing process is configured; do not treat the test APK as Play-ready.
+- H-8 remains partial: the Flutter Android project is generated during CI rather than committed as a reproducible native project. The Flutter APK is a test build, not a Play-ready signed release; the manual AAB build is artifact-only and does not publish.
 - The local pre-restore rollback action is implemented in Cloud & Backup, but it still needs a device-level restore/rollback test with valid and invalid credentials.
+- The legacy JavaScript bridge is still exposed to the bundled WebView; its remaining methods need a documented allowlist and explicit caller validation before treating the legacy shell as fully hardened.
 - Fuel shift and delivery logic has been made transactional in the database layer, but needs integration tests against a fixture database and real UI testing.
 - The new fuel capacity, linked-product, and nozzle concurrency invariants also need fixture-database regression tests.
 - The complete writer integration matrix, Admin/Manager/Cashier/Salesman authorization tests, pharmacy expiry fixture, backup race test, rollback snapshot test and stock invariants still need dedicated integration coverage.

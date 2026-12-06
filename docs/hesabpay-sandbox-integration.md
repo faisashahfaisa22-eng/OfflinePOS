@@ -13,7 +13,7 @@ Creating a session does **not** verify payment, mark a POS invoice paid, create 
 3. A sandbox API key created in the developer dashboard.
 4. Merchant details available and confirmed by HesabPay.
 
-The developer profile shown by the operator currently reports merchant details as unavailable. Until HesabPay resolves that account-side state and issues a usable sandbox API key, this integration remains disabled.
+The owner has configured the sandbox API key as a Supabase Edge Function secret. Do not infer provider-side merchant approval from key creation alone; confirm any remaining merchant onboarding requirements in the HesabPay dashboard before treating checkout as ready.
 
 ## Server-side configuration
 

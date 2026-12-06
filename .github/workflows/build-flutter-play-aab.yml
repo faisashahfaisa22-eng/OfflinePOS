@@ -50,7 +50,7 @@ jobs:
               s = s.replace('compileSdk = flutter.compileSdkVersion', 'compileSdk = 36')
               s = s.replace('minSdk = flutter.minSdkVersion', 'minSdk = 24')
               s = s.replace('targetSdk = flutter.targetSdkVersion', 'targetSdk = 36')
-              s, count = re.subn(r'applicationId\s*=\s*"[^"]+"', 'applicationId = "com.offlinepos.accounts"', s, count=1)
+              s, count = re.subn(r'applicationId\s*=\s*"[^"]+"', 'applicationId = "com.qamvio.qamvio_pos"', s, count=1)
               if count != 1: raise SystemExit("applicationId not found in Gradle Kotlin file")
               if 'create("release")' not in s:
                   marker = '    buildTypes {'
@@ -75,7 +75,7 @@ jobs:
               s = s.replace('compileSdk flutter.compileSdkVersion', 'compileSdk 36')
               s = s.replace('minSdk flutter.minSdkVersion', 'minSdk 24')
               s = s.replace('targetSdk flutter.targetSdkVersion', 'targetSdk 36')
-              s, count = re.subn(r'applicationId\s+["\'][^"\']+["\']', 'applicationId "com.offlinepos.accounts"', s, count=1)
+              s, count = re.subn(r'applicationId\s+["\'][^"\']+["\']', 'applicationId "com.qamvio.qamvio_pos"', s, count=1)
               if count != 1: raise SystemExit("applicationId not found in Gradle file")
               if 'signingConfigs {' not in s:
                   marker = '    buildTypes {'
@@ -95,7 +95,7 @@ jobs:
               gradle.write_text(s)
           PY
           grep -q 'android:allowBackup="false"' android/app/src/main/AndroidManifest.xml
-          grep -R -q 'applicationId.*com.offlinepos.accounts' android/app/build.gradle*
+          grep -R -q 'applicationId.*com.qamvio.qamvio_pos' android/app/build.gradle*
       - name: Restore upload keystore (secrets scoped to this manual step)
         env:
           SIGNING_KEYSTORE_BASE64: ${{ secrets.OFFLINEPOS_KEYSTORE_BASE64 || secrets.ANDROID_KEYSTORE_BASE64 }}

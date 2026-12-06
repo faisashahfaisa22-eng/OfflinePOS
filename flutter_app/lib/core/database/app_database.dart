@@ -397,8 +397,9 @@ class AppDatabase {
     double other=0,
     String? note,
     DateTime? businessDate,
+    Future<void> Function(Transaction txn)? withinTransaction,
   }) async {
-    if (!LocalAuthService.instance.canSell) throw StateError('This account is not allowed to record sales.');
+    if (!LocalAuthService.instance.canSell throw StateError('This account is not allowed to record sales.');
     final db=await database;
     if(invoiceNo.trim().isEmpty) throw ArgumentError('Invoice number is required.');
     for(final value in [paid,oil,other,discount]) {
@@ -573,6 +574,7 @@ class AppDatabase {
           });
         }
       }
+      if (withinTransaction != null) await withinTransaction(txn);
     });
   }
 
@@ -1035,7 +1037,7 @@ class AppDatabase {
     if(closingMeter<=openingMeter) throw ArgumentError('Closing meter must be greater than opening meter.');
     final db=await database;
     final nozzle=await db.rawQuery(
-      'SELECT n.*,t.id tank_id,t.product_id,p.name product_name,p.cost '
+      'SELECT n.*,t.id tank_id,t.product_id,t.current_stock tank_stock,t.capacity tank_capacity,p.name product_name,p.cost '
       'FROM fuel_nozzles n JOIN fuel_tanks t ON t.id=n.tank_id '
       'LEFT JOIN products p ON p.id=t.product_id WHERE n.id=? LIMIT 1',
       [nozzleId],
@@ -1045,63 +1047,43 @@ class AppDatabase {
     final productId=row['product_id']?.toString();
     if(productId==null||productId.isEmpty) throw StateError('Nozzle tank is not linked to a product.');
     final liters=closingMeter-openingMeter;
+    if (liters <= 0 || !liters.isFinite) throw ArgumentError('Fuel litres must be greater than zero.');
+    if (_nDb(row['tank_stock']) < liters) throw StateError('Insufficient fuel in the tank.');
+    if (!LocalAuthService.instance.isAdmin) {
+      if ((openingMeter - _nDb(row['meter_reading'])).abs() > 0.000001) throw StateError('Only an Admin can change the opening meter.');
+      if ((pricePerLiter - _nDb(row['price_per_unit'])).abs() > 0.000001) throw StateError('Only an Admin can change the fuel price.');
+    }
     final saleId='fuel_sale_$id';
-    final inv=(invoiceNo??'').trim().isEmpty
-      ?'FUEL-${DateTime.now().millisecondsSinceEpoch}'
-      :invoiceNo!.trim();
+    final inv=(invoiceNo??'').trim().isEmpty ? 'FUEL-${DateTime.now().millisecondsSinceEpoch}' : invoiceNo!.trim();
     await createSale(
       id:saleId,
       invoiceNo:inv,
       customerId:customerId,
       salesmanId:salesmanId,
-      items:[{
-        'product_id':productId,
-        'product_name':row['product_name']??'Fuel',
-        'qty':liters,
-        'price':pricePerLiter,
-        'discount':0.0,
-        'cost':_nDb(row['cost']),
-      }],
+      items:[{'product_id':productId,'product_name':row['product_name']??'Fuel','qty':liters,'price':pricePerLiter,'discount':0.0,'cost':_nDb(row['cost'])}],
       paid:cashReceived,
       note:note,
       businessDate:businessDate,
+      withinTransaction:(txn) async {
+        final now=DateTime.now().toUtc().toIso8601String();
+        final day=(businessDate??DateTime.now()).toIso8601String().split('T').first;
+        final changed=await txn.rawUpdate(
+          'UPDATE fuel_tanks SET current_stock=current_stock-?,updated_at=?,sync_state=0 WHERE id=? AND current_stock>=?',
+          [liters,now,row['tank_id'],liters],
+        );
+        if (changed != 1) throw StateError('Fuel tank stock changed; reload and try again.');
+        await txn.rawUpdate('UPDATE fuel_nozzles SET meter_reading=?,price_per_unit=?,updated_at=?,sync_state=0 WHERE id=?',[closingMeter,pricePerLiter,now,nozzleId]);
+        await txn.insert('fuel_shifts',{
+          'id':id,'business_date':day,'tank_id':row['tank_id'],'nozzle_id':nozzleId,
+          'salesman_id':salesmanId,'customer_id':customerId,'sale_id':saleId,
+          'shift_name':shiftName,'invoice_no':inv,'opening_meter':openingMeter,
+          'closing_meter':closingMeter,'litres':liters,'price_per_unit':pricePerLiter,
+          'total':liters*pricePerLiter,'cash_received':cashReceived,'expense':0,
+          'started_at':now,'closed_at':now,'updated_at':now,'sync_state':0,
+        });
+      },
     );
-    final now=DateTime.now().toUtc().toIso8601String();
-    final day=(businessDate??DateTime.now()).toIso8601String().split('T').first;
-    await db.transaction((txn) async {
-      await txn.rawUpdate(
-        'UPDATE fuel_tanks SET current_stock=current_stock-?,updated_at=?,sync_state=0 WHERE id=?',
-        [liters,now,row['tank_id']],
-      );
-      await txn.rawUpdate(
-        'UPDATE fuel_nozzles SET meter_reading=?,price_per_unit=?,updated_at=?,sync_state=0 WHERE id=?',
-        [closingMeter,pricePerLiter,now,nozzleId],
-      );
-      await txn.insert('fuel_shifts',{
-        'id':id,
-        'business_date':day,
-        'tank_id':row['tank_id'],
-        'nozzle_id':nozzleId,
-        'salesman_id':salesmanId,
-        'customer_id':customerId,
-        'sale_id':saleId,
-        'shift_name':shiftName,
-        'invoice_no':inv,
-        'opening_meter':openingMeter,
-        'closing_meter':closingMeter,
-        'litres':liters,
-        'price_per_unit':pricePerLiter,
-        'total':liters*pricePerLiter,
-        'cash_received':cashReceived,
-        'expense':0,
-        'started_at':now,
-        'closed_at':now,
-        'updated_at':now,
-        'sync_state':0,
-      });
-    });
   }
-
   Future<void> saveMedicine({required String id,required String name,String? batchNo,String? expiryDate,double price=0,double stock=0}) async {
     if (name.trim().isEmpty) throw ArgumentError('Medicine name is required.');
     _requireFiniteNonNegative(price, 'Medicine price');

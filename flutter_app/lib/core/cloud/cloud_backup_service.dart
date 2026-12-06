@@ -206,6 +206,24 @@ class CloudBackupService {
     String userId,
     Map<String, dynamic> payload,
   ) async {
+    // A queued background snapshot may be older than a newer foreground
+    // backup. Never knowingly replace the newer cloud copy with stale data.
+    final incomingCreatedAt = DateTime.tryParse(payload['created_at']?.toString() ?? '');
+    if (incomingCreatedAt == null) {
+      throw const FormatException('Backup timestamp is missing or invalid.');
+    }
+    final current = await client
+        .from('qamvio_flutter_backups')
+        .select('payload')
+        .eq('user_id', userId)
+        .maybeSingle();
+    if (current != null && current['payload'] is Map) {
+      final currentPayload = Map<String, dynamic>.from(current['payload'] as Map);
+      final currentCreatedAt = DateTime.tryParse(currentPayload['created_at']?.toString() ?? '');
+      if (currentCreatedAt != null && !incomingCreatedAt.isAfter(currentCreatedAt)) {
+        return;
+      }
+    }
     await client.from('qamvio_flutter_backups').upsert(
       {
         'user_id': userId,
@@ -269,12 +287,17 @@ class CloudBackupService {
         secret,
         secretIsRecoveryCode,
       );
-    } else if (payload['format'] != 1) {
+    } else {
+      // Format 1 stored business records in plaintext and is not accepted for
+      // automatic restore. Keep the encrypted format-2 path only.
       throw const FormatException(
-        'Unsupported QAMVIO Flutter backup format.',
+        'This backup uses an insecure legacy plaintext format. Restore is blocked; contact support for a secure migration.',
       );
     }
 
+    // Preserve the current local database in the encrypted pending-backup
+    // queue before any destructive restore transaction begins.
+    await prepareBackupFile();
     await _applyDecryptedPayload(payload);
     return true;
   }

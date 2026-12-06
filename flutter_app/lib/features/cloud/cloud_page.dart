@@ -475,7 +475,6 @@ class _RestoreCredentials {
 
 class _RestoreDialog extends StatefulWidget {
   const _RestoreDialog({
-    super.key,
     this.description='Enter the email/mobile and password (or recovery code) of the account that created the backup. This is what decrypts it.',
   });
 

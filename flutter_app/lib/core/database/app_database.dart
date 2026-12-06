@@ -1077,6 +1077,7 @@ class AppDatabase {
   }) async {
     _requireCanEdit('change fuel tank configuration');
     if (name.trim().isEmpty) throw ArgumentError('Fuel tank name is required.');
+    if (productId.trim().isEmpty) throw ArgumentError('Fuel tank product is required.');
     _requireFinitePositive(capacity, 'Fuel tank capacity');
     _requireFiniteNonNegative(openingLiters, 'Fuel tank opening litres');
     if (openingLiters > capacity) throw ArgumentError('Opening fuel cannot exceed tank capacity.');
@@ -1165,11 +1166,14 @@ class AppDatabase {
   }) async {
     _requireCanEdit('change fuel nozzle configuration');
     if (name.trim().isEmpty) throw ArgumentError('Fuel nozzle name is required.');
+    if (tankId.trim().isEmpty) throw ArgumentError('Fuel nozzle tank is required.');
     _requireFiniteNonNegative(openingMeter, 'Fuel nozzle opening meter');
     final db=await database;
     final now=DateTime.now().toUtc().toIso8601String();
     final old=await db.query('fuel_nozzles',where:'id=?',whereArgs:[id],limit:1);
     final meter=old.isEmpty?openingMeter:_nDb(old.first['meter_reading']);
+    _requireFiniteNonNegative(meter, 'Fuel nozzle current meter');
+    if (openingMeter > meter) throw ArgumentError('Opening meter cannot be greater than the current meter reading.');
     await db.insert('fuel_nozzles',{
       'id':id,
       'tank_id':tankId,

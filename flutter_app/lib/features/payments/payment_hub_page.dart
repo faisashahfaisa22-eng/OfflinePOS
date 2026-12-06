@@ -362,6 +362,7 @@ class _PaymentHubPageState extends State<PaymentHubPage> {
                     controller: _amountController,
                     keyboardType:
                         const TextInputType.numberWithOptions(decimal: true),
+                    onChanged: (_) => setState(() {}),
                     decoration: const InputDecoration(
                       labelText: 'Test amount',
                       hintText: '125.00',

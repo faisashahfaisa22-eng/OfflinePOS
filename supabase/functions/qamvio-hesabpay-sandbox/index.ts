@@ -86,20 +86,45 @@ Deno.serve(async (request: Request) => {
     auth: { persistSession: false, autoRefreshToken: false },
   });
 
-  const { data: existing, error: lookupError } = await admin
-    .from("qamvio_hesabpay_sandbox_sessions").select("*")
-    .eq("user_id", user.id).eq("idempotency_key_hash", idempotencyHash).maybeSingle();
-  if (lookupError) return json(500, { error: "session_lookup_failed" }, origin);
-  if (existing) {
-    if (existing.request_hash !== requestHash) return json(409, { error: "idempotency_key_reused_with_different_request" }, origin);
-    if (Date.parse(existing.expires_at) <= Date.now()) {
-      return json(409, { error: "existing_checkout_session_expired", message: "Create a new test request." }, origin);
+  const orderReference = "QAMVIO-" + crypto.randomUUID();
+  const { data: claimed, error: claimError } = await admin.rpc(
+    "qamvio_claim_hesabpay_sandbox_session",
+    {
+      p_user_id: user.id,
+      p_order_reference: orderReference,
+      p_idempotency_key_hash: idempotencyHash,
+      p_request_hash: requestHash,
+      p_amount_minor: amountMinor,
+    },
+  );
+  if (claimError) return json(500, { error: "session_reservation_failed" }, origin);
+
+  if (claimed !== true) {
+    const { data: existing, error: lookupError } = await admin
+      .from("qamvio_hesabpay_sandbox_sessions").select("*")
+      .eq("user_id", user.id).eq("idempotency_key_hash", idempotencyHash).maybeSingle();
+    if (lookupError || !existing) return json(500, { error: "session_lookup_failed" }, origin);
+    if (existing.request_hash !== requestHash) {
+      return json(409, { error: "idempotency_key_reused_with_different_request" }, origin);
     }
-    return json(200, safeSessionResponse(existing), origin);
+    if (existing.status === "session_created" && Date.parse(existing.expires_at) > Date.now()) {
+      return json(200, safeSessionResponse(existing), origin);
+    }
+    return json(409, {
+      error: existing.status === "pending" ? "checkout_session_creation_in_progress" : "idempotency_key_already_used",
+      message: "Use a new request key for another sandbox attempt.",
+    }, origin);
+  }
+
+  async function markFailed() {
+    await admin.from("qamvio_hesabpay_sandbox_sessions")
+      .update({ status: "failed" })
+      .eq("user_id", user.id)
+      .eq("idempotency_key_hash", idempotencyHash)
+      .eq("status", "pending");
   }
 
   const apiKey = Deno.env.get("HESABPAY_API_KEY")!;
-  const orderReference = "QAMVIO-" + crypto.randomUUID();
   let providerResponse: Response;
   try {
     providerResponse = await fetch("https://api-sandbox.hesab.com/api/v1/payment/create-session", {
@@ -116,45 +141,45 @@ Deno.serve(async (request: Request) => {
       signal: AbortSignal.timeout(15000),
     });
   } catch {
+    await markFailed();
     return json(502, { error: "hesabpay_sandbox_unreachable" }, origin);
   }
 
   let providerData: unknown;
   try { providerData = await providerResponse.json(); } catch {
+    await markFailed();
     return json(502, { error: "invalid_hesabpay_response" }, origin);
   }
   if (!providerResponse.ok || !isJsonObject(providerData) || providerData.success !== true ||
     typeof providerData.session_id !== "string" || providerData.session_id.length < 8 ||
     providerData.session_id.length > 128 || !isTrustedHesabPayCheckoutUrl(providerData.url)) {
     // Never return provider response bodies or credentials to the mobile client.
+    await markFailed();
     return json(502, { error: "hesabpay_session_creation_failed" }, origin);
   }
 
   const expiresAt = parseFutureExpiry(providerData.expires_at);
-  if (!expiresAt) return json(502, { error: "invalid_hesabpay_expiry" }, origin);
+  if (!expiresAt) {
+    await markFailed();
+    return json(502, { error: "invalid_hesabpay_expiry" }, origin);
+  }
 
-  const record = {
-    user_id: user.id,
-    order_reference: orderReference,
-    idempotency_key_hash: idempotencyHash,
-    request_hash: requestHash,
-    provider_session_id: providerData.session_id,
-    checkout_url: providerData.url,
-    amount_minor: amountMinor,
-    currency: "AFN",
-    status: "session_created",
-    expires_at: expiresAt,
-    test_only: true,
-  };
-  const { data: inserted, error: insertError } = await admin
-    .from("qamvio_hesabpay_sandbox_sessions").insert(record).select("*").single();
-  if (insertError || !inserted) {
-    const { data: raced } = await admin.from("qamvio_hesabpay_sandbox_sessions").select("*")
-      .eq("user_id", user.id).eq("idempotency_key_hash", idempotencyHash).maybeSingle();
-    if (raced?.request_hash === requestHash && Date.parse(raced.expires_at) > Date.now()) {
-      return json(200, safeSessionResponse(raced), origin);
-    }
+  const { data: updated, error: updateError } = await admin
+    .from("qamvio_hesabpay_sandbox_sessions")
+    .update({
+      provider_session_id: providerData.session_id,
+      checkout_url: providerData.url,
+      status: "session_created",
+      expires_at: expiresAt,
+    })
+    .eq("user_id", user.id)
+    .eq("idempotency_key_hash", idempotencyHash)
+    .eq("status", "pending")
+    .select("*")
+    .single();
+  if (updateError || !updated) {
+    // Provider session may exist, but never claim it was persisted or paid.
     return json(500, { error: "session_record_persistence_failed" }, origin);
   }
-  return json(200, safeSessionResponse(inserted), origin);
+  return json(200, safeSessionResponse(updated), origin);
 });

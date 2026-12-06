@@ -19,7 +19,9 @@ class _PaymentHubPageState extends State<PaymentHubPage> {
   final MockPaymentService _sandbox = MockPaymentService();
   final TextEditingController _amountController =
       TextEditingController(text: '125.00');
+  final TextEditingController _afnRateController = TextEditingController();
   String _currency = 'AFN';
+  String _tradeSide = 'buy';
   final List<Map<String, dynamic>> _serverHistory = [];
   bool _sending = false;
   bool _checkingServer = false;
@@ -29,6 +31,7 @@ class _PaymentHubPageState extends State<PaymentHubPage> {
   @override
   void dispose() {
     _amountController.dispose();
+    _afnRateController.dispose();
     super.dispose();
   }
 
@@ -67,7 +70,7 @@ class _PaymentHubPageState extends State<PaymentHubPage> {
       }
       final rows = await Supabase.instance.client
           .from('qamvio_pay_mock_transactions')
-          .select('transaction_id, amount_minor, currency, status, test_only, created_at')
+          .select('transaction_id, amount_minor, currency, trade_side, afn_rate_minor, status, test_only, created_at')
           .order('created_at', ascending: false)
           .limit(50);
       if (!mounted) return;
@@ -78,6 +81,8 @@ class _PaymentHubPageState extends State<PaymentHubPage> {
                 'transactionId': row['transaction_id'],
                 'amountMinor': row['amount_minor'],
                 'currency': row['currency'],
+                'tradeSide': row['trade_side'],
+                'afnRateMinor': row['afn_rate_minor'],
                 'status': row['status'],
                 'testOnly': row['test_only'],
                 'createdAt': row['created_at'],
@@ -109,6 +114,10 @@ class _PaymentHubPageState extends State<PaymentHubPage> {
             children: [
               _detailLine('Transaction ID', '${record['transactionId'] ?? '-'}'),
               _detailLine('Amount', '${record['currency'] ?? ''} ${(((record['amountMinor'] ?? 0) as num) / 100).toStringAsFixed(2)}'),
+              if (record['currency'] == 'USDT') ...[
+                _detailLine('Sandbox action', '${record['tradeSide'] ?? '-'} USDT'),
+                _detailLine('Test rate', '1 USDT = ${(((record['afnRateMinor'] ?? 0) as num) / 100).toStringAsFixed(2)} AFN'),
+              ],
               _detailLine('Status', '${record['status'] ?? '-'}'),
               _detailLine('Created', '${record['createdAt'] ?? '-'}'),
               _detailLine('Test only', record['testOnly'] == true ? 'YES' : 'Not confirmed'),
@@ -159,6 +168,16 @@ class _PaymentHubPageState extends State<PaymentHubPage> {
       return;
     }
     if (_sandbox.isFrozen || _sending) return;
+    int? afnRateMinor;
+    if (_currency == 'USDT') {
+      afnRateMinor = _toMinorUnits(_afnRateController.text);
+      if (afnRateMinor == null || afnRateMinor <= 0 || afnRateMinor > 100000000) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Enter a valid test AFN rate for 1 USDT.')),
+        );
+        return;
+      }
+    }
 
     final localUser = LocalAuthService.instance.current;
     if (localUser == null) return;
@@ -212,7 +231,12 @@ class _PaymentHubPageState extends State<PaymentHubPage> {
           'QAMVIO-${DateTime.now().microsecondsSinceEpoch}-${_serverHistory.length}';
       final response = await Supabase.instance.client.functions.invoke(
         'qamvio-pay-sandbox',
-        body: {'amountMinor': amountMinor, 'currency': _currency},
+        body: {
+          'amountMinor': amountMinor,
+          'currency': _currency,
+          if (_currency == 'USDT') 'tradeSide': _tradeSide,
+          if (_currency == 'USDT') 'afnRateMinor': afnRateMinor,
+        },
         headers: {'Idempotency-Key': key},
       );
       if (response.status < 200 || response.status >= 300) {
@@ -338,6 +362,7 @@ class _PaymentHubPageState extends State<PaymentHubPage> {
                     controller: _amountController,
                     keyboardType:
                         const TextInputType.numberWithOptions(decimal: true),
+                    onChanged: (_) => setState(() {}),
                     decoration: const InputDecoration(
                       labelText: 'Test amount',
                       hintText: '125.00',
@@ -354,11 +379,57 @@ class _PaymentHubPageState extends State<PaymentHubPage> {
                     items: const [
                       DropdownMenuItem(value: 'AFN', child: Text('AFN')),
                       DropdownMenuItem(value: 'USD', child: Text('USD')),
+                      DropdownMenuItem(value: 'USDT', child: Text('USDT — test only')),
                     ],
                     onChanged: (value) {
                       if (value != null) setState(() => _currency = value);
                     },
                   ),
+                  if (_currency == 'USDT') ...[
+                    const SizedBox(height: 12),
+                    DropdownButtonFormField<String>(
+                      initialValue: _tradeSide,
+                      decoration: const InputDecoration(
+                        labelText: 'Sandbox action',
+                        border: OutlineInputBorder(),
+                      ),
+                      items: const [
+                        DropdownMenuItem(value: 'buy', child: Text('Buy USDT (test)')),
+                        DropdownMenuItem(value: 'sell', child: Text('Sell USDT (test)')),
+                      ],
+                      onChanged: (value) {
+                        if (value != null) setState(() => _tradeSide = value);
+                      },
+                    ),
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: _afnRateController,
+                      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                      decoration: const InputDecoration(
+                        labelText: 'Test rate: AFN for 1 USDT',
+                        hintText: 'Enter your own test rate',
+                        border: OutlineInputBorder(),
+                      ),
+                      onChanged: (_) => setState(() {}),
+                    ),
+                    const SizedBox(height: 8),
+                    Builder(builder: (context) {
+                      final amount = _toMinorUnits(_amountController.text);
+                      final rate = _toMinorUnits(_afnRateController.text);
+                      final valid = amount != null && rate != null && amount > 0 && rate > 0;
+                      final afnMinor = valid ? ((amount * rate) / 100).round() : 0;
+                      return Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: theme.colorScheme.surfaceContainerHighest,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Text(valid
+                            ? 'Estimated ${_tradeSide == 'buy' ? 'cost' : 'proceeds'}: AFN ${(afnMinor / 100).toStringAsFixed(2)}\\nTEST CALCULATION ONLY — NOT A LIVE MARKET QUOTE'
+                            : 'Enter a USDT amount and test AFN rate to calculate.'),
+                      );
+                    }),
+                  ],
                   const SizedBox(height: 12),
                   FilledButton.icon(
                     onPressed: _sandbox.isFrozen || _sending
@@ -448,7 +519,7 @@ class _PaymentHubPageState extends State<PaymentHubPage> {
                   '${record['currency']} ${((record['amountMinor'] as num) / 100).toStringAsFixed(2)}',
                 ),
                 subtitle: Text(
-                  '${record['transactionId']}\\n${record['status']}',
+                  '${record['transactionId']}\\n${record['status']}${record['currency'] == 'USDT' ? ' • ${record['tradeSide']} USDT' : ''}',
                 ),
                 isThreeLine: true,
                 trailing: const Chip(label: Text('SERVER TEST')),

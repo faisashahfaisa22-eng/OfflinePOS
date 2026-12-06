@@ -15,10 +15,18 @@ export function isValidAmountMinor(value: unknown): value is number {
     value <= MAX_AMOUNT_MINOR;
 }
 
-export function isSupportedTestCurrency(value: unknown): value is "AFN" | "USD" {
-  return value === "AFN" || value === "USD";
+export function isSupportedTestCurrency(value: unknown): value is "AFN" | "USD" | "USDT" {
+  return value === "AFN" || value === "USD" || value === "USDT";
 }
 
 export function isJsonObject(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+export function isValidTradeSide(value: unknown): value is "buy" | "sell" {
+  return value === "buy" || value === "sell";
+}
+
+export function isValidAfnRateMinor(value: unknown): value is number {
+  return typeof value === "number" && Number.isSafeInteger(value) && value > 0 && value <= 100_000_000;
 }

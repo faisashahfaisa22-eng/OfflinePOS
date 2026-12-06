@@ -417,7 +417,7 @@ class _PaymentHubPageState extends State<PaymentHubPage> {
                       final amount = _toMinorUnits(_amountController.text);
                       final rate = _toMinorUnits(_afnRateController.text);
                       final valid = amount != null && rate != null && amount > 0 && rate > 0;
-                      final afnMinor = valid ? ((amount! * rate!) / 100).round() : 0;
+                      final afnMinor = valid ? ((amount * rate) / 100).round() : 0;
                       return Container(
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(

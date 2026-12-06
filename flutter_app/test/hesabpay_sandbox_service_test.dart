@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../lib/features/payments/sandbox/hesabpay_sandbox_service.dart';
+import 'package:qamvio_pos/features/payments/sandbox/hesabpay_sandbox_service.dart';
 
 void main() {
   const now = '2026-12-06T15:00:00.000Z';

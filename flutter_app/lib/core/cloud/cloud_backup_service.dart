@@ -206,6 +206,24 @@ class CloudBackupService {
     String userId,
     Map<String, dynamic> payload,
   ) async {
+    // A queued background snapshot may be older than a newer foreground
+    // backup. Never knowingly replace the newer cloud copy with stale data.
+    final incomingCreatedAt = DateTime.tryParse(payload['created_at']?.toString() ?? '');
+    if (incomingCreatedAt == null) {
+      throw const FormatException('Backup timestamp is missing or invalid.');
+    }
+    final current = await client
+        .from('qamvio_flutter_backups')
+        .select('payload')
+        .eq('user_id', userId)
+        .maybeSingle();
+    if (current != null && current['payload'] is Map) {
+      final currentPayload = Map<String, dynamic>.from(current['payload'] as Map);
+      final currentCreatedAt = DateTime.tryParse(currentPayload['created_at']?.toString() ?? '');
+      if (currentCreatedAt != null && !incomingCreatedAt.isAfter(currentCreatedAt)) {
+        return;
+      }
+    }
     await client.from('qamvio_flutter_backups').upsert(
       {
         'user_id': userId,
@@ -217,6 +235,7 @@ class CloudBackupService {
   }
 
   Future<void> backupNow() async {
+    if (!LocalAuthService.instance.isAdmin) throw StateError('Only the Admin account can create cloud backups.');
     final client = Supabase.instance.client;
     final user = client.auth.currentUser;
     if (user == null) {
@@ -237,6 +256,7 @@ class CloudBackupService {
     required String secret,
     bool secretIsRecoveryCode = false,
   }) async {
+    if (!LocalAuthService.instance.isAdmin) throw StateError('Only the Admin account can restore cloud backups.');
     final client = Supabase.instance.client;
     final user = client.auth.currentUser;
     if (user == null) return false;
@@ -269,13 +289,54 @@ class CloudBackupService {
         secret,
         secretIsRecoveryCode,
       );
-    } else if (payload['format'] != 1) {
+    } else {
+      // Format 1 stored business records in plaintext and is not accepted for
+      // automatic restore. Keep the encrypted format-2 path only.
       throw const FormatException(
-        'Unsupported QAMVIO Flutter backup format.',
+        'This backup uses an insecure legacy plaintext format. Restore is blocked; contact support for a secure migration.',
       );
     }
 
+    // Preserve the current local database in the encrypted pending-backup
+    // queue before any destructive restore transaction begins.
+    // This is a local rollback snapshot, not a background-upload queue item.
+    // Keeping the stores separate prevents the pre-restore data from later
+    // being uploaded as if it were the latest business state.
+    final preRestore = await encryptedEnvelope();
+    await pending_store.writePreRestoreBackup(jsonEncode(preRestore));
     await _applyDecryptedPayload(payload);
+    return true;
+  }
+
+  /// Restores the encrypted local snapshot captured immediately before
+  /// the most recent cloud restore. The snapshot is retained if decryption or
+  /// database replacement fails, and deleted only after a successful rollback.
+  Future<bool> restorePreRestore({
+    required String loginId,
+    required String secret,
+    bool secretIsRecoveryCode = false,
+  }) async {
+    if (!LocalAuthService.instance.isAdmin) {
+      throw StateError('Only the Admin account can roll back a restore.');
+    }
+    final stored = await pending_store.readPreRestoreBackup();
+    if (stored == null || stored.isEmpty) return false;
+    final raw = jsonDecode(stored);
+    if (raw is! Map) {
+      throw const FormatException('The local pre-restore snapshot is invalid.');
+    }
+    final envelope = Map<String, dynamic>.from(raw);
+    if (envelope['app'] != 'QAMVIO POS Flutter' || envelope['format'] != 2) {
+      throw const FormatException('The local pre-restore snapshot format is not supported.');
+    }
+    final payload = await _decryptEnvelope(
+      envelope,
+      loginId,
+      secret,
+      secretIsRecoveryCode,
+    );
+    await _applyDecryptedPayload(payload);
+    await pending_store.deletePreRestoreBackup();
     return true;
   }
 

@@ -74,8 +74,9 @@ class _CloudPageState extends State<CloudPage> {
         title:const Text('Replace local business data?'),
         content:const Text(
           'Restoring the cloud backup will replace the current Flutter business '
-          'tables on this device. This cannot be undone from this screen. '
-          'Continue only if the cloud backup is the copy you want to restore.',
+          'tables on this device. QAMVIO first saves an encrypted local snapshot. '
+          'If you need to undo the restore, use the Roll Back button below on '
+          'this same device and unlock that saved snapshot.',
         ),
         actions:[
           TextButton(
@@ -102,6 +103,51 @@ class _CloudPageState extends State<CloudPage> {
         if(!ok) throw StateError('No cloud backup found for this cloud account.');
       },
       'Latest Flutter backup restored into SQLite.',
+    );
+  }
+
+  Future<void> rollbackFlow() async {
+    if (!LocalAuthService.instance.isAdmin) return;
+    final cred=await showDialog<_RestoreCredentials>(
+      context:context,
+      builder:(_)=>const _RestoreDialog(
+        description:'Enter the local QAMVIO account and password (or recovery code) that existed on this device before the cloud restore.',
+      ),
+    );
+    if(cred==null||!mounted) return;
+    final confirmed=await showDialog<bool>(
+      context:context,
+      builder:(dialogContext)=>AlertDialog(
+        title:const Text('Restore the previous local data?'),
+        content:const Text(
+          'This replaces the current Flutter business tables with the encrypted '
+          'snapshot saved immediately before the last cloud restore. The snapshot '
+          'is deleted only after the rollback succeeds.',
+        ),
+        actions:[
+          TextButton(
+            onPressed:()=>Navigator.pop(dialogContext,false),
+            child:const Text('Cancel'),
+          ),
+          FilledButton.icon(
+            onPressed:()=>Navigator.pop(dialogContext,true),
+            icon:const Icon(Icons.undo_rounded),
+            label:const Text('Roll Back'),
+          ),
+        ],
+      ),
+    );
+    if(confirmed!=true) return;
+    await run(
+      ()async {
+        final ok=await CloudBackupService.instance.restorePreRestore(
+          loginId:cred.loginId,
+          secret:cred.secret,
+          secretIsRecoveryCode:cred.isRecoveryCode,
+        );
+        if(!ok) throw StateError('No pre-restore snapshot was found on this device.');
+      },
+      'Previous local business data restored successfully.',
     );
   }
 
@@ -248,6 +294,21 @@ class _CloudPageState extends State<CloudPage> {
                     icon:const Icon(Icons.restore_rounded),
                     label:const Text('Restore Latest Flutter Backup'),
                   ),
+                  if(LocalAuthService.instance.isAdmin) ...[
+                    const Divider(height:28),
+                    _feature(
+                      context,
+                      Icons.undo_rounded,
+                      'Roll back last restore',
+                      'Restore the encrypted local snapshot saved immediately before the last cloud restore.',
+                    ),
+                    const SizedBox(height:12),
+                    OutlinedButton.icon(
+                      onPressed:busy?null:rollbackFlow,
+                      icon:const Icon(Icons.undo_rounded),
+                      label:const Text('Roll Back to Previous Local Data'),
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -413,7 +474,11 @@ class _RestoreCredentials {
 }
 
 class _RestoreDialog extends StatefulWidget {
-  const _RestoreDialog();
+  const _RestoreDialog({
+    this.description='Enter the email/mobile and password (or recovery code) of the account that created the backup. This is what decrypts it.',
+  });
+
+  final String description;
 
   @override
   State<_RestoreDialog> createState()=>_RestoreDialogState();
@@ -437,7 +502,7 @@ class _RestoreDialogState extends State<_RestoreDialog> {
     content:Column(
       mainAxisSize:MainAxisSize.min,
       children:[
-        const Text('Enter the email/mobile and password (or recovery code) of the account that created the backup. This is what decrypts it.'),
+        Text(widget.description),
         const SizedBox(height:12),
         TextField(controller:id,decoration:const InputDecoration(labelText:'Email or mobile')),
         const SizedBox(height:8),

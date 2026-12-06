@@ -19,16 +19,21 @@ jobs:
         working-directory: flutter_app
     steps:
       - uses: actions/checkout@v4
+      - name: Validate GitHub Actions workflow YAML
+        working-directory: .
+        run: |
+          ruby -e 'require "yaml"; ARGV.each { |file| YAML.load_file(file, aliases: true); puts "Valid YAML: #{file}" }' .github/workflows/*.yml
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
           cache: true
       - name: Create Android platform
         run: flutter create --platforms=android --org com.qamvio --project-name qamvio_pos .
-      - name: Harden Android security
+      - name: Harden Android security and preserve app identity
         run: |
           python - <<'PY'
           from pathlib import Path
+          import re
 
           manifest = Path("android/app/src/main/AndroidManifest.xml")
           text = manifest.read_text()
@@ -40,13 +45,11 @@ jobs:
           if 'android:usesCleartextTraffic=' not in text:
               attrs.append('android:usesCleartextTraffic="false"')
           if attrs:
-              text = text.replace(
-                  '<application',
-                  '<application\n        ' + '\n        '.join(attrs),
-                  1,
-              )
-              manifest.write_text(text)
+              text = text.replace('<application', '<application' + chr(10) + '        ' + chr(10).join(attrs), 1)
+          text = text.replace('android:label="qamvio_pos"', 'android:label="QAMVIO"')
+          manifest.write_text(text)
 
+          found = False
           for name in ("android/app/build.gradle.kts", "android/app/build.gradle"):
               p = Path(name)
               if not p.exists():
@@ -54,12 +57,18 @@ jobs:
               s = p.read_text()
               s = s.replace('minSdk = flutter.minSdkVersion', 'minSdk = 24')
               s = s.replace('minSdkVersion flutter.minSdkVersion', 'minSdkVersion 24')
+              if name.endswith(".kts"):
+                  s, count = re.subn(r'applicationId\s*=\s*"[^"]+"', 'applicationId = "com.qamvio.qamvio_pos"', s, count=1)
+              else:
+                  s, count = re.subn(r'applicationId\s+["\'][^"\']+["\']', 'applicationId "com.qamvio.qamvio_pos"', s, count=1)
+              found = found or count == 1
               p.write_text(s)
+          if not found:
+              raise SystemExit("Could not set the established Android applicationId")
           PY
           grep -q 'android:allowBackup="false"' android/app/src/main/AndroidManifest.xml
           grep -q 'android:usesCleartextTraffic="false"' android/app/src/main/AndroidManifest.xml
-          grep -R -q 'com.qamvio.qamvio_pos' android/app
-
+          grep -R -q 'applicationId.*com.qamvio.qamvio_pos' android/app/build.gradle*
       - name: Clean Flutter build
         run: flutter clean
       - name: Get dependencies
@@ -74,3 +83,4 @@ jobs:
         with:
           name: QAMVIO-Android-APK-v16-test
           path: flutter_app/build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error

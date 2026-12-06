@@ -296,18 +296,26 @@ class _FuelPageState extends State<FuelPage> {
       final l=double.tryParse(liters.text.trim())??0;
       final co=double.tryParse(cost.text.trim())??0;
       if(l>0) {
-        await AppDatabase.instance.createFuelDelivery(
-          id:DateTime.now().microsecondsSinceEpoch.toString(),
-          supplierId:supplierId,
-          tankId:tankId,
-          liters:l,
-          costPerLiter:co,
-          paid:double.tryParse(paid.text.trim())??0,
-          invoiceNo:invoice.text.trim(),
-          note:note.text.trim(),
-          businessDate:date,
-        );
-        await load();
+        try {
+          await AppDatabase.instance.createFuelDelivery(
+            id:DateTime.now().microsecondsSinceEpoch.toString(),
+            supplierId:supplierId,
+            tankId:tankId,
+            liters:l,
+            costPerLiter:co,
+            paid:double.tryParse(paid.text.trim())??0,
+            invoiceNo:invoice.text.trim(),
+            note:note.text.trim(),
+            businessDate:date,
+          );
+          await load();
+        } catch (e) {
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content:Text('Fuel delivery was not saved: $e')),
+            );
+          }
+        }
       }
     }
     invoice.dispose();
@@ -402,11 +410,11 @@ class _FuelPageState extends State<FuelPage> {
                     onChanged:(v)=>setLocal(()=>customerId=v??''),
                   ),
                   const SizedBox(height:10),
-                  TextField(controller:opening,onChanged:(_)=>setLocal(() {}),keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'Opening Meter')),
+                  TextField(controller:opening,readOnly:!admin,onChanged:(_)=>setLocal(() {}),keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'Opening Meter')),
                   const SizedBox(height:10),
                   TextField(controller:closing,onChanged:(_)=>setLocal(() {}),keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'Closing Meter')),
                   const SizedBox(height:10),
-                  TextField(controller:price,onChanged:(_)=>setLocal(() {}),keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'Price / Liter')),
+                  TextField(controller:price,readOnly:!admin,onChanged:(_)=>setLocal(() {}),keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'Price / Liter')),
                   const SizedBox(height:10),
                   TextField(controller:cash,onChanged:(_)=>setLocal(() {}),keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'Cash Received')),
                   const SizedBox(height:10),
@@ -467,21 +475,29 @@ class _FuelPageState extends State<FuelPage> {
           );
         }
       } else {
-        await AppDatabase.instance.createFuelShift(
-          id:DateTime.now().microsecondsSinceEpoch.toString(),
-          nozzleId:nozzleId,
-          salesmanId:salesmanId.isEmpty?null:salesmanId,
-          customerId:customerId.isEmpty?null:customerId,
-          shiftName:shift.text.trim(),
-          invoiceNo:invoice.text.trim(),
-          openingMeter:o,
-          closingMeter:cl,
-          pricePerLiter:double.tryParse(price.text.trim())??0,
-          cashReceived:double.tryParse(cash.text.trim())??0,
-          note:note.text.trim(),
-          businessDate:date,
-        );
-        await load();
+        try {
+          await AppDatabase.instance.createFuelShift(
+            id:DateTime.now().microsecondsSinceEpoch.toString(),
+            nozzleId:nozzleId,
+            salesmanId:salesmanId.isEmpty?null:salesmanId,
+            customerId:customerId.isEmpty?null:customerId,
+            shiftName:shift.text.trim(),
+            invoiceNo:invoice.text.trim(),
+            openingMeter:o,
+            closingMeter:cl,
+            pricePerLiter:double.tryParse(price.text.trim())??0,
+            cashReceived:double.tryParse(cash.text.trim())??0,
+            note:note.text.trim(),
+            businessDate:date,
+          );
+          await load();
+        } catch (e) {
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content:Text('Fuel shift was not saved: $e')),
+            );
+          }
+        }
       }
     }
     shift.dispose();

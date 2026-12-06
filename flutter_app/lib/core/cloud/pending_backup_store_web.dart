@@ -16,3 +16,20 @@ Future<void> deletePendingBackup() async {
   final prefs = await SharedPreferences.getInstance();
   await prefs.remove(_pendingKey);
 }
+
+const _preRestoreKey = 'qamvio_pre_restore_encrypted_backup_v16';
+
+Future<void> writePreRestoreBackup(String json) async {
+  final prefs = await SharedPreferences.getInstance();
+  await prefs.setString(_preRestoreKey, json);
+}
+
+Future<String?> readPreRestoreBackup() async {
+  final prefs = await SharedPreferences.getInstance();
+  return prefs.getString(_preRestoreKey);
+}
+
+Future<void> deletePreRestoreBackup() async {
+  final prefs = await SharedPreferences.getInstance();
+  await prefs.remove(_preRestoreKey);
+}

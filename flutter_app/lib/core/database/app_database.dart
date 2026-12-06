@@ -4,6 +4,7 @@ import 'package:sqflite_common/sqlite_api.dart';
 import 'package:sqflite_common/utils/utils.dart';
 
 import '../security/crypto_utils.dart';
+import '../security/local_auth_service.dart';
 import 'database_driver.dart' as database_driver;
 
 /// SQLCipher-encrypted database. It can only be opened after the user signs in
@@ -15,6 +16,41 @@ class AppDatabase {
   String? _keyHex;
 
   bool get isUnlocked=>_keyHex!=null;
+
+  static const double maxStoredNumber = 1000000000000;
+  static void validateFiniteNonNegative(double value, String field) {
+    if (!value.isFinite || value < 0 || value > maxStoredNumber) {
+      throw ArgumentError(field + ' must be finite, non-negative and within the supported limit.');
+    }
+  }
+  static void validateFinitePositive(double value, String field) {
+    if (!value.isFinite || value <= 0 || value > maxStoredNumber) {
+      throw ArgumentError(field + ' must be finite, positive and within the supported limit.');
+    }
+  }
+  void _requireAdmin(String action) { if (!LocalAuthService.instance.isAdmin) throw StateError('Only an Admin can ' + action + '.'); }
+  void _requireCanEdit(String action) { if (!LocalAuthService.instance.canEdit) throw StateError('Only an Admin or Manager can ' + action + '.'); }
+  void _requireCanAdjustStock(String action) { if (!LocalAuthService.instance.canAdjustStock) throw StateError('This account cannot ' + action + '.'); }
+  void _requireCanSell(String action) { if (!LocalAuthService.instance.canSell) throw StateError('This account cannot ' + action + '.'); }
+  void _requireSalesmanOwnership(String? salesmanId, String action) {
+    final auth = LocalAuthService.instance;
+    if (auth.isSalesmanUser && (auth.ownSalesmanId.isEmpty || salesmanId != auth.ownSalesmanId)) {
+      throw StateError('A Salesman can only ' + action + ' under their own account.');
+    }
+  }
+  Future<void> _requireOwnCustomer(Transaction txn, String? customerId) async {
+    final auth = LocalAuthService.instance;
+    if (!auth.isSalesmanUser) return;
+    if (customerId == null || customerId.isEmpty || auth.ownSalesmanId.isEmpty) {
+      throw StateError('A Salesman can only access their assigned customers.');
+    }
+    final rows = await txn.query('customers', columns:['salesman_id'], where:'id=?', whereArgs:[customerId], limit:1);
+    if (rows.isEmpty || rows.first['salesman_id']?.toString() != auth.ownSalesmanId) {
+      throw StateError('A Salesman can only access their assigned customers.');
+    }
+  }
+  void _requireFiniteNonNegative(double value, String field) => validateFiniteNonNegative(value, field);
+  void _requireFinitePositive(double value, String field) => validateFinitePositive(value, field);
 
   Future<void> unlock(List<int> dek) async {
     final hex=CryptoUtils.toHex(dek);
@@ -201,19 +237,44 @@ class AppDatabase {
     double reorderLevel=0,
     String unit='pcs',
   }) async {
+    _requireCanAdjustStock('change products or stock');
+    if (name.trim().isEmpty) throw ArgumentError('Product name is required.');
+    _requireFiniteNonNegative(cost, 'Product cost');
+    _requireFiniteNonNegative(price, 'Product price');
+    _requireFiniteNonNegative(stock, 'Product stock');
+    _requireFiniteNonNegative(openingQty ?? stock, 'Opening quantity');
+    _requireFiniteNonNegative(reorderLevel, 'Reorder level');
     final db = await database;
     final now = DateTime.now().toUtc().toIso8601String();
-    await db.insert('products', {
-      'id': id, 'name': name.trim(), 'barcode': barcode, 'category': category,
-      'cost':cost,
-      'price':price,
-      'stock':stock,
-      'opening_qty':openingQty??stock,
-      'reorder_level':reorderLevel,
-      'unit':unit,
-      'updated_at':now,
-      'sync_state':0,
-    }, conflictAlgorithm: ConflictAlgorithm.replace);
+    await db.transaction((txn) async {
+      final existing = await txn.query('products', where: 'id=?', whereArgs: [id], limit: 1);
+      final old = existing.isEmpty ? <String, Object?>{} : Map<String, Object?>.from(existing.first);
+      final auth = LocalAuthService.instance;
+      if (!auth.canEdit && existing.isNotEmpty &&
+          (_nDb(old['cost']) != cost || _nDb(old['price']) != price)) {
+        throw StateError('Only an Admin or Manager can change product cost or sale price.');
+      }
+      final newOpening = openingQty ?? stock;
+      final oldOpening = old['opening_qty'] is num ? _nDb(old['opening_qty']) : _nDb(old['stock']);
+      final newStock = existing.isEmpty ? stock : _nDb(old['stock']) + (newOpening - oldOpening);
+      _requireFiniteNonNegative(newStock, 'Updated product stock');
+      final values = <String, Object?>{
+        ...old,
+        'id': id,
+        'name': name.trim(),
+        'barcode': barcode ?? old['barcode'],
+        'category': category ?? old['category'],
+        'cost': cost,
+        'price': price,
+        'stock': newStock,
+        'opening_qty': newOpening,
+        'reorder_level': reorderLevel,
+        'unit': existing.isNotEmpty && unit == 'pcs' ? (old['unit'] ?? unit) : unit,
+        'updated_at': now,
+        'sync_state': 0,
+      };
+      await txn.insert('products', values, conflictAlgorithm: ConflictAlgorithm.replace);
+    });
   }
 
 
@@ -232,18 +293,29 @@ class AppDatabase {
     double creditLimit=0,
     String? note,
   }) async {
+    final auth = LocalAuthService.instance;
+    if (!auth.unlocked || auth.isViewer) throw StateError('This account cannot manage customers.');
+    _requireSalesmanOwnership(salesmanId, 'manage customers');
+    if (name.trim().isEmpty) throw ArgumentError('Customer name is required.');
+    _requireFiniteNonNegative(opening, 'Customer opening balance');
+    _requireFiniteNonNegative(creditLimit, 'Customer credit limit');
     final db=await database;
     final now=DateTime.now().toUtc().toIso8601String();
     final existing=await db.query(
       'customers',
-      columns:['opening','balance'],
+      columns:['opening','balance','salesman_id'],
       where:'id=?',
       whereArgs:[id],
       limit:1,
     );
+    if (auth.isSalesmanUser && existing.isNotEmpty &&
+        existing.first['salesman_id']?.toString() != auth.ownSalesmanId) {
+      throw StateError('A Salesman can only edit customers assigned to their account.');
+    }
     final balance=existing.isEmpty
       ?opening
       :_nDb(existing.first['balance'])+(opening-_nDb(existing.first['opening']));
+    if (!balance.isFinite || balance.abs() > maxStoredNumber) throw ArgumentError('Customer balance exceeds the supported limit.');
     await db.insert('customers',{
       'id':id,
       'name':name.trim(),
@@ -272,6 +344,9 @@ class AppDatabase {
     double opening=0,
     String? note,
   }) async {
+    _requireCanEdit('manage suppliers');
+    if (name.trim().isEmpty) throw ArgumentError('Supplier name is required.');
+    _requireFiniteNonNegative(opening, 'Supplier opening balance');
     final db=await database;
     final now=DateTime.now().toUtc().toIso8601String();
     final existing=await db.query(
@@ -284,6 +359,7 @@ class AppDatabase {
     final balance=existing.isEmpty
       ?opening
       :_nDb(existing.first['balance'])+(opening-_nDb(existing.first['opening']));
+    if (!balance.isFinite || balance.abs() > maxStoredNumber) throw ArgumentError('Supplier balance exceeds the supported limit.');
     await db.insert('suppliers',{
       'id':id,
       'name':name.trim(),
@@ -311,6 +387,10 @@ class AppDatabase {
     String? note,
     bool active=true,
   }) async {
+    _requireCanEdit('manage salesmen');
+    if (name.trim().isEmpty) throw ArgumentError('Salesman name is required.');
+    _requireFiniteNonNegative(commission, 'Salesman commission');
+    _requireFiniteNonNegative(creditLimit, 'Salesman credit limit');
     final db=await database;
     final now=DateTime.now().toUtc().toIso8601String();
     await db.insert('salesmen',{
@@ -339,6 +419,9 @@ class AppDatabase {
     String? note,
     DateTime? businessDate,
   }) async {
+    _requireCanEdit('record expenses');
+    if (name.trim().isEmpty) throw ArgumentError('Expense name is required.');
+    _requireFinitePositive(amount, 'Expense amount');
     final db = await database;
     final now = DateTime.now().toUtc().toIso8601String();
     await db.insert('expenses', {
@@ -373,23 +456,61 @@ class AppDatabase {
     String? note,
     DateTime? businessDate,
   }) async {
+    await _createSale(
+      id:id,
+      invoiceNo:invoiceNo,
+      customerId:customerId,
+      salesmanId:salesmanId,
+      vehicle:vehicle,
+      items:items,
+      discount:discount,
+      paid:paid,
+      oil:oil,
+      other:other,
+      note:note,
+      businessDate:businessDate,
+    );
+  }
+
+  Future<void> _createSale({
+    required String id,
+    required String invoiceNo,
+    String? customerId,
+    String? salesmanId,
+    String? vehicle,
+    required List<Map<String,Object?>> items,
+    double discount=0,
+    double paid=0,
+    double oil=0,
+    double other=0,
+    String? note,
+    DateTime? businessDate,
+    Future<void> Function(Transaction txn)? withinTransaction,
+    bool allowFuelProducts = false,
+  }) async {
+    _requireCanSell('record sales');
+    _requireSalesmanOwnership(salesmanId, 'record sales');
     final db=await database;
     if(invoiceNo.trim().isEmpty) throw ArgumentError('Invoice number is required.');
-    for(final value in [paid,oil,other,discount]) {
-      if(!value.isFinite||value<0) throw ArgumentError('Sale amounts must be finite non-negative numbers.');
-    }
+    _requireFiniteNonNegative(paid, 'Sale payment');
+    _requireFiniteNonNegative(oil, 'Sale oil amount');
+    _requireFiniteNonNegative(other, 'Sale other amount');
+    _requireFiniteNonNegative(discount, 'Sale discount');
     if(items.isEmpty) throw ArgumentError('A sale must contain at least one item.');
     for(final item in items) {
       final qty=_nDb(item['qty']);
       final price=_nDb(item['price']);
       final lineDiscount=_nDb(item['discount']);
-      if(!qty.isFinite||qty<=0||!price.isFinite||price<0||
-         !lineDiscount.isFinite||lineDiscount<0||lineDiscount>qty*price) {
-        throw ArgumentError('Sale item quantity, price or discount is invalid.');
-      }
+      _requireFinitePositive(qty, 'Sale quantity');
+      _requireFiniteNonNegative(price, 'Sale price');
+      _requireFiniteNonNegative(lineDiscount, 'Sale line discount');
+      final lineAmount = qty * price;
+      _requireFiniteNonNegative(lineAmount, 'Sale line total');
+      if(lineDiscount>lineAmount) throw ArgumentError('Sale item discount cannot exceed its line total.');
     }
     await db.transaction((txn) async {
       final now=DateTime.now().toUtc().toIso8601String();
+      if (customerId != null && customerId.isNotEmpty) await _requireOwnCustomer(txn, customerId);
       final duplicate=await txn.rawQuery(
         'SELECT id FROM sales WHERE lower(invoice_no)=lower(?) AND id<>? LIMIT 1',
         [invoiceNo.trim(),id],
@@ -399,6 +520,7 @@ class AppDatabase {
       // v15 edit semantics: reverse the existing invoice first, then write the
       // edited invoice with the same ID inside this one transaction.
       final existing=await txn.query('sales',where:'id=?',whereArgs:[id],limit:1);
+      if (existing.isNotEmpty && !LocalAuthService.instance.isAdmin) throw StateError('Only an Admin can edit a saved invoice.');
       final originalCreatedAt=existing.isEmpty
         ?now
         :existing.first['created_at']?.toString()??now;
@@ -435,10 +557,14 @@ class AppDatabase {
         final disc=(item['discount'] as num?)?.toDouble()??0;
         subtotal+=qty*price;
         lineDiscount+=disc;
+        _requireFiniteNonNegative(subtotal, 'Sale subtotal');
+        _requireFiniteNonNegative(lineDiscount, 'Sale line discounts');
       }
       final totalDiscount=(lineDiscount+discount).clamp(0,double.infinity).toDouble();
       final total=(subtotal-totalDiscount).clamp(0,double.infinity).toDouble();
+      _requireFiniteNonNegative(total, 'Sale total');
       final delta=total-paid;
+      if (!delta.isFinite || delta.abs() > maxStoredNumber) throw ArgumentError('Sale balance exceeds the supported limit.');
       final due=delta>0?delta:0.0;
       final recovery=delta<0?-delta:0.0;
 
@@ -489,9 +615,20 @@ class AppDatabase {
         });
         if(productId!=null) {
           final stockRows=await txn.query(
-            'products',columns:['stock'],where:'id=?',whereArgs:[productId],limit:1,
+            'products',columns:['stock','expiry_date','category'],where:'id=?',whereArgs:[productId],limit:1,
           );
           if(stockRows.isEmpty) throw StateError('Sale product does not exist: $productId');
+          if ((stockRows.first['category']?.toString().toLowerCase() == 'fuel') && !allowFuelProducts) {
+            throw StateError('Fuel products must be sold through the Fuel Shift screen so tank stock stays synchronized.');
+          }
+          final expiryRaw = stockRows.first['expiry_date']?.toString().trim() ?? '';
+          if (expiryRaw.isNotEmpty) {
+            final expiry = DateTime.tryParse(expiryRaw);
+            if (expiry == null) throw StateError('Product expiry date is invalid. Correct it before selling.');
+            final expiryDay = DateTime(expiry.year, expiry.month, expiry.day);
+            final today = DateTime(DateTime.now().year, DateTime.now().month, DateTime.now().day);
+            if (expiryDay.isBefore(today)) throw StateError('Expired product cannot be sold: ' + (item['product_name']?.toString() ?? productId) + '.');
+          }
           final available=_nDb(stockRows.first['stock']);
           // Existing invoice quantities were restored above before replacement,
           // so this is the true available stock for the edited invoice.
@@ -538,6 +675,7 @@ class AppDatabase {
           });
         }
       }
+      if (withinTransaction != null) await withinTransaction(txn);
     });
   }
 
@@ -552,22 +690,56 @@ class AppDatabase {
     String? fuelTankId,
     DateTime? businessDate,
   }) async {
+    _requireCanAdjustStock('record purchases');
+    if (source == 'fuel_delivery') _requireCanEdit('record fuel deliveries');
+    _requireFiniteNonNegative(paid, 'Purchase payment');
+    if (items.isEmpty) throw ArgumentError('A purchase must contain at least one item.');
+    double checkedTotal = 0;
+    for (final item in items) {
+      final qty = (item['qty'] as num?)?.toDouble() ?? double.nan;
+      final cost = (item['cost'] as num?)?.toDouble() ?? double.nan;
+      _requireFinitePositive(qty, 'Purchase quantity');
+      _requireFiniteNonNegative(cost, 'Purchase cost');
+      final lineTotal = qty * cost;
+      _requireFiniteNonNegative(lineTotal, 'Purchase line total');
+      checkedTotal += lineTotal;
+      _requireFiniteNonNegative(checkedTotal, 'Purchase total');
+    }
+    if (paid > checkedTotal) throw ArgumentError('Purchase payment cannot exceed the purchase total.');
     final db=await database;
     await db.transaction((txn) async {
       final now=DateTime.now().toUtc().toIso8601String();
 
       final existing=await txn.query('purchases',where:'id=?',whereArgs:[id],limit:1);
+      final originalCreatedAt = existing.isEmpty ? now : existing.first['created_at'] ?? now;
       if(existing.isNotEmpty) {
         final old=existing.first;
         final oldItems=await txn.query('purchase_items',where:'purchase_id=?',whereArgs:[id]);
         for(final item in oldItems) {
           final pid=item['product_id']?.toString();
+          final qty=_nDb(item['qty']);
           if(pid!=null&&pid.isNotEmpty) {
+            final stockRows=await txn.query('products',columns:['stock'],where:'id=?',whereArgs:[pid],limit:1);
+            if(stockRows.isEmpty || _nDb(stockRows.first['stock']) < qty) {
+              throw StateError('Cannot edit this purchase: stock from the original purchase has already been sold or adjusted.');
+            }
             await txn.rawUpdate(
               'UPDATE products SET stock=stock-?,updated_at=?,sync_state=0 WHERE id=?',
-              [_nDb(item['qty']),now,pid],
+              [qty,now,pid],
             );
           }
+        }
+        if (old['source'] == 'fuel_delivery' && old['fuel_tank_id'] != null) {
+          final oldLitres = oldItems.fold<double>(0, (sum, item) => sum + _nDb(item['qty']));
+          final oldTankRows = await txn.query('fuel_tanks', columns:['current_stock'], where:'id=?', whereArgs:[old['fuel_tank_id']], limit:1);
+          if (oldTankRows.isEmpty || _nDb(oldTankRows.first['current_stock']) < oldLitres) {
+            throw StateError('Cannot edit this fuel delivery: some of the delivered fuel has already been sold or adjusted.');
+          }
+          final reversed = await txn.rawUpdate(
+            'UPDATE fuel_tanks SET current_stock=current_stock-?,updated_at=?,sync_state=0 WHERE id=? AND current_stock>=?',
+            [oldLitres,now,old['fuel_tank_id'],oldLitres],
+          );
+          if (reversed != 1) throw StateError('Fuel tank stock changed; reload and try again.');
         }
         final oldSupplier=old['supplier_id']?.toString();
         if(oldSupplier!=null&&oldSupplier.isNotEmpty) {
@@ -588,6 +760,14 @@ class AppDatabase {
         total+=qty*cost;
       }
       final due=(total-paid).clamp(0,double.infinity).toDouble();
+      if (source == 'fuel_delivery' && fuelTankId != null) {
+        final deliveredLitres = items.fold<double>(0, (sum, item) => sum + _nDb(item['qty']));
+        final tanks = await txn.query('fuel_tanks', where:'id=?', whereArgs:[fuelTankId], limit:1);
+        if (tanks.isEmpty) throw StateError('Fuel tank not found.');
+        final capacity = _nDb(tanks.first['capacity']);
+        final currentStock = _nDb(tanks.first['current_stock']);
+        if (capacity > 0 && currentStock + deliveredLitres > capacity) throw StateError('Fuel delivery exceeds the tank capacity.');
+      }
       await txn.insert('purchases',{
         'id':id,
         'business_date':day,
@@ -599,7 +779,7 @@ class AppDatabase {
         'total':total,
         'paid':paid,
         'due':due,
-        'created_at':now,
+        'created_at':originalCreatedAt,
         'updated_at':now,
         'sync_state':0,
       });
@@ -629,6 +809,10 @@ class AppDatabase {
           [qty,cost,now,productId],
         );
       }
+      if (source == 'fuel_delivery' && fuelTankId != null) {
+        final deliveredLitres = items.fold<double>(0, (sum, item) => sum + _nDb(item['qty']));
+        await txn.rawUpdate('UPDATE fuel_tanks SET current_stock=current_stock+?,updated_at=?,sync_state=0 WHERE id=?',[deliveredLitres,now,fuelTankId]);
+      }
       await txn.rawUpdate(
         'UPDATE suppliers SET balance=balance+?,updated_at=?,sync_state=0 WHERE id=?',
         [due,now,supplierId],
@@ -644,13 +828,16 @@ class AppDatabase {
     String? note,
     DateTime? businessDate,
   }) async {
-    if(amount<=0) throw ArgumentError.value(amount,'amount','Amount must be greater than zero.');
+    _requireCanSell('record customer loans or payments');
+    _requireFinitePositive(amount, 'Loan amount');
     if(type!='loan'&&type!='payment') throw ArgumentError.value(type,'type','Use loan or payment.');
     final db=await database;
     final now=DateTime.now().toUtc().toIso8601String();
     await db.transaction((txn) async {
+      await _requireOwnCustomer(txn, customerId);
       final old=await txn.query('customer_loans',where:'id=?',whereArgs:[id],limit:1);
       if(old.isNotEmpty) {
+        await _requireOwnCustomer(txn, old.first['customer_id']?.toString());
         final o=old.first;
         final oldDelta=o['type']=='payment'?-_nDb(o['amount']):_nDb(o['amount']);
         await txn.rawUpdate(
@@ -686,7 +873,8 @@ class AppDatabase {
     String? note,
     DateTime? businessDate,
   }) async {
-    if(amount<=0) throw ArgumentError.value(amount,'amount','Amount must be greater than zero.');
+    _requireCanEdit('record salesman loans or payments');
+    _requireFinitePositive(amount, 'Salesman loan amount');
     if(type!='loan'&&type!='payment') throw ArgumentError.value(type,'type','Use loan or payment.');
     final db=await database;
     final now=DateTime.now().toUtc().toIso8601String();
@@ -717,7 +905,8 @@ class AppDatabase {
     String? note,
     DateTime? businessDate,
   }) async {
-    if(amount<=0) throw ArgumentError.value(amount,'amount','Amount must be greater than zero.');
+    _requireCanEdit('record supplier transactions');
+    _requireFinitePositive(amount, 'Supplier transaction amount');
     if(type!='payment'&&type!='received') throw ArgumentError.value(type,'type','Use payment or received.');
     final db=await database;
     final now=DateTime.now().toUtc().toIso8601String();
@@ -758,7 +947,9 @@ class AppDatabase {
     String? note,
     DateTime? businessDate,
   }) async {
-    if(amount<=0) throw ArgumentError.value(amount,'amount','Amount must be greater than zero.');
+    _requireAdmin('record owner capital');
+    if (name.trim().isEmpty) throw ArgumentError('Capital name is required.');
+    _requireFinitePositive(amount, 'Capital amount');
     final db=await database;
     final now=DateTime.now().toUtc().toIso8601String();
     final old=await db.query('capital',where:'id=?',whereArgs:[id],limit:1);
@@ -783,10 +974,36 @@ class AppDatabase {
     String? fuelTankId,
     DateTime? businessDate,
   }) async {
-    if(qty==0) throw ArgumentError.value(qty,'qty','Adjustment cannot be zero.');
+    _requireCanAdjustStock('adjust stock');
+    if (!qty.isFinite || qty == 0 || qty.abs() > maxStoredNumber) throw ArgumentError.value(qty,'qty','Adjustment must be finite, non-zero and within the supported limit.');
     final db=await database;
     final now=DateTime.now().toUtc().toIso8601String();
     await db.transaction((txn) async {
+      final productRows = await txn.query('products', columns:['stock'], where:'id=?', whereArgs:[productId], limit:1);
+      if (productRows.isEmpty) throw StateError('Stock adjustment product not found.');
+      final nextStock = _nDb(productRows.first['stock']) + qty;
+      _requireFiniteNonNegative(nextStock, 'Adjusted product stock');
+      double? nextTankStock;
+      double? currentTankStock;
+      if (fuelTankId != null && fuelTankId.isNotEmpty) {
+        final tankRows = await txn.query(
+          'fuel_tanks',
+          columns:['current_stock','capacity','product_id'],
+          where:'id=?',
+          whereArgs:[fuelTankId],
+          limit:1,
+        );
+        if (tankRows.isEmpty) throw StateError('Fuel tank for this adjustment was not found.');
+        if (tankRows.first['product_id']?.toString() != productId) {
+          throw StateError('Selected fuel tank is not linked to this product.');
+        }
+        currentTankStock = _nDb(tankRows.first['current_stock']);
+        nextTankStock = currentTankStock + qty;
+        _requireFiniteNonNegative(nextTankStock, 'Adjusted fuel tank stock');
+        if (nextTankStock > _nDb(tankRows.first['capacity'])) {
+          throw StateError('Fuel tank capacity would be exceeded.');
+        }
+      }
       await txn.insert('stock_adjustments',{
         'id':id,
         'business_date':(businessDate??DateTime.now()).toIso8601String().split('T').first,
@@ -804,10 +1021,11 @@ class AppDatabase {
         [qty,now,productId],
       );
       if(fuelTankId!=null&&fuelTankId.isNotEmpty) {
-        await txn.rawUpdate(
-          'UPDATE fuel_tanks SET current_stock=current_stock+?,updated_at=?,sync_state=0 WHERE id=?',
-          [qty,now,fuelTankId],
+        final changed = await txn.rawUpdate(
+          'UPDATE fuel_tanks SET current_stock=current_stock+?,updated_at=?,sync_state=0 WHERE id=? AND current_stock=?',
+          [qty,now,fuelTankId,currentTankStock],
         );
+        if (changed != 1) throw StateError('Fuel tank stock changed; reload and try again.');
       }
     });
   }
@@ -821,9 +1039,18 @@ class AppDatabase {
     String? note,
     DateTime? businessDate,
   }) async {
+    _requireCanSell('record fuel cash closings');
+    _requireFiniteNonNegative(openingCash, 'Fuel closing opening cash');
+    _requireFiniteNonNegative(actualCash, 'Fuel closing actual cash');
+    _requireFiniteNonNegative(cashIn, 'Fuel closing cash in');
+    _requireFiniteNonNegative(cashOut, 'Fuel closing cash out');
+    if (cashOut > openingCash + cashIn) throw ArgumentError('Fuel cash out cannot exceed opening cash plus cash in.');
+    final expected=openingCash+cashIn-cashOut;
+    _requireFiniteNonNegative(expected, 'Fuel closing expected cash');
+    final variance=actualCash-expected;
+    if (!variance.isFinite || variance.abs() > maxStoredNumber) throw ArgumentError('Fuel closing variance exceeds the supported limit.');
     final db=await database;
     final now=DateTime.now().toUtc().toIso8601String();
-    final expected=openingCash+cashIn-cashOut;
     await db.insert('fuel_closings',{
       'id':id,
       'business_date':(businessDate??DateTime.now()).toIso8601String().split('T').first,
@@ -832,7 +1059,7 @@ class AppDatabase {
       'cash_out':cashOut,
       'expected_cash':expected,
       'actual_cash':actualCash,
-      'variance':actualCash-expected,
+      'variance':variance,
       'note':note,
       'created_at':now,
       'updated_at':now,
@@ -848,6 +1075,12 @@ class AppDatabase {
     required double openingLiters,
     String? note,
   }) async {
+    _requireCanEdit('change fuel tank configuration');
+    if (name.trim().isEmpty) throw ArgumentError('Fuel tank name is required.');
+    if (productId.trim().isEmpty) throw ArgumentError('Fuel tank product is required.');
+    _requireFinitePositive(capacity, 'Fuel tank capacity');
+    _requireFiniteNonNegative(openingLiters, 'Fuel tank opening litres');
+    if (openingLiters > capacity) throw ArgumentError('Opening fuel cannot exceed tank capacity.');
     final db=await database;
     final now=DateTime.now().toUtc().toIso8601String();
     await db.transaction((txn) async {
@@ -856,6 +1089,8 @@ class AppDatabase {
       final oldProduct=old.isEmpty?null:old.first['product_id']?.toString();
       final oldCurrent=old.isEmpty?0:_nDb(old.first['current_stock']);
       final current=old.isEmpty?openingLiters:oldCurrent+(openingLiters-oldOpening);
+      _requireFiniteNonNegative(current, 'Updated fuel tank stock');
+      if (current > capacity) throw StateError('Tank capacity cannot be lower than its current stock.');
       await txn.insert('fuel_tanks',{
         'id':id,
         'name':name.trim(),
@@ -874,12 +1109,30 @@ class AppDatabase {
           'SELECT COALESCE(SUM(opening_liters),0) v FROM fuel_tanks WHERE product_id=?',
           [oldProduct],
         );
-        await txn.update(
+        final oldProductRows = await txn.query(
           'products',
-          {'opening_qty':_nDb(sum.first['v']),'updated_at':now,'sync_state':0},
+          columns:['opening_qty','stock'],
           where:'id=?',
           whereArgs:[oldProduct],
+          limit:1,
         );
+        if (oldProductRows.isNotEmpty) {
+          final previousOpening = _nDb(oldProductRows.first['opening_qty']);
+          final revisedOpening = _nDb(sum.first['v']);
+          final revisedStock = _nDb(oldProductRows.first['stock']) + (revisedOpening - previousOpening);
+          _requireFiniteNonNegative(revisedStock, 'Updated linked product stock');
+          await txn.update(
+            'products',
+            {
+              'opening_qty':revisedOpening,
+              'stock':revisedStock,
+              'updated_at':now,
+              'sync_state':0,
+            },
+            where:'id=?',
+            whereArgs:[oldProduct],
+          );
+        }
       }
       final sum=await txn.rawQuery(
         'SELECT COALESCE(SUM(opening_liters),0) v FROM fuel_tanks WHERE product_id=?',
@@ -911,10 +1164,16 @@ class AppDatabase {
     required double openingMeter,
     String? note,
   }) async {
+    _requireCanEdit('change fuel nozzle configuration');
+    if (name.trim().isEmpty) throw ArgumentError('Fuel nozzle name is required.');
+    if (tankId.trim().isEmpty) throw ArgumentError('Fuel nozzle tank is required.');
+    _requireFiniteNonNegative(openingMeter, 'Fuel nozzle opening meter');
     final db=await database;
     final now=DateTime.now().toUtc().toIso8601String();
     final old=await db.query('fuel_nozzles',where:'id=?',whereArgs:[id],limit:1);
     final meter=old.isEmpty?openingMeter:_nDb(old.first['meter_reading']);
+    _requireFiniteNonNegative(meter, 'Fuel nozzle current meter');
+    if (openingMeter > meter) throw ArgumentError('Opening meter cannot be greater than the current meter reading.');
     await db.insert('fuel_nozzles',{
       'id':id,
       'tank_id':tankId,
@@ -939,6 +1198,10 @@ class AppDatabase {
     String? note,
     DateTime? businessDate,
   }) async {
+    _requireCanEdit('record fuel deliveries');
+    _requireFinitePositive(liters, 'Fuel delivery litres');
+    _requireFiniteNonNegative(costPerLiter, 'Fuel delivery cost per litre');
+    _requireFiniteNonNegative(paid, 'Fuel delivery payment');
     final db=await database;
     final tank=await db.query('fuel_tanks',where:'id=?',whereArgs:[tankId],limit:1);
     if(tank.isEmpty) throw StateError('Fuel tank not found.');
@@ -954,11 +1217,6 @@ class AppDatabase {
       source:'fuel_delivery',
       fuelTankId:tankId,
       businessDate:businessDate,
-    );
-    final now=DateTime.now().toUtc().toIso8601String();
-    await db.rawUpdate(
-      'UPDATE fuel_tanks SET current_stock=current_stock+?,updated_at=?,sync_state=0 WHERE id=?',
-      [liters,now,tankId],
     );
   }
 
@@ -976,12 +1234,16 @@ class AppDatabase {
     String? note,
     DateTime? businessDate,
   }) async {
-    if(closingMeter<openingMeter) {
-      throw ArgumentError('Closing meter cannot be below opening meter.');
-    }
+    _requireCanSell('record fuel shifts');
+    _requireSalesmanOwnership(salesmanId, 'record fuel shifts');
+    _requireFiniteNonNegative(openingMeter, 'Opening meter');
+    _requireFiniteNonNegative(closingMeter, 'Closing meter');
+    _requireFinitePositive(pricePerLiter, 'Fuel price per litre');
+    _requireFiniteNonNegative(cashReceived, 'Fuel cash received');
+    if(closingMeter<=openingMeter) throw ArgumentError('Closing meter must be greater than opening meter.');
     final db=await database;
     final nozzle=await db.rawQuery(
-      'SELECT n.*,t.id tank_id,t.product_id,p.name product_name,p.cost '
+      'SELECT n.*,t.id tank_id,t.product_id,t.current_stock tank_stock,t.capacity tank_capacity,p.name product_name,p.cost '
       'FROM fuel_nozzles n JOIN fuel_tanks t ON t.id=n.tank_id '
       'LEFT JOIN products p ON p.id=t.product_id WHERE n.id=? LIMIT 1',
       [nozzleId],
@@ -991,66 +1253,77 @@ class AppDatabase {
     final productId=row['product_id']?.toString();
     if(productId==null||productId.isEmpty) throw StateError('Nozzle tank is not linked to a product.');
     final liters=closingMeter-openingMeter;
+    if (liters <= 0 || !liters.isFinite) throw ArgumentError('Fuel litres must be greater than zero.');
+    if (_nDb(row['tank_stock']) < liters) throw StateError('Insufficient fuel in the tank.');
+    if (!LocalAuthService.instance.isAdmin) {
+      if ((openingMeter - _nDb(row['meter_reading'])).abs() > 0.000001) throw StateError('Only an Admin can change the opening meter.');
+      if ((pricePerLiter - _nDb(row['price_per_unit'])).abs() > 0.000001) throw StateError('Only an Admin can change the fuel price.');
+    }
     final saleId='fuel_sale_$id';
-    final inv=(invoiceNo??'').trim().isEmpty
-      ?'FUEL-${DateTime.now().millisecondsSinceEpoch}'
-      :invoiceNo!.trim();
-    await createSale(
+    final inv=(invoiceNo??'').trim().isEmpty ? 'FUEL-${DateTime.now().millisecondsSinceEpoch}' : invoiceNo!.trim();
+    await _createSale(
       id:saleId,
       invoiceNo:inv,
       customerId:customerId,
       salesmanId:salesmanId,
-      items:[{
-        'product_id':productId,
-        'product_name':row['product_name']??'Fuel',
-        'qty':liters,
-        'price':pricePerLiter,
-        'discount':0.0,
-        'cost':_nDb(row['cost']),
-      }],
+      items:[{'product_id':productId,'product_name':row['product_name']??'Fuel','qty':liters,'price':pricePerLiter,'discount':0.0,'cost':_nDb(row['cost'])}],
       paid:cashReceived,
       note:note,
       businessDate:businessDate,
+      allowFuelProducts:true,
+      withinTransaction:(txn) async {
+        final now=DateTime.now().toUtc().toIso8601String();
+        final day=(businessDate??DateTime.now()).toIso8601String().split('T').first;
+        final changed=await txn.rawUpdate(
+          'UPDATE fuel_tanks SET current_stock=current_stock-?,updated_at=?,sync_state=0 WHERE id=? AND current_stock>=?',
+          [liters,now,row['tank_id'],liters],
+        );
+        if (changed != 1) throw StateError('Fuel tank stock changed; reload and try again.');
+        final nozzleChanged = await txn.rawUpdate(
+          'UPDATE fuel_nozzles SET meter_reading=?,price_per_unit=?,updated_at=?,sync_state=0 WHERE id=? AND tank_id=? AND meter_reading=?',
+          [closingMeter,pricePerLiter,now,nozzleId,row['tank_id'],row['meter_reading']],
+        );
+        if (nozzleChanged != 1) throw StateError('Fuel nozzle meter changed; reload the shift and try again.');
+        await txn.insert('fuel_shifts',{
+          'id':id,'business_date':day,'tank_id':row['tank_id'],'nozzle_id':nozzleId,
+          'salesman_id':salesmanId,'customer_id':customerId,'sale_id':saleId,
+          'shift_name':shiftName,'invoice_no':inv,'opening_meter':openingMeter,
+          'closing_meter':closingMeter,'litres':liters,'price_per_unit':pricePerLiter,
+          'total':liters*pricePerLiter,'cash_received':cashReceived,'expense':0,
+          'started_at':now,'closed_at':now,'updated_at':now,'sync_state':0,
+        });
+      },
     );
-    final now=DateTime.now().toUtc().toIso8601String();
-    final day=(businessDate??DateTime.now()).toIso8601String().split('T').first;
-    await db.transaction((txn) async {
-      await txn.rawUpdate(
-        'UPDATE fuel_tanks SET current_stock=current_stock-?,updated_at=?,sync_state=0 WHERE id=?',
-        [liters,now,row['tank_id']],
-      );
-      await txn.rawUpdate(
-        'UPDATE fuel_nozzles SET meter_reading=?,price_per_unit=?,updated_at=?,sync_state=0 WHERE id=?',
-        [closingMeter,pricePerLiter,now,nozzleId],
-      );
-      await txn.insert('fuel_shifts',{
-        'id':id,
-        'business_date':day,
-        'tank_id':row['tank_id'],
-        'nozzle_id':nozzleId,
-        'salesman_id':salesmanId,
-        'customer_id':customerId,
-        'sale_id':saleId,
-        'shift_name':shiftName,
-        'invoice_no':inv,
-        'opening_meter':openingMeter,
-        'closing_meter':closingMeter,
-        'litres':liters,
-        'price_per_unit':pricePerLiter,
-        'total':liters*pricePerLiter,
-        'cash_received':cashReceived,
-        'expense':0,
-        'started_at':now,
-        'closed_at':now,
-        'updated_at':now,
-        'sync_state':0,
-      });
-    });
   }
-
   Future<void> saveMedicine({required String id,required String name,String? batchNo,String? expiryDate,double price=0,double stock=0}) async {
+    _requireCanAdjustStock('manage medicines and pharmacy stock');
+    if (name.trim().isEmpty) throw ArgumentError('Medicine name is required.');
+    _requireFiniteNonNegative(price, 'Medicine price');
+    _requireFiniteNonNegative(stock, 'Medicine stock');
+    final expiryText = expiryDate?.trim() ?? '';
+    final expiryParts = expiryText.split('-');
+    if (expiryParts.length != 3) throw ArgumentError('Enter a valid medicine expiry date in YYYY-MM-DD format.');
+    final year = int.tryParse(expiryParts[0]);
+    final month = int.tryParse(expiryParts[1]);
+    final day = int.tryParse(expiryParts[2]);
+    if (year == null || month == null || day == null) throw ArgumentError('Enter a valid medicine expiry date in YYYY-MM-DD format.');
+    final expiry = DateTime(year, month, day);
+    if (expiry.year != year || expiry.month != month || expiry.day != day) throw ArgumentError('Enter a valid medicine expiry date in YYYY-MM-DD format.');
     final db=await database,now=DateTime.now().toUtc().toIso8601String();
-    await db.insert('products',{'id':id,'name':name.trim(),'category':'Pharmacy','price':price,'stock':stock,'unit':'pcs','batch_no':batchNo,'expiry_date':expiryDate,'updated_at':now,'sync_state':0},conflictAlgorithm:ConflictAlgorithm.replace);
+    await db.transaction((txn) async {
+      final existing = await txn.query('products', where:'id=?', whereArgs:[id], limit:1);
+      final old = existing.isEmpty ? <String,Object?>{} : Map<String,Object?>.from(existing.first);
+      final oldOpening = old['opening_qty'] is num ? _nDb(old['opening_qty']) : _nDb(old['stock']);
+      final newStock = existing.isEmpty ? stock : _nDb(old['stock']) + (stock - oldOpening);
+      _requireFiniteNonNegative(newStock, 'Updated medicine stock');
+      await txn.insert('products',{
+        ...old,
+        'id':id, 'name':name.trim(), 'category':'Pharmacy', 'price':price,
+        'stock':newStock, 'opening_qty':stock, 'unit':old['unit'] ?? 'pcs',
+        'batch_no':batchNo == null || batchNo.trim().isEmpty ? old['batch_no'] : batchNo.trim(),
+        'expiry_date':expiryText, 'updated_at':now, 'sync_state':0,
+      },conflictAlgorithm:ConflictAlgorithm.replace);
+    });
   }
 
   String _recycleTable(String section) {
@@ -1074,6 +1347,7 @@ class AppDatabase {
   }
 
   Future<void> softDeleteById(String section,String id) async {
+    _requireAdmin('delete records');
     final db=await database;
     final table=_recycleTable(section);
     await db.transaction((txn) async {
@@ -1205,6 +1479,7 @@ class AppDatabase {
   double _nDb(dynamic v)=>v is num?v.toDouble():double.tryParse(v?.toString()??'')??0;
 
   Future<void> restoreRecycle(String recycleId) async {
+    _requireAdmin('restore deleted records');
     final db=await database;
     await db.transaction((txn) async {
       final found=await txn.query('recycle_bin',where:'id=?',whereArgs:[recycleId],limit:1);
@@ -1302,11 +1577,13 @@ class AppDatabase {
   }
 
   Future<void> deleteRecycleForever(String id) async {
+    _requireAdmin('permanently delete records');
     final db=await database;
     await db.delete('recycle_bin',where:'id=?',whereArgs:[id]);
   }
 
   Future<void> clearSectionToRecycle(String section) async {
+    _requireAdmin('clear a section');
     final db=await database;
     final table=_recycleTable(section);
     final ids=await db.query(table,columns:['id']);

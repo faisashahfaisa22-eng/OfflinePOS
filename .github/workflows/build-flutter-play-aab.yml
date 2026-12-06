@@ -1,9 +1,6 @@
-name: Build and Publish QAMVIO Flutter AAB
+name: Build QAMVIO Flutter Play Store AAB (manual, no publishing)
 
 on:
-  pull_request:
-    branches: [ "flutter/qamvio-core" ]
-    types: [opened, synchronize, reopened]
   workflow_dispatch:
 
 permissions:
@@ -12,45 +9,33 @@ permissions:
 jobs:
   build-aab:
     runs-on: ubuntu-latest
-    env:
-      HAS_GOOGLE_PLAY_SERVICE_ACCOUNT: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON != '' }}
-      SIGNING_KEYSTORE_BASE64: ${{ secrets.OFFLINEPOS_KEYSTORE_BASE64 || secrets.ANDROID_KEYSTORE_BASE64 }}
-      SIGNING_STORE_PASSWORD: ${{ secrets.OFFLINEPOS_KEYSTORE_PASSWORD || secrets.ANDROID_KEYSTORE_PASSWORD }}
-      SIGNING_KEY_ALIAS: ${{ secrets.OFFLINEPOS_KEY_ALIAS || 'offlinepos' }}
-      SIGNING_KEY_PASSWORD: ${{ secrets.OFFLINEPOS_KEY_PASSWORD || secrets.OFFLINEPOS_KEYSTORE_PASSWORD || secrets.ANDROID_KEYSTORE_PASSWORD }}
     defaults:
       run:
         working-directory: flutter_app
-
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
+      - uses: actions/checkout@v4
       - name: Set up Java 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "17"
-
       - name: Install Android API 36
         shell: bash
         run: |
           set -euo pipefail
-          SDKMANAGER="${ANDROID_HOME:-/usr/local/lib/android/sdk}/cmdline-tools/latest/bin/sdkmanager"
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n1)"
           test -x "$SDKMANAGER"
           yes | "$SDKMANAGER" --licenses >/dev/null || true
           "$SDKMANAGER" "platforms;android-36" "build-tools;36.0.0" "platform-tools"
-
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
           channel: stable
           cache: true
-
       - name: Create Android platform
         run: flutter create --platforms=android --org com.qamvio --project-name qamvio_pos .
-
-      - name: Configure Play Store Android app
+      - name: Configure stable Android identity and release signing
         shell: bash
         run: |
           set -euo pipefail
@@ -60,84 +45,72 @@ jobs:
 
           manifest = Path("android/app/src/main/AndroidManifest.xml")
           s = manifest.read_text()
-          if 'android.permission.INTERNET' not in s:
-              s = s.replace(
-                  '<manifest xmlns:android="http://schemas.android.com/apk/res/android">',
-                  '<manifest xmlns:android="http://schemas.android.com/apk/res/android">\n'
-                  '    <uses-permission android:name="android.permission.INTERNET"/>',
-                  1,
-              )
           s = s.replace('android:label="qamvio_pos"', 'android:label="QAMVIO"')
           attrs = []
-          if 'android:allowBackup=' not in s:
-              attrs.append('android:allowBackup="false"')
-          if 'android:fullBackupContent=' not in s:
-              attrs.append('android:fullBackupContent="false"')
-          if 'android:usesCleartextTraffic=' not in s:
-              attrs.append('android:usesCleartextTraffic="false"')
-          if attrs:
-              s = s.replace('<application', '<application\n        ' + '\n        '.join(attrs), 1)
+          if 'android:allowBackup=' not in s: attrs.append('android:allowBackup="false"')
+          if 'android:fullBackupContent=' not in s: attrs.append('android:fullBackupContent="false"')
+          if 'android:usesCleartextTraffic=' not in s: attrs.append('android:usesCleartextTraffic="false"')
+          if attrs: s = s.replace('<application', '<application' + chr(10) + '        ' + chr(10).join(attrs), 1)
           manifest.write_text(s)
 
-          kts = Path("android/app/build.gradle.kts")
-          groovy = Path("android/app/build.gradle")
-
-          if kts.exists():
-              s = kts.read_text()
+          gradle = Path("android/app/build.gradle.kts")
+          if gradle.exists():
+              s = gradle.read_text()
               s = s.replace('compileSdk = flutter.compileSdkVersion', 'compileSdk = 36')
               s = s.replace('minSdk = flutter.minSdkVersion', 'minSdk = 24')
               s = s.replace('targetSdk = flutter.targetSdkVersion', 'targetSdk = 36')
-              s = re.sub(r'applicationId\s*=\s*"[^"]+"', 'applicationId = "com.offlinepos.accounts"', s, count=1)
+              s, count = re.subn(r'applicationId\s*=\s*"[^"]+"', 'applicationId = "com.qamvio.qamvio_pos"', s, count=1)
+              if count != 1: raise SystemExit("applicationId not found in Gradle Kotlin file")
               if 'create("release")' not in s:
                   marker = '    buildTypes {'
-                  block = (
-                      '    signingConfigs {\n'
-                      '        create("release") {\n'
-                      '            storeFile = file(System.getenv("ANDROID_KEYSTORE_PATH"))\n'
-                      '            storePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")\n'
-                      '            keyAlias = System.getenv("ANDROID_KEY_ALIAS")\n'
-                      '            keyPassword = System.getenv("ANDROID_KEY_PASSWORD")\n'
-                      '        }\n'
-                      '    }\n\n'
-                  )
-                  s = s.replace(marker, block + marker, 1)
-              s = s.replace(
-                  'signingConfig = signingConfigs.getByName("debug")',
-                  'signingConfig = signingConfigs.getByName("release")',
-              )
-              kts.write_text(s)
-          elif groovy.exists():
-              s = groovy.read_text()
+                  signing = '''    signingConfigs {
+                          create("release") {
+                              storeFile = file(System.getenv("ANDROID_KEYSTORE_PATH"))
+                              storePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                              keyAlias = System.getenv("ANDROID_KEY_ALIAS")
+                              keyPassword = System.getenv("ANDROID_KEY_PASSWORD")
+                          }
+                      }
+
+              '''
+                  if marker not in s: raise SystemExit("Gradle buildTypes block not found")
+                  s = s.replace(marker, signing + marker, 1)
+              s = s.replace('signingConfig = signingConfigs.getByName("debug")', 'signingConfig = signingConfigs.getByName("release")')
+              gradle.write_text(s)
+          else:
+              gradle = Path("android/app/build.gradle")
+              if not gradle.exists(): raise SystemExit("No Android Gradle file found")
+              s = gradle.read_text()
               s = s.replace('compileSdk flutter.compileSdkVersion', 'compileSdk 36')
               s = s.replace('minSdk flutter.minSdkVersion', 'minSdk 24')
-              s = s.replace('minSdkVersion flutter.minSdkVersion', 'minSdkVersion 24')
               s = s.replace('targetSdk flutter.targetSdkVersion', 'targetSdk 36')
-              s = s.replace('targetSdkVersion flutter.targetSdkVersion', 'targetSdkVersion 36')
-              s = re.sub(r'applicationId\s+["\'][^"\']+["\']', 'applicationId "com.offlinepos.accounts"', s, count=1)
+              s, count = re.subn(r'applicationId\s+["\'][^"\']+["\']', 'applicationId "com.qamvio.qamvio_pos"', s, count=1)
+              if count != 1: raise SystemExit("applicationId not found in Gradle file")
               if 'signingConfigs {' not in s:
                   marker = '    buildTypes {'
-                  block = (
-                      '    signingConfigs {\n'
-                      '        release {\n'
-                      '            storeFile file(System.getenv("ANDROID_KEYSTORE_PATH"))\n'
-                      '            storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")\n'
-                      '            keyAlias System.getenv("ANDROID_KEY_ALIAS")\n'
-                      '            keyPassword System.getenv("ANDROID_KEY_PASSWORD")\n'
-                      '        }\n'
-                      '    }\n\n'
-                  )
-                  s = s.replace(marker, block + marker, 1)
+                  signing = '''    signingConfigs {
+                          release {
+                              storeFile file(System.getenv("ANDROID_KEYSTORE_PATH"))
+                              storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                              keyAlias System.getenv("ANDROID_KEY_ALIAS")
+                              keyPassword System.getenv("ANDROID_KEY_PASSWORD")
+                          }
+                      }
+
+              '''
+                  if marker not in s: raise SystemExit("Gradle buildTypes block not found")
+                  s = s.replace(marker, signing + marker, 1)
               s = s.replace('signingConfig signingConfigs.debug', 'signingConfig signingConfigs.release')
-              groovy.write_text(s)
-          else:
-              raise SystemExit("No Android app Gradle file found")
+              gradle.write_text(s)
           PY
-
-          grep -q 'android.permission.INTERNET' android/app/src/main/AndroidManifest.xml
           grep -q 'android:allowBackup="false"' android/app/src/main/AndroidManifest.xml
-          grep -R -q 'com.offlinepos.accounts' android/app/build.gradle*
-
-      - name: Restore upload keystore
+          grep -R -q 'applicationId.*com.qamvio.qamvio_pos' android/app/build.gradle*
+      - name: Restore upload keystore (secrets scoped to this manual step)
+        env:
+          SIGNING_KEYSTORE_BASE64: ${{ secrets.OFFLINEPOS_KEYSTORE_BASE64 || secrets.ANDROID_KEYSTORE_BASE64 }}
+          SIGNING_STORE_PASSWORD: ${{ secrets.OFFLINEPOS_KEYSTORE_PASSWORD || secrets.ANDROID_KEYSTORE_PASSWORD }}
+          SIGNING_KEY_ALIAS: ${{ secrets.OFFLINEPOS_KEY_ALIAS || 'offlinepos' }}
+          SIGNING_KEY_PASSWORD: ${{ secrets.OFFLINEPOS_KEY_PASSWORD || secrets.OFFLINEPOS_KEYSTORE_PASSWORD || secrets.ANDROID_KEYSTORE_PASSWORD }}
         shell: bash
         run: |
           set -euo pipefail
@@ -148,40 +121,23 @@ jobs:
           printf '%s' "$SIGNING_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/offlinepos-upload.jks"
           test -s "$RUNNER_TEMP/offlinepos-upload.jks"
           keytool -list -keystore "$RUNNER_TEMP/offlinepos-upload.jks" -storepass "$SIGNING_STORE_PASSWORD" -alias "$SIGNING_KEY_ALIAS" >/dev/null
-
       - name: Get dependencies
         run: flutter pub get
-
       - name: Analyze
         run: flutter analyze
-
       - name: Test
         run: flutter test
-
-      - name: Build signed AAB
+      - name: Build signed AAB (artifact only)
         env:
           ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/offlinepos-upload.jks
-          ANDROID_KEYSTORE_PASSWORD: ${{ env.SIGNING_STORE_PASSWORD }}
-          ANDROID_KEY_ALIAS: ${{ env.SIGNING_KEY_ALIAS }}
-          ANDROID_KEY_PASSWORD: ${{ env.SIGNING_KEY_PASSWORD }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.OFFLINEPOS_KEYSTORE_PASSWORD || secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.OFFLINEPOS_KEY_ALIAS || 'offlinepos' }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.OFFLINEPOS_KEY_PASSWORD || secrets.OFFLINEPOS_KEYSTORE_PASSWORD || secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: flutter build appbundle --release --build-name=16.0.0 --build-number=16
-
       - name: Verify AAB signature
         run: jarsigner -verify -verbose -certs build/app/outputs/bundle/release/app-release.aab
-
-      - name: Upload AAB artifact
-        uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v4
         with:
-          name: QAMVIO-PlayStore-AAB-v16
+          name: QAMVIO-PlayStore-AAB-v16-review-only
           path: flutter_app/build/app/outputs/bundle/release/app-release.aab
           if-no-files-found: error
-
-      - name: Upload to Google Play internal track
-        if: ${{ env.HAS_GOOGLE_PLAY_SERVICE_ACCOUNT == 'true' }}
-        uses: r0adkll/upload-google-play@v1
-        with:
-          serviceAccountJsonPlainText: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
-          packageName: com.offlinepos.accounts
-          releaseFiles: flutter_app/build/app/outputs/bundle/release/app-release.aab
-          track: internal
-          status: completed

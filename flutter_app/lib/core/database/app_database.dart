@@ -410,7 +410,7 @@ class AppDatabase {
     DateTime? businessDate,
     Future<void> Function(Transaction txn)? withinTransaction,
   }) async {
-    if (!LocalAuthService.instance.canSell throw StateError('This account is not allowed to record sales.');
+    if (!LocalAuthService.instance.canSell) throw StateError('This account is not allowed to record sales.');
     final db=await database;
     if(invoiceNo.trim().isEmpty) throw ArgumentError('Invoice number is required.');
     _requireFiniteNonNegative(paid, 'Sale payment');

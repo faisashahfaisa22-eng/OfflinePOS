@@ -8,6 +8,8 @@ import {
   isSupportedTestCurrency,
   isValidAmountMinor,
   isValidIdempotencyKey,
+  isValidTradeSide,
+  isValidAfnRateMinor,
 } from "./validation.ts";
 
 const corsHeaders = {
@@ -108,6 +110,8 @@ Deno.serve(async (request: Request) => {
   const payload = body as Record<string, unknown>;
   const amountMinor = payload.amountMinor;
   const currency = payload.currency;
+  const tradeSide = payload.tradeSide;
+  const afnRateMinor = payload.afnRateMinor;
 
   if (!isValidAmountMinor(amountMinor)) {
     return json(400, { error: "invalid_amount_minor" }, origin);
@@ -135,7 +139,7 @@ Deno.serve(async (request: Request) => {
     .from("qamvio_pay_mock_transactions")
     .insert(record)
     .select(
-      "transaction_id, amount_minor, currency, status, test_only, created_at, request_hash",
+      "transaction_id, amount_minor, currency, trade_side, afn_rate_minor, status, test_only, created_at, request_hash",
     )
     .single();
 

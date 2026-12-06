@@ -49,3 +49,8 @@ Future<String?> readPreRestoreBackup() async {
   if (!await file.exists()) return null;
   return file.readAsString();
 }
+
+Future<void> deletePreRestoreBackup() async {
+  final file = File(join(await getDatabasesPath(), _preRestoreFile));
+  if (await file.exists()) await file.delete();
+}

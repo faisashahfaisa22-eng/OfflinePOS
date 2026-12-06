@@ -20,6 +20,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Validate GitHub Actions workflow YAML
+        working-directory: .
         run: |
           ruby -e 'require "yaml"; ARGV.each { |file| YAML.load_file(file, aliases: true); puts "Valid YAML: #{file}" }' .github/workflows/*.yml
       - uses: subosito/flutter-action@v2

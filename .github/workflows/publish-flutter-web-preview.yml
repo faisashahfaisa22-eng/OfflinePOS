@@ -33,7 +33,7 @@ jobs:
           from pathlib import Path
           index = Path("build/web/index.html")
           content = index.read_text(encoding="utf-8")
-          content = content.replace("<head>", '<head>\\n<meta name="robots" content="noindex,nofollow">\\n<meta name="qamvio-preview" content="Laptop beta preview">', 1)
+          content = content.replace("<head>", "<head>" + chr(10) + '<meta name="robots" content="noindex,nofollow">' + chr(10) + '<meta name="qamvio-preview" content="Laptop beta preview">', 1)
           index.write_text(content, encoding="utf-8")
           PY
       - uses: actions/upload-artifact@v4

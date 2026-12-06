@@ -120,3 +120,10 @@ These published materials concern conventional money services, foreign exchange,
 - Whether customers will be served only inside Afghanistan or also abroad.
 
 The 2022 reports of a DAB direction to halt crypto trading and 2024 provincial enforcement reports are additional caution signals, but the precise underlying nationwide order and its current status must be verified directly with DAB and counsel; secondary reporting is not a substitute for an official written determination.
+
+
+### Operator statement — DAB license reported by owner (not yet verified)
+
+The QAMVIO owner states that the business has a Da Afghanistan Bank (DAB) license. This is recorded as an owner-provided statement only; the license category, legal entity name, permitted activities, validity, conditions, and whether it explicitly covers any virtual-asset/USDT activity have not yet been reviewed or independently verified.
+
+Before treating this as a production release gate satisfied, obtain and review the license scope through a secure business/legal review. Do not place the license number, scans, personal identifiers, or other sensitive license details in a public GitHub issue or repository. A money-service or foreign-exchange license must not be assumed to authorize USDT exchange, custody, or blockchain settlement unless the regulator's written permission explicitly says so.

@@ -68,6 +68,7 @@ Deno.serve(async (request: Request) => {
   });
   const { data: { user }, error: authError } = await authClient.auth.getUser();
   if (authError || !user) return json(401, { error: "invalid_session" }, origin);
+  const userId = user.id;
 
   const idempotencyKey = request.headers.get("Idempotency-Key")?.trim();
   if (!isValidIdempotencyKey(idempotencyKey)) return json(400, { error: "valid_idempotency_key_required" }, origin);
@@ -90,7 +91,7 @@ Deno.serve(async (request: Request) => {
   const { data: claimed, error: claimError } = await admin.rpc(
     "qamvio_claim_hesabpay_sandbox_session",
     {
-      p_user_id: user.id,
+      p_user_id: userId,
       p_order_reference: orderReference,
       p_idempotency_key_hash: idempotencyHash,
       p_request_hash: requestHash,
@@ -102,7 +103,7 @@ Deno.serve(async (request: Request) => {
   if (claimed !== true) {
     const { data: existing, error: lookupError } = await admin
       .from("qamvio_hesabpay_sandbox_sessions").select("*")
-      .eq("user_id", user.id).eq("idempotency_key_hash", idempotencyHash).maybeSingle();
+      .eq("user_id", userId).eq("idempotency_key_hash", idempotencyHash).maybeSingle();
     if (lookupError || !existing) return json(500, { error: "session_lookup_failed" }, origin);
     if (existing.request_hash !== requestHash) {
       return json(409, { error: "idempotency_key_reused_with_different_request" }, origin);
@@ -119,7 +120,7 @@ Deno.serve(async (request: Request) => {
   async function markFailed() {
     await admin.from("qamvio_hesabpay_sandbox_sessions")
       .update({ status: "failed" })
-      .eq("user_id", user.id)
+      .eq("user_id", userId)
       .eq("idempotency_key_hash", idempotencyHash)
       .eq("status", "pending");
   }
@@ -172,7 +173,7 @@ Deno.serve(async (request: Request) => {
       status: "session_created",
       expires_at: expiresAt,
     })
-    .eq("user_id", user.id)
+    .eq("user_id", userId)
     .eq("idempotency_key_hash", idempotencyHash)
     .eq("status", "pending")
     .select("*")

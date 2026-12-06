@@ -41,7 +41,7 @@ jobs:
           if 'android:usesCleartextTraffic=' not in text:
               attrs.append('android:usesCleartextTraffic="false"')
           if attrs:
-              text = text.replace('<application', '<application\\n        ' + '\\n        '.join(attrs), 1)
+              text = text.replace('<application', '<application' + chr(10) + '        ' + chr(10).join(attrs), 1)
           text = text.replace('android:label="qamvio_pos"', 'android:label="QAMVIO"')
           manifest.write_text(text)
 
@@ -54,9 +54,9 @@ jobs:
               s = s.replace('minSdk = flutter.minSdkVersion', 'minSdk = 24')
               s = s.replace('minSdkVersion flutter.minSdkVersion', 'minSdkVersion 24')
               if name.endswith(".kts"):
-                  s, count = re.subn(r'applicationId\\s*=\\s*"[^"]+"', 'applicationId = "com.offlinepos.accounts"', s, count=1)
+                  s, count = re.subn(r'applicationId\s*=\s*"[^"]+"', 'applicationId = "com.offlinepos.accounts"', s, count=1)
               else:
-                  s, count = re.subn(r'applicationId\\s+["\\'][^"\\']+["\\']', 'applicationId "com.offlinepos.accounts"', s, count=1)
+                  s, count = re.subn(r'applicationId\s+["\'][^"\']+["\']', 'applicationId "com.offlinepos.accounts"', s, count=1)
               found = found or count == 1
               p.write_text(s)
           if not found:

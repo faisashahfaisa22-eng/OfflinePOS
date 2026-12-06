@@ -17,10 +17,20 @@ class AppDatabase {
 
   bool get isUnlocked=>_keyHex!=null;
 
-  static const double _maxStoredNumber = 1000000000000;
+  static const double maxStoredNumber = 1000000000000;
+  static void validateFiniteNonNegative(double value, String field) {
+    if (!value.isFinite || value < 0 || value > maxStoredNumber) {
+      throw ArgumentError(field + ' must be finite, non-negative and within the supported limit.');
+    }
+  }
+  static void validateFinitePositive(double value, String field) {
+    if (!value.isFinite || value <= 0 || value > maxStoredNumber) {
+      throw ArgumentError(field + ' must be finite, positive and within the supported limit.');
+    }
+  }
   void _requireAdmin(String action) { if (!LocalAuthService.instance.isAdmin) throw StateError('Only an Admin can ' + action + '.'); }
-  void _requireFiniteNonNegative(double value, String field) { if (!value.isFinite || value < 0 || value > _maxStoredNumber) throw ArgumentError(field + ' must be finite, non-negative and within the supported limit.'); }
-  void _requireFinitePositive(double value, String field) { if (!value.isFinite || value <= 0 || value > _maxStoredNumber) throw ArgumentError(field + ' must be finite, positive and within the supported limit.'); }
+  void _requireFiniteNonNegative(double value, String field) => validateFiniteNonNegative(value, field);
+  void _requireFinitePositive(double value, String field) => validateFinitePositive(value, field);
 
   Future<void> unlock(List<int> dek) async {
     final hex=CryptoUtils.toHex(dek);
@@ -402,18 +412,21 @@ class AppDatabase {
     if (!LocalAuthService.instance.canSell throw StateError('This account is not allowed to record sales.');
     final db=await database;
     if(invoiceNo.trim().isEmpty) throw ArgumentError('Invoice number is required.');
-    for(final value in [paid,oil,other,discount]) {
-      if(!value.isFinite||value<0) throw ArgumentError('Sale amounts must be finite non-negative numbers.');
-    }
+    _requireFiniteNonNegative(paid, 'Sale payment');
+    _requireFiniteNonNegative(oil, 'Sale oil amount');
+    _requireFiniteNonNegative(other, 'Sale other amount');
+    _requireFiniteNonNegative(discount, 'Sale discount');
     if(items.isEmpty) throw ArgumentError('A sale must contain at least one item.');
     for(final item in items) {
       final qty=_nDb(item['qty']);
       final price=_nDb(item['price']);
       final lineDiscount=_nDb(item['discount']);
-      if(!qty.isFinite||qty<=0||!price.isFinite||price<0||
-         !lineDiscount.isFinite||lineDiscount<0||lineDiscount>qty*price) {
-        throw ArgumentError('Sale item quantity, price or discount is invalid.');
-      }
+      _requireFinitePositive(qty, 'Sale quantity');
+      _requireFiniteNonNegative(price, 'Sale price');
+      _requireFiniteNonNegative(lineDiscount, 'Sale line discount');
+      final lineAmount = qty * price;
+      _requireFiniteNonNegative(lineAmount, 'Sale line total');
+      if(lineDiscount>lineAmount) throw ArgumentError('Sale item discount cannot exceed its line total.');
     }
     await db.transaction((txn) async {
       final now=DateTime.now().toUtc().toIso8601String();

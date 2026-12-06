@@ -897,6 +897,27 @@ class AppDatabase {
       if (productRows.isEmpty) throw StateError('Stock adjustment product not found.');
       final nextStock = _nDb(productRows.first['stock']) + qty;
       _requireFiniteNonNegative(nextStock, 'Adjusted product stock');
+      double? nextTankStock;
+      double? currentTankStock;
+      if (fuelTankId != null && fuelTankId.isNotEmpty) {
+        final tankRows = await txn.query(
+          'fuel_tanks',
+          columns:['current_stock','capacity','product_id'],
+          where:'id=?',
+          whereArgs:[fuelTankId],
+          limit:1,
+        );
+        if (tankRows.isEmpty) throw StateError('Fuel tank for this adjustment was not found.');
+        if (tankRows.first['product_id']?.toString() != productId) {
+          throw StateError('Selected fuel tank is not linked to this product.');
+        }
+        currentTankStock = _nDb(tankRows.first['current_stock']);
+        nextTankStock = currentTankStock! + qty;
+        _requireFiniteNonNegative(nextTankStock, 'Adjusted fuel tank stock');
+        if (nextTankStock > _nDb(tankRows.first['capacity'])) {
+          throw StateError('Fuel tank capacity would be exceeded.');
+        }
+      }
       await txn.insert('stock_adjustments',{
         'id':id,
         'business_date':(businessDate??DateTime.now()).toIso8601String().split('T').first,
@@ -914,10 +935,11 @@ class AppDatabase {
         [qty,now,productId],
       );
       if(fuelTankId!=null&&fuelTankId.isNotEmpty) {
-        await txn.rawUpdate(
-          'UPDATE fuel_tanks SET current_stock=current_stock+?,updated_at=?,sync_state=0 WHERE id=?',
-          [qty,now,fuelTankId],
+        final changed = await txn.rawUpdate(
+          'UPDATE fuel_tanks SET current_stock=current_stock+?,updated_at=?,sync_state=0 WHERE id=? AND current_stock=?',
+          [qty,now,fuelTankId,currentTankStock],
         );
+        if (changed != 1) throw StateError('Fuel tank stock changed; reload and try again.');
       }
     });
   }
@@ -999,12 +1021,30 @@ class AppDatabase {
           'SELECT COALESCE(SUM(opening_liters),0) v FROM fuel_tanks WHERE product_id=?',
           [oldProduct],
         );
-        await txn.update(
+        final oldProductRows = await txn.query(
           'products',
-          {'opening_qty':_nDb(sum.first['v']),'updated_at':now,'sync_state':0},
+          columns:['opening_qty','stock'],
           where:'id=?',
           whereArgs:[oldProduct],
+          limit:1,
         );
+        if (oldProductRows.isNotEmpty) {
+          final previousOpening = _nDb(oldProductRows.first['opening_qty']);
+          final revisedOpening = _nDb(sum.first['v']);
+          final revisedStock = _nDb(oldProductRows.first['stock']) + (revisedOpening - previousOpening);
+          _requireFiniteNonNegative(revisedStock, 'Updated linked product stock');
+          await txn.update(
+            'products',
+            {
+              'opening_qty':revisedOpening,
+              'stock':revisedStock,
+              'updated_at':now,
+              'sync_state':0,
+            },
+            where:'id=?',
+            whereArgs:[oldProduct],
+          );
+        }
       }
       final sum=await txn.rawQuery(
         'SELECT COALESCE(SUM(opening_liters),0) v FROM fuel_tanks WHERE product_id=?',
@@ -1145,7 +1185,11 @@ class AppDatabase {
           [liters,now,row['tank_id'],liters],
         );
         if (changed != 1) throw StateError('Fuel tank stock changed; reload and try again.');
-        await txn.rawUpdate('UPDATE fuel_nozzles SET meter_reading=?,price_per_unit=?,updated_at=?,sync_state=0 WHERE id=?',[closingMeter,pricePerLiter,now,nozzleId]);
+        final nozzleChanged = await txn.rawUpdate(
+          'UPDATE fuel_nozzles SET meter_reading=?,price_per_unit=?,updated_at=?,sync_state=0 WHERE id=? AND tank_id=? AND meter_reading=?',
+          [closingMeter,pricePerLiter,now,nozzleId,row['tank_id'],row['meter_reading']],
+        );
+        if (nozzleChanged != 1) throw StateError('Fuel nozzle meter changed; reload the shift and try again.');
         await txn.insert('fuel_shifts',{
           'id':id,'business_date':day,'tank_id':row['tank_id'],'nozzle_id':nozzleId,
           'salesman_id':salesmanId,'customer_id':customerId,'sale_id':saleId,

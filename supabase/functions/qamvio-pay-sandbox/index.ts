@@ -8,8 +8,8 @@ import {
   isSupportedTestCurrency,
   isValidAmountMinor,
   isValidIdempotencyKey,
-  isValidTradeSide,
   isValidAfnRateMinor,
+  isValidTradeSide,
 } from "./validation.ts";
 
 const corsHeaders = {
@@ -122,17 +122,27 @@ Deno.serve(async (request: Request) => {
 
   if (currency === "USDT") {
     if (!isValidTradeSide(tradeSide) || !isValidAfnRateMinor(afnRateMinor)) {
-      return json(400, { error: "usdt_trade_side_and_afn_rate_required" }, origin);
+      return json(
+        400,
+        { error: "usdt_trade_side_and_afn_rate_required" },
+        origin,
+      );
     }
   } else if (tradeSide !== undefined || afnRateMinor !== undefined) {
-    return json(400, { error: "exchange_fields_only_allowed_for_usdt" }, origin);
+    return json(
+      400,
+      { error: "exchange_fields_only_allowed_for_usdt" },
+      origin,
+    );
   }
 
   const normalizedTradeSide = currency === "USDT" ? tradeSide : "payment";
   const normalizedAfnRateMinor = currency === "USDT" ? afnRateMinor : null;
   const idempotencyHash = await sha256Hex(idempotencyKey);
   const requestHash = await sha256Hex(
-    `${amountMinor}|${currency}|${normalizedTradeSide}|${normalizedAfnRateMinor ?? ""}`,
+    `${amountMinor}|${currency}|${normalizedTradeSide}|${
+      normalizedAfnRateMinor ?? ""
+    }`,
   );
   const transactionId = await stableTestId(user.id, idempotencyHash);
 

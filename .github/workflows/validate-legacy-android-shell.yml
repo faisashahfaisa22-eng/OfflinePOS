@@ -1,0 +1,40 @@
+name: Validate Legacy Android WebView Shell
+
+on:
+  pull_request:
+    branches: [ "release/flutter-web-v16", "fix/**" ]
+    paths:
+      - "MainActivity.java"
+      - "AndroidManifest.xml"
+      - ".github/workflows/validate-legacy-android-shell.yml"
+  push:
+    branches: [ "release/flutter-web-v16", "fix/**" ]
+    paths:
+      - "MainActivity.java"
+      - "AndroidManifest.xml"
+      - ".github/workflows/validate-legacy-android-shell.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  compile-legacy-shell:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+      - name: Install Android API 35
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - name: Compile legacy WebView shell without signing secrets
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/qamvio-legacy-classes"
+          javac -source 17 -target 17 \
+            -classpath "$ANDROID_HOME/platforms/android-35/android.jar" \
+            -d "$RUNNER_TEMP/qamvio-legacy-classes" MainActivity.java

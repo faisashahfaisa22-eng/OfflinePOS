@@ -132,3 +132,8 @@ Before treating this as a production release gate satisfied, obtain and review t
 ### Follow-up owner statement — USDT activity permission (not independently verified)
 
 The owner now states that QAMVIO is permitted to conduct the proposed USDT activity. This is recorded as an owner-provided assertion, not as independently verified regulatory evidence. The exact written DAB approval/decision, issuing authority, covered legal entity, permitted activities (buy, sell, custody, transfer, and blockchain settlement), networks, customer/geographic scope, conditions, and validity have not been reviewed. Do not treat this release gate as satisfied until qualified counsel reviews the written authorization and confirms that it covers the complete proposed flow. Do not publish the approval document or sensitive identifiers in this repository.
+
+
+### Follow-up owner statement — written USDT authorization exists (not reviewed)
+
+The owner confirms that QAMVIO has written confirmation/authorization for the proposed USDT activity. This is an owner-reported statement; the document itself has not been inspected, and its issuer, authenticity, addressee/legal-entity match, effective date, validity, conditions, and exact activity scope remain unverified. Record this as **evidence reported by owner — review pending**, not as a completed legal release gate. A qualified Afghanistan legal adviser should securely review the original and confirm that it covers QAMVIO's exact buy/sell, custody (if any), transfer, blockchain settlement, networks, customer types, and geographic scope. Keep the document and identifiers out of public GitHub.

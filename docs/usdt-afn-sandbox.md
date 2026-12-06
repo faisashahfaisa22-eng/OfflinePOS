@@ -28,3 +28,6 @@ The Edge Function validates USDT trade direction and bounded AFN rate, scopes re
 - No bank, card, exchange, wallet, QR provider, or external liquidity provider is contacted.
 - A successful response is only a synthetic test record and is not proof of payment.
 - No Supabase migration or Edge Function deployment is performed by GitHub CI.
+
+
+CI validation is configured to run Flutter analysis, Flutter tests and a test APK build on the isolated fix branch.

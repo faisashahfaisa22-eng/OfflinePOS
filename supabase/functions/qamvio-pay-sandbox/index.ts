@@ -6,9 +6,9 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import {
   isJsonObject,
   isSupportedTestCurrency,
+  isValidAfnRateMinor,
   isValidAmountMinor,
   isValidIdempotencyKey,
-  isValidAfnRateMinor,
   isValidTradeSide,
 } from "./validation.ts";
 

@@ -630,15 +630,21 @@ class AppDatabase {
       final now=DateTime.now().toUtc().toIso8601String();
 
       final existing=await txn.query('purchases',where:'id=?',whereArgs:[id],limit:1);
+      final originalCreatedAt = existing.isEmpty ? now : existing.first['created_at'] ?? now;
       if(existing.isNotEmpty) {
         final old=existing.first;
         final oldItems=await txn.query('purchase_items',where:'purchase_id=?',whereArgs:[id]);
         for(final item in oldItems) {
           final pid=item['product_id']?.toString();
+          final qty=_nDb(item['qty']);
           if(pid!=null&&pid.isNotEmpty) {
+            final stockRows=await txn.query('products',columns:['stock'],where:'id=?',whereArgs:[pid],limit:1);
+            if(stockRows.isEmpty || _nDb(stockRows.first['stock']) < qty) {
+              throw StateError('Cannot edit this purchase: stock from the original purchase has already been sold or adjusted.');
+            }
             await txn.rawUpdate(
               'UPDATE products SET stock=stock-?,updated_at=?,sync_state=0 WHERE id=?',
-              [_nDb(item['qty']),now,pid],
+              [qty,now,pid],
             );
           }
         }
@@ -684,7 +690,7 @@ class AppDatabase {
         'total':total,
         'paid':paid,
         'due':due,
-        'created_at':now,
+        'created_at':originalCreatedAt,
         'updated_at':now,
         'sync_state':0,
       });

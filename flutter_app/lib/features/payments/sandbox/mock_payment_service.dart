@@ -76,7 +76,7 @@ class MockPaymentService {
       throw ArgumentError.value(amountMinor, 'amountMinor', 'Amount is outside the mock limit.');
     }
     final normalizedCurrency = currency.trim().toUpperCase();
-    if (!const {'AFN', 'USD'}.contains(normalizedCurrency)) {
+    if (!const {'AFN', 'USD', 'USDT'}.contains(normalizedCurrency)) {
       throw ArgumentError.value(currency, 'currency', 'Unsupported mock currency.');
     }
     final key = idempotencyKey.trim();

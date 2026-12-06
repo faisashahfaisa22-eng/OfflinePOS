@@ -957,7 +957,7 @@ class AppDatabase {
           throw StateError('Selected fuel tank is not linked to this product.');
         }
         currentTankStock = _nDb(tankRows.first['current_stock']);
-        nextTankStock = currentTankStock! + qty;
+        nextTankStock = currentTankStock + qty;
         _requireFiniteNonNegative(nextTankStock, 'Adjusted fuel tank stock');
         if (nextTankStock > _nDb(tankRows.first['capacity'])) {
           throw StateError('Fuel tank capacity would be exceeded.');

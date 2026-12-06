@@ -620,6 +620,10 @@ class AppDatabase {
             );
           }
         }
+        if (old['source'] == 'fuel_delivery' && old['fuel_tank_id'] != null) {
+          final oldLitres = oldItems.fold<double>(0, (sum, item) => sum + _nDb(item['qty']));
+          await txn.rawUpdate('UPDATE fuel_tanks SET current_stock=current_stock-?,updated_at=?,sync_state=0 WHERE id=?',[oldLitres,now,old['fuel_tank_id']]);
+        }
         final oldSupplier=old['supplier_id']?.toString();
         if(oldSupplier!=null&&oldSupplier.isNotEmpty) {
           await txn.rawUpdate(
@@ -639,6 +643,14 @@ class AppDatabase {
         total+=qty*cost;
       }
       final due=(total-paid).clamp(0,double.infinity).toDouble();
+      if (source == 'fuel_delivery' && fuelTankId != null) {
+        final deliveredLitres = items.fold<double>(0, (sum, item) => sum + _nDb(item['qty']));
+        final tanks = await txn.query('fuel_tanks', where:'id=?', whereArgs:[fuelTankId], limit:1);
+        if (tanks.isEmpty) throw StateError('Fuel tank not found.');
+        final capacity = _nDb(tanks.first['capacity']);
+        final currentStock = _nDb(tanks.first['current_stock']);
+        if (capacity > 0 && currentStock + deliveredLitres > capacity) throw StateError('Fuel delivery exceeds the tank capacity.');
+      }
       await txn.insert('purchases',{
         'id':id,
         'business_date':day,
@@ -679,6 +691,10 @@ class AppDatabase {
           'UPDATE products SET stock=stock+?,cost=?,updated_at=?,sync_state=0 WHERE id=?',
           [qty,cost,now,productId],
         );
+      }
+      if (source == 'fuel_delivery' && fuelTankId != null) {
+        final deliveredLitres = items.fold<double>(0, (sum, item) => sum + _nDb(item['qty']));
+        await txn.rawUpdate('UPDATE fuel_tanks SET current_stock=current_stock+?,updated_at=?,sync_state=0 WHERE id=?',[deliveredLitres,now,fuelTankId]);
       }
       await txn.rawUpdate(
         'UPDATE suppliers SET balance=balance+?,updated_at=?,sync_state=0 WHERE id=?',
@@ -1008,11 +1024,6 @@ class AppDatabase {
       source:'fuel_delivery',
       fuelTankId:tankId,
       businessDate:businessDate,
-    );
-    final now=DateTime.now().toUtc().toIso8601String();
-    await db.rawUpdate(
-      'UPDATE fuel_tanks SET current_stock=current_stock+?,updated_at=?,sync_state=0 WHERE id=?',
-      [liters,now,tankId],
     );
   }
 

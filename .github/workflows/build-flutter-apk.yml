@@ -54,9 +54,9 @@ jobs:
               s = s.replace('minSdk = flutter.minSdkVersion', 'minSdk = 24')
               s = s.replace('minSdkVersion flutter.minSdkVersion', 'minSdkVersion 24')
               if name.endswith(".kts"):
-                  s, count = re.subn(r'applicationId\s*=\s*"[^"]+"', 'applicationId = "com.offlinepos.accounts"', s, count=1)
+                  s, count = re.subn(r'applicationId\s*=\s*"[^"]+"', 'applicationId = "com.qamvio.qamvio_pos"', s, count=1)
               else:
-                  s, count = re.subn(r'applicationId\s+["\'][^"\']+["\']', 'applicationId "com.offlinepos.accounts"', s, count=1)
+                  s, count = re.subn(r'applicationId\s+["\'][^"\']+["\']', 'applicationId "com.qamvio.qamvio_pos"', s, count=1)
               found = found or count == 1
               p.write_text(s)
           if not found:
@@ -64,7 +64,7 @@ jobs:
           PY
           grep -q 'android:allowBackup="false"' android/app/src/main/AndroidManifest.xml
           grep -q 'android:usesCleartextTraffic="false"' android/app/src/main/AndroidManifest.xml
-          grep -R -q 'applicationId.*com.offlinepos.accounts' android/app/build.gradle*
+          grep -R -q 'applicationId.*com.qamvio.qamvio_pos' android/app/build.gradle*
       - name: Clean Flutter build
         run: flutter clean
       - name: Get dependencies

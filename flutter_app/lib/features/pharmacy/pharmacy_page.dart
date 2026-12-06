@@ -158,15 +158,23 @@ class _PharmacyPageState extends State<PharmacyPage> {
     );
 
     if(ok==true && name.text.trim().isNotEmpty) {
-      await AppDatabase.instance.saveMedicine(
-        id:DateTime.now().microsecondsSinceEpoch.toString(),
-        name:name.text,
-        batchNo:batch.text,
-        expiryDate:expiry.text,
-        price:double.tryParse(price.text)??0,
-        stock:double.tryParse(stock.text)??0,
-      );
-      await load();
+      try {
+        await AppDatabase.instance.saveMedicine(
+          id:DateTime.now().microsecondsSinceEpoch.toString(),
+          name:name.text,
+          batchNo:batch.text,
+          expiryDate:expiry.text,
+          price:double.tryParse(price.text)??0,
+          stock:double.tryParse(stock.text)??0,
+        );
+        await load();
+      } catch (e) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content:Text('Medicine was not saved: $e')),
+          );
+        }
+      }
     }
 
     name.dispose();

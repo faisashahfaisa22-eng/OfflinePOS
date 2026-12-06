@@ -30,6 +30,25 @@ class AppDatabase {
   }
   void _requireAdmin(String action) { if (!LocalAuthService.instance.isAdmin) throw StateError('Only an Admin can ' + action + '.'); }
   void _requireCanEdit(String action) { if (!LocalAuthService.instance.canEdit) throw StateError('Only an Admin or Manager can ' + action + '.'); }
+  void _requireCanAdjustStock(String action) { if (!LocalAuthService.instance.canAdjustStock) throw StateError('This account cannot ' + action + '.'); }
+  void _requireCanSell(String action) { if (!LocalAuthService.instance.canSell) throw StateError('This account cannot ' + action + '.'); }
+  void _requireSalesmanOwnership(String? salesmanId, String action) {
+    final auth = LocalAuthService.instance;
+    if (auth.isSalesmanUser && (auth.ownSalesmanId.isEmpty || salesmanId != auth.ownSalesmanId)) {
+      throw StateError('A Salesman can only ' + action + ' under their own account.');
+    }
+  }
+  Future<void> _requireOwnCustomer(Transaction txn, String? customerId) async {
+    final auth = LocalAuthService.instance;
+    if (!auth.isSalesmanUser) return;
+    if (customerId == null || customerId.isEmpty || auth.ownSalesmanId.isEmpty) {
+      throw StateError('A Salesman can only access their assigned customers.');
+    }
+    final rows = await txn.query('customers', columns:['salesman_id'], where:'id=?', whereArgs:[customerId], limit:1);
+    if (rows.isEmpty || rows.first['salesman_id']?.toString() != auth.ownSalesmanId) {
+      throw StateError('A Salesman can only access their assigned customers.');
+    }
+  }
   void _requireFiniteNonNegative(double value, String field) => validateFiniteNonNegative(value, field);
   void _requireFinitePositive(double value, String field) => validateFinitePositive(value, field);
 
@@ -218,6 +237,7 @@ class AppDatabase {
     double reorderLevel=0,
     String unit='pcs',
   }) async {
+    _requireCanAdjustStock('change products or stock');
     if (name.trim().isEmpty) throw ArgumentError('Product name is required.');
     _requireFiniteNonNegative(cost, 'Product cost');
     _requireFiniteNonNegative(price, 'Product price');
@@ -268,6 +288,9 @@ class AppDatabase {
     double creditLimit=0,
     String? note,
   }) async {
+    final auth = LocalAuthService.instance;
+    if (!auth.unlocked || auth.isViewer) throw StateError('This account cannot manage customers.');
+    _requireSalesmanOwnership(salesmanId, 'manage customers');
     if (name.trim().isEmpty) throw ArgumentError('Customer name is required.');
     _requireFiniteNonNegative(opening, 'Customer opening balance');
     _requireFiniteNonNegative(creditLimit, 'Customer credit limit');
@@ -312,6 +335,7 @@ class AppDatabase {
     double opening=0,
     String? note,
   }) async {
+    _requireCanEdit('manage suppliers');
     if (name.trim().isEmpty) throw ArgumentError('Supplier name is required.');
     _requireFiniteNonNegative(opening, 'Supplier opening balance');
     final db=await database;
@@ -354,6 +378,7 @@ class AppDatabase {
     String? note,
     bool active=true,
   }) async {
+    _requireCanEdit('manage salesmen');
     if (name.trim().isEmpty) throw ArgumentError('Salesman name is required.');
     _requireFiniteNonNegative(commission, 'Salesman commission');
     _requireFiniteNonNegative(creditLimit, 'Salesman credit limit');
@@ -385,6 +410,8 @@ class AppDatabase {
     String? note,
     DateTime? businessDate,
   }) async {
+    _requireCanEdit('record expenses');
+    if (name.trim().isEmpty) throw ArgumentError('Expense name is required.');
     _requireFinitePositive(amount, 'Expense amount');
     final db = await database;
     final now = DateTime.now().toUtc().toIso8601String();
@@ -422,7 +449,8 @@ class AppDatabase {
     Future<void> Function(Transaction txn)? withinTransaction,
     bool allowFuelProducts = false,
   }) async {
-    if (!LocalAuthService.instance.canSell) throw StateError('This account is not allowed to record sales.');
+    _requireCanSell('record sales');
+    _requireSalesmanOwnership(salesmanId, 'record sales');
     final db=await database;
     if(invoiceNo.trim().isEmpty) throw ArgumentError('Invoice number is required.');
     _requireFiniteNonNegative(paid, 'Sale payment');
@@ -443,6 +471,7 @@ class AppDatabase {
     }
     await db.transaction((txn) async {
       final now=DateTime.now().toUtc().toIso8601String();
+      await _requireOwnCustomer(txn, customerId);
       final duplicate=await txn.rawQuery(
         'SELECT id FROM sales WHERE lower(invoice_no)=lower(?) AND id<>? LIMIT 1',
         [invoiceNo.trim(),id],
@@ -622,6 +651,7 @@ class AppDatabase {
     String? fuelTankId,
     DateTime? businessDate,
   }) async {
+    _requireCanAdjustStock('record purchases');
     _requireFiniteNonNegative(paid, 'Purchase payment');
     if (items.isEmpty) throw ArgumentError('A purchase must contain at least one item.');
     double checkedTotal = 0;
@@ -661,7 +691,15 @@ class AppDatabase {
         }
         if (old['source'] == 'fuel_delivery' && old['fuel_tank_id'] != null) {
           final oldLitres = oldItems.fold<double>(0, (sum, item) => sum + _nDb(item['qty']));
-          await txn.rawUpdate('UPDATE fuel_tanks SET current_stock=current_stock-?,updated_at=?,sync_state=0 WHERE id=?',[oldLitres,now,old['fuel_tank_id']]);
+          final oldTankRows = await txn.query('fuel_tanks', columns:['current_stock'], where:'id=?', whereArgs:[old['fuel_tank_id']], limit:1);
+          if (oldTankRows.isEmpty || _nDb(oldTankRows.first['current_stock']) < oldLitres) {
+            throw StateError('Cannot edit this fuel delivery: some of the delivered fuel has already been sold or adjusted.');
+          }
+          final reversed = await txn.rawUpdate(
+            'UPDATE fuel_tanks SET current_stock=current_stock-?,updated_at=?,sync_state=0 WHERE id=? AND current_stock>=?',
+            [oldLitres,now,old['fuel_tank_id'],oldLitres],
+          );
+          if (reversed != 1) throw StateError('Fuel tank stock changed; reload and try again.');
         }
         final oldSupplier=old['supplier_id']?.toString();
         if(oldSupplier!=null&&oldSupplier.isNotEmpty) {
@@ -750,11 +788,13 @@ class AppDatabase {
     String? note,
     DateTime? businessDate,
   }) async {
+    _requireCanSell('record customer loans or payments');
     _requireFinitePositive(amount, 'Loan amount');
     if(type!='loan'&&type!='payment') throw ArgumentError.value(type,'type','Use loan or payment.');
     final db=await database;
     final now=DateTime.now().toUtc().toIso8601String();
     await db.transaction((txn) async {
+      await _requireOwnCustomer(txn, customerId);
       final old=await txn.query('customer_loans',where:'id=?',whereArgs:[id],limit:1);
       if(old.isNotEmpty) {
         final o=old.first;
@@ -792,6 +832,7 @@ class AppDatabase {
     String? note,
     DateTime? businessDate,
   }) async {
+    _requireCanEdit('record salesman loans or payments');
     _requireFinitePositive(amount, 'Salesman loan amount');
     if(type!='loan'&&type!='payment') throw ArgumentError.value(type,'type','Use loan or payment.');
     final db=await database;
@@ -823,6 +864,7 @@ class AppDatabase {
     String? note,
     DateTime? businessDate,
   }) async {
+    _requireCanEdit('record supplier transactions');
     _requireFinitePositive(amount, 'Supplier transaction amount');
     if(type!='payment'&&type!='received') throw ArgumentError.value(type,'type','Use payment or received.');
     final db=await database;
@@ -864,6 +906,8 @@ class AppDatabase {
     String? note,
     DateTime? businessDate,
   }) async {
+    _requireAdmin('record owner capital');
+    if (name.trim().isEmpty) throw ArgumentError('Capital name is required.');
     _requireFinitePositive(amount, 'Capital amount');
     final db=await database;
     final now=DateTime.now().toUtc().toIso8601String();
@@ -889,6 +933,7 @@ class AppDatabase {
     String? fuelTankId,
     DateTime? businessDate,
   }) async {
+    _requireCanAdjustStock('adjust stock');
     if (!qty.isFinite || qty == 0 || qty.abs() > maxStoredNumber) throw ArgumentError.value(qty,'qty','Adjustment must be finite, non-zero and within the supported limit.');
     final db=await database;
     final now=DateTime.now().toUtc().toIso8601String();
@@ -953,6 +998,7 @@ class AppDatabase {
     String? note,
     DateTime? businessDate,
   }) async {
+    _requireCanSell('record fuel cash closings');
     _requireFiniteNonNegative(openingCash, 'Fuel closing opening cash');
     _requireFiniteNonNegative(actualCash, 'Fuel closing actual cash');
     _requireFiniteNonNegative(cashIn, 'Fuel closing cash in');
@@ -1107,6 +1153,7 @@ class AppDatabase {
     String? note,
     DateTime? businessDate,
   }) async {
+    _requireCanEdit('record fuel deliveries');
     _requireFinitePositive(liters, 'Fuel delivery litres');
     _requireFiniteNonNegative(costPerLiter, 'Fuel delivery cost per litre');
     _requireFiniteNonNegative(paid, 'Fuel delivery payment');
@@ -1142,6 +1189,8 @@ class AppDatabase {
     String? note,
     DateTime? businessDate,
   }) async {
+    _requireCanSell('record fuel shifts');
+    _requireSalesmanOwnership(salesmanId, 'record fuel shifts');
     _requireFiniteNonNegative(openingMeter, 'Opening meter');
     _requireFiniteNonNegative(closingMeter, 'Closing meter');
     _requireFinitePositive(pricePerLiter, 'Fuel price per litre');
@@ -1202,6 +1251,7 @@ class AppDatabase {
     );
   }
   Future<void> saveMedicine({required String id,required String name,String? batchNo,String? expiryDate,double price=0,double stock=0}) async {
+    _requireCanAdjustStock('manage medicines and pharmacy stock');
     if (name.trim().isEmpty) throw ArgumentError('Medicine name is required.');
     _requireFiniteNonNegative(price, 'Medicine price');
     _requireFiniteNonNegative(stock, 'Medicine stock');

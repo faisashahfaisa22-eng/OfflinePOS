@@ -446,6 +446,36 @@ class AppDatabase {
     double other=0,
     String? note,
     DateTime? businessDate,
+  }) async {
+    await _createSale(
+      id:id,
+      invoiceNo:invoiceNo,
+      customerId:customerId,
+      salesmanId:salesmanId,
+      vehicle:vehicle,
+      items:items,
+      discount:discount,
+      paid:paid,
+      oil:oil,
+      other:other,
+      note:note,
+      businessDate:businessDate,
+    );
+  }
+
+  Future<void> _createSale({
+    required String id,
+    required String invoiceNo,
+    String? customerId,
+    String? salesmanId,
+    String? vehicle,
+    required List<Map<String,Object?>> items,
+    double discount=0,
+    double paid=0,
+    double oil=0,
+    double other=0,
+    String? note,
+    DateTime? businessDate,
     Future<void> Function(Transaction txn)? withinTransaction,
     bool allowFuelProducts = false,
   }) async {
@@ -471,7 +501,7 @@ class AppDatabase {
     }
     await db.transaction((txn) async {
       final now=DateTime.now().toUtc().toIso8601String();
-      await _requireOwnCustomer(txn, customerId);
+      if (customerId != null && customerId.isNotEmpty) await _requireOwnCustomer(txn, customerId);
       final duplicate=await txn.rawQuery(
         'SELECT id FROM sales WHERE lower(invoice_no)=lower(?) AND id<>? LIMIT 1',
         [invoiceNo.trim(),id],
@@ -652,6 +682,7 @@ class AppDatabase {
     DateTime? businessDate,
   }) async {
     _requireCanAdjustStock('record purchases');
+    if (source == 'fuel_delivery') _requireCanEdit('record fuel deliveries');
     _requireFiniteNonNegative(paid, 'Purchase payment');
     if (items.isEmpty) throw ArgumentError('A purchase must contain at least one item.');
     double checkedTotal = 0;
@@ -1216,7 +1247,7 @@ class AppDatabase {
     }
     final saleId='fuel_sale_$id';
     final inv=(invoiceNo??'').trim().isEmpty ? 'FUEL-${DateTime.now().millisecondsSinceEpoch}' : invoiceNo!.trim();
-    await createSale(
+    await _createSale(
       id:saleId,
       invoiceNo:inv,
       customerId:customerId,

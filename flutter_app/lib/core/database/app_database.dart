@@ -1127,7 +1127,14 @@ class AppDatabase {
     _requireFiniteNonNegative(price, 'Medicine price');
     _requireFiniteNonNegative(stock, 'Medicine stock');
     final expiryText = expiryDate?.trim() ?? '';
-    final expiryMatch = RegExp(r'^(\d{4})-(\d{2})-(\d{2})
+    final expiryParts = expiryText.split('-');
+    if (expiryParts.length != 3) throw ArgumentError('Enter a valid medicine expiry date in YYYY-MM-DD format.');
+    final year = int.tryParse(expiryParts[0]);
+    final month = int.tryParse(expiryParts[1]);
+    final day = int.tryParse(expiryParts[2]);
+    if (year == null || month == null || day == null) throw ArgumentError('Enter a valid medicine expiry date in YYYY-MM-DD format.');
+    final expiry = DateTime(year, month, day);
+    if (expiry.year != year || expiry.month != month || expiry.day != day) throw ArgumentError('Enter a valid medicine expiry date in YYYY-MM-DD format.');
     final db=await database,now=DateTime.now().toUtc().toIso8601String();
     await db.transaction((txn) async {
       final existing = await txn.query('products', where:'id=?', whereArgs:[id], limit:1);

@@ -4,6 +4,7 @@ import 'package:sqflite_common/sqlite_api.dart';
 import 'package:sqflite_common/utils/utils.dart';
 
 import '../security/crypto_utils.dart';
+import '../security/local_auth_service.dart';
 import 'database_driver.dart' as database_driver;
 
 /// SQLCipher-encrypted database. It can only be opened after the user signs in
@@ -15,6 +16,11 @@ class AppDatabase {
   String? _keyHex;
 
   bool get isUnlocked=>_keyHex!=null;
+
+  static const double _maxStoredNumber = 1000000000000;
+  void _requireAdmin(String action) { if (!LocalAuthService.instance.isAdmin) throw StateError('Only an Admin can ' + action + '.'); }
+  void _requireFiniteNonNegative(double value, String field) { if (!value.isFinite || value < 0 || value > _maxStoredNumber) throw ArgumentError(field + ' must be finite, non-negative and within the supported limit.'); }
+  void _requireFinitePositive(double value, String field) { if (!value.isFinite || value <= 0 || value > _maxStoredNumber) throw ArgumentError(field + ' must be finite, positive and within the supported limit.'); }
 
   Future<void> unlock(List<int> dek) async {
     final hex=CryptoUtils.toHex(dek);
@@ -201,19 +207,37 @@ class AppDatabase {
     double reorderLevel=0,
     String unit='pcs',
   }) async {
+    if (name.trim().isEmpty) throw ArgumentError('Product name is required.');
+    _requireFiniteNonNegative(cost, 'Product cost');
+    _requireFiniteNonNegative(price, 'Product price');
+    _requireFiniteNonNegative(stock, 'Product stock');
+    _requireFiniteNonNegative(openingQty ?? stock, 'Opening quantity');
+    _requireFiniteNonNegative(reorderLevel, 'Reorder level');
     final db = await database;
     final now = DateTime.now().toUtc().toIso8601String();
-    await db.insert('products', {
-      'id': id, 'name': name.trim(), 'barcode': barcode, 'category': category,
-      'cost':cost,
-      'price':price,
-      'stock':stock,
-      'opening_qty':openingQty??stock,
-      'reorder_level':reorderLevel,
-      'unit':unit,
-      'updated_at':now,
-      'sync_state':0,
-    }, conflictAlgorithm: ConflictAlgorithm.replace);
+    await db.transaction((txn) async {
+      final existing = await txn.query('products', where: 'id=?', whereArgs: [id], limit: 1);
+      final old = existing.isEmpty ? <String, Object?>{} : Map<String, Object?>.from(existing.first);
+      final newOpening = openingQty ?? stock;
+      final newStock = existing.isEmpty ? stock : _nDb(old['stock']) + (newOpening - _nDb(old['opening_qty']));
+      _requireFiniteNonNegative(newStock, 'Updated product stock');
+      final values = <String, Object?>{
+        ...old,
+        'id': id,
+        'name': name.trim(),
+        'barcode': barcode ?? old['barcode'],
+        'category': category ?? old['category'],
+        'cost': cost,
+        'price': price,
+        'stock': newStock,
+        'opening_qty': newOpening,
+        'reorder_level': reorderLevel,
+        'unit': existing.isNotEmpty && unit == 'pcs' ? (old['unit'] ?? unit) : unit,
+        'updated_at': now,
+        'sync_state': 0,
+      };
+      await txn.insert('products', values, conflictAlgorithm: ConflictAlgorithm.replace);
+    });
   }
 
 
@@ -339,6 +363,7 @@ class AppDatabase {
     String? note,
     DateTime? businessDate,
   }) async {
+    _requireFinitePositive(amount, 'Expense amount');
     final db = await database;
     final now = DateTime.now().toUtc().toIso8601String();
     await db.insert('expenses', {
@@ -373,6 +398,7 @@ class AppDatabase {
     String? note,
     DateTime? businessDate,
   }) async {
+    if (!LocalAuthService.instance.canSell) throw StateError('This account is not allowed to record sales.');
     final db=await database;
     if(invoiceNo.trim().isEmpty) throw ArgumentError('Invoice number is required.');
     for(final value in [paid,oil,other,discount]) {
@@ -399,6 +425,7 @@ class AppDatabase {
       // v15 edit semantics: reverse the existing invoice first, then write the
       // edited invoice with the same ID inside this one transaction.
       final existing=await txn.query('sales',where:'id=?',whereArgs:[id],limit:1);
+      if (existing.isNotEmpty && !LocalAuthService.instance.isAdmin) throw StateError('Only an Admin can edit a saved invoice.');
       final originalCreatedAt=existing.isEmpty
         ?now
         :existing.first['created_at']?.toString()??now;
@@ -489,9 +516,17 @@ class AppDatabase {
         });
         if(productId!=null) {
           final stockRows=await txn.query(
-            'products',columns:['stock'],where:'id=?',whereArgs:[productId],limit:1,
+            'products',columns:['stock','expiry_date'],where:'id=?',whereArgs:[productId],limit:1,
           );
           if(stockRows.isEmpty) throw StateError('Sale product does not exist: $productId');
+          final expiryRaw = stockRows.first['expiry_date']?.toString().trim() ?? '';
+          if (expiryRaw.isNotEmpty) {
+            final expiry = DateTime.tryParse(expiryRaw);
+            if (expiry == null) throw StateError('Product expiry date is invalid. Correct it before selling.');
+            final expiryDay = DateTime(expiry.year, expiry.month, expiry.day);
+            final today = DateTime(DateTime.now().year, DateTime.now().month, DateTime.now().day);
+            if (expiryDay.isBefore(today)) throw StateError('Expired product cannot be sold: ' + (item['product_name']?.toString() ?? productId) + '.');
+          }
           final available=_nDb(stockRows.first['stock']);
           // Existing invoice quantities were restored above before replacement,
           // so this is the true available stock for the edited invoice.
@@ -552,6 +587,20 @@ class AppDatabase {
     String? fuelTankId,
     DateTime? businessDate,
   }) async {
+    _requireFiniteNonNegative(paid, 'Purchase payment');
+    if (items.isEmpty) throw ArgumentError('A purchase must contain at least one item.');
+    double checkedTotal = 0;
+    for (final item in items) {
+      final qty = (item['qty'] as num?)?.toDouble() ?? double.nan;
+      final cost = (item['cost'] as num?)?.toDouble() ?? double.nan;
+      _requireFinitePositive(qty, 'Purchase quantity');
+      _requireFiniteNonNegative(cost, 'Purchase cost');
+      final lineTotal = qty * cost;
+      _requireFiniteNonNegative(lineTotal, 'Purchase line total');
+      checkedTotal += lineTotal;
+      _requireFiniteNonNegative(checkedTotal, 'Purchase total');
+    }
+    if (paid > checkedTotal) throw ArgumentError('Purchase payment cannot exceed the purchase total.');
     final db=await database;
     await db.transaction((txn) async {
       final now=DateTime.now().toUtc().toIso8601String();
@@ -644,7 +693,7 @@ class AppDatabase {
     String? note,
     DateTime? businessDate,
   }) async {
-    if(amount<=0) throw ArgumentError.value(amount,'amount','Amount must be greater than zero.');
+    _requireFinitePositive(amount, 'Loan amount');
     if(type!='loan'&&type!='payment') throw ArgumentError.value(type,'type','Use loan or payment.');
     final db=await database;
     final now=DateTime.now().toUtc().toIso8601String();
@@ -686,7 +735,7 @@ class AppDatabase {
     String? note,
     DateTime? businessDate,
   }) async {
-    if(amount<=0) throw ArgumentError.value(amount,'amount','Amount must be greater than zero.');
+    _requireFinitePositive(amount, 'Salesman loan amount');
     if(type!='loan'&&type!='payment') throw ArgumentError.value(type,'type','Use loan or payment.');
     final db=await database;
     final now=DateTime.now().toUtc().toIso8601String();
@@ -717,7 +766,7 @@ class AppDatabase {
     String? note,
     DateTime? businessDate,
   }) async {
-    if(amount<=0) throw ArgumentError.value(amount,'amount','Amount must be greater than zero.');
+    _requireFinitePositive(amount, 'Supplier transaction amount');
     if(type!='payment'&&type!='received') throw ArgumentError.value(type,'type','Use payment or received.');
     final db=await database;
     final now=DateTime.now().toUtc().toIso8601String();
@@ -758,7 +807,7 @@ class AppDatabase {
     String? note,
     DateTime? businessDate,
   }) async {
-    if(amount<=0) throw ArgumentError.value(amount,'amount','Amount must be greater than zero.');
+    _requireFinitePositive(amount, 'Capital amount');
     final db=await database;
     final now=DateTime.now().toUtc().toIso8601String();
     final old=await db.query('capital',where:'id=?',whereArgs:[id],limit:1);
@@ -783,7 +832,7 @@ class AppDatabase {
     String? fuelTankId,
     DateTime? businessDate,
   }) async {
-    if(qty==0) throw ArgumentError.value(qty,'qty','Adjustment cannot be zero.');
+    if (!qty.isFinite || qty == 0 || qty.abs() > _maxStoredNumber) throw ArgumentError.value(qty,'qty','Adjustment must be finite, non-zero and within the supported limit.');
     final db=await database;
     final now=DateTime.now().toUtc().toIso8601String();
     await db.transaction((txn) async {
@@ -939,6 +988,9 @@ class AppDatabase {
     String? note,
     DateTime? businessDate,
   }) async {
+    _requireFinitePositive(liters, 'Fuel delivery litres');
+    _requireFiniteNonNegative(costPerLiter, 'Fuel delivery cost per litre');
+    _requireFiniteNonNegative(paid, 'Fuel delivery payment');
     final db=await database;
     final tank=await db.query('fuel_tanks',where:'id=?',whereArgs:[tankId],limit:1);
     if(tank.isEmpty) throw StateError('Fuel tank not found.');
@@ -976,9 +1028,11 @@ class AppDatabase {
     String? note,
     DateTime? businessDate,
   }) async {
-    if(closingMeter<openingMeter) {
-      throw ArgumentError('Closing meter cannot be below opening meter.');
-    }
+    _requireFiniteNonNegative(openingMeter, 'Opening meter');
+    _requireFiniteNonNegative(closingMeter, 'Closing meter');
+    _requireFinitePositive(pricePerLiter, 'Fuel price per litre');
+    _requireFiniteNonNegative(cashReceived, 'Fuel cash received');
+    if(closingMeter<=openingMeter) throw ArgumentError('Closing meter must be greater than opening meter.');
     final db=await database;
     final nozzle=await db.rawQuery(
       'SELECT n.*,t.id tank_id,t.product_id,p.name product_name,p.cost '
@@ -1049,8 +1103,26 @@ class AppDatabase {
   }
 
   Future<void> saveMedicine({required String id,required String name,String? batchNo,String? expiryDate,double price=0,double stock=0}) async {
+    if (name.trim().isEmpty) throw ArgumentError('Medicine name is required.');
+    _requireFiniteNonNegative(price, 'Medicine price');
+    _requireFiniteNonNegative(stock, 'Medicine stock');
+    final expiryText = expiryDate?.trim() ?? '';
+    final expiry = DateTime.tryParse(expiryText);
+    if (expiryText.isEmpty || expiry == null) throw ArgumentError('Enter a valid medicine expiry date in YYYY-MM-DD format.');
     final db=await database,now=DateTime.now().toUtc().toIso8601String();
-    await db.insert('products',{'id':id,'name':name.trim(),'category':'Pharmacy','price':price,'stock':stock,'unit':'pcs','batch_no':batchNo,'expiry_date':expiryDate,'updated_at':now,'sync_state':0},conflictAlgorithm:ConflictAlgorithm.replace);
+    await db.transaction((txn) async {
+      final existing = await txn.query('products', where:'id=?', whereArgs:[id], limit:1);
+      final old = existing.isEmpty ? <String,Object?>{} : Map<String,Object?>.from(existing.first);
+      final newStock = existing.isEmpty ? stock : _nDb(old['stock']) + (stock - _nDb(old['opening_qty']));
+      _requireFiniteNonNegative(newStock, 'Updated medicine stock');
+      await txn.insert('products',{
+        ...old,
+        'id':id, 'name':name.trim(), 'category':'Pharmacy', 'price':price,
+        'stock':newStock, 'opening_qty':stock, 'unit':old['unit'] ?? 'pcs',
+        'batch_no':batchNo?.trim().isEmpty == true ? old['batch_no'] : batchNo?.trim(),
+        'expiry_date':expiryText, 'updated_at':now, 'sync_state':0,
+      },conflictAlgorithm:ConflictAlgorithm.replace);
+    });
   }
 
   String _recycleTable(String section) {
@@ -1074,6 +1146,7 @@ class AppDatabase {
   }
 
   Future<void> softDeleteById(String section,String id) async {
+    _requireAdmin('delete records');
     final db=await database;
     final table=_recycleTable(section);
     await db.transaction((txn) async {
@@ -1205,6 +1278,7 @@ class AppDatabase {
   double _nDb(dynamic v)=>v is num?v.toDouble():double.tryParse(v?.toString()??'')??0;
 
   Future<void> restoreRecycle(String recycleId) async {
+    _requireAdmin('restore deleted records');
     final db=await database;
     await db.transaction((txn) async {
       final found=await txn.query('recycle_bin',where:'id=?',whereArgs:[recycleId],limit:1);
@@ -1302,11 +1376,13 @@ class AppDatabase {
   }
 
   Future<void> deleteRecycleForever(String id) async {
+    _requireAdmin('permanently delete records');
     final db=await database;
     await db.delete('recycle_bin',where:'id=?',whereArgs:[id]);
   }
 
   Future<void> clearSectionToRecycle(String section) async {
+    _requireAdmin('clear a section');
     final db=await database;
     final table=_recycleTable(section);
     final ids=await db.query(table,columns:['id']);

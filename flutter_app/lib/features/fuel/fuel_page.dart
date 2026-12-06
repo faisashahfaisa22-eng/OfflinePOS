@@ -310,9 +310,11 @@ class _FuelPageState extends State<FuelPage> {
           );
           await load();
         } catch (e) {
-          if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content:Text('Fuel delivery was not saved: $e')),
-          );
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content:Text('Fuel delivery was not saved: $e')),
+            );
+          }
         }
       }
     }
@@ -490,9 +492,11 @@ class _FuelPageState extends State<FuelPage> {
           );
           await load();
         } catch (e) {
-          if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content:Text('Fuel shift was not saved: $e')),
-          );
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content:Text('Fuel shift was not saved: $e')),
+            );
+          }
         }
       }
     }

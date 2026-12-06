@@ -41,7 +41,7 @@ jobs:
           if 'android:allowBackup=' not in s: attrs.append('android:allowBackup="false"')
           if 'android:fullBackupContent=' not in s: attrs.append('android:fullBackupContent="false"')
           if 'android:usesCleartextTraffic=' not in s: attrs.append('android:usesCleartextTraffic="false"')
-          if attrs: s = s.replace('<application', '<application\\n        ' + '\\n        '.join(attrs), 1)
+          if attrs: s = s.replace('<application', '<application' + chr(10) + '        ' + chr(10).join(attrs), 1)
           manifest.write_text(s)
 
           gradle = Path("android/app/build.gradle.kts")
@@ -50,7 +50,7 @@ jobs:
               s = s.replace('compileSdk = flutter.compileSdkVersion', 'compileSdk = 36')
               s = s.replace('minSdk = flutter.minSdkVersion', 'minSdk = 24')
               s = s.replace('targetSdk = flutter.targetSdkVersion', 'targetSdk = 36')
-              s, count = re.subn(r'applicationId\\s*=\\s*"[^"]+"', 'applicationId = "com.offlinepos.accounts"', s, count=1)
+              s, count = re.subn(r'applicationId\s*=\s*"[^"]+"', 'applicationId = "com.offlinepos.accounts"', s, count=1)
               if count != 1: raise SystemExit("applicationId not found in Gradle Kotlin file")
               if 'create("release")' not in s:
                   marker = '    buildTypes {'
@@ -75,7 +75,7 @@ jobs:
               s = s.replace('compileSdk flutter.compileSdkVersion', 'compileSdk 36')
               s = s.replace('minSdk flutter.minSdkVersion', 'minSdk 24')
               s = s.replace('targetSdk flutter.targetSdkVersion', 'targetSdk 36')
-              s, count = re.subn(r'applicationId\\s+["\\'][^"\\']+["\\']', 'applicationId "com.offlinepos.accounts"', s, count=1)
+              s, count = re.subn(r'applicationId\s+["\'][^"\']+["\']', 'applicationId "com.offlinepos.accounts"', s, count=1)
               if count != 1: raise SystemExit("applicationId not found in Gradle file")
               if 'signingConfigs {' not in s:
                   marker = '    buildTypes {'

@@ -16,7 +16,7 @@ Target review: PR #33 remains Draft and unmerged. This branch is a stacked, isol
 - Restore of legacy format-1 plaintext backups is blocked. Before a format-2 restore, a separate encrypted local pre-restore snapshot is saved; it is deliberately not placed in the background upload queue.
 - Added unit tests for non-finite, negative, excessive and overflowed numeric values.
 - Hardened CI workflows: the Play AAB workflow is manual-only, signing secrets are scoped to the manual signing steps, and Google Play publishing was removed. The laptop web preview is now a manual artifact build and cannot push generated files to `main`.
-- Aligned the Flutter APK application ID with the existing Android app ID (`com.offlinepos.accounts`) so a future approved install can update the same Android package rather than silently installing a second app.
+- Kept the Flutter APK and AAB application ID at `com.qamvio.qamvio_pos`, matching the package generated for the currently tested Flutter APK. The older Java shell uses a different package (`com.offlinepos.accounts`); do not switch identities without confirming the intended Play Console listing and installed app.
 
 ## Requires operator action / not yet verified
 

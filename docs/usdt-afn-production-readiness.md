@@ -87,3 +87,36 @@ The following facts are not established in the repository and must not be guesse
 - Approved KYC/AML provider, policies, limits, fees, and customer support process.
 
 Until these are documented, the production exchange remains disabled and the app must continue to label the existing flow as test-only.
+
+
+## Afghanistan-specific decision record (confirmed operator country: Afghanistan)
+
+**Live USDT/AFN activity remains blocked pending written regulator/legal confirmation.** The country selection is now recorded, but it is not evidence that QAMVIO or any partner is licensed or that crypto exchange/custody is authorized.
+
+Official Da Afghanistan Bank (DAB) material reviewed for this decision:
+
+- DAB identifies Money Service Providers (MSPs), Foreign Exchange Dealers (FXDs), electronic-money institutions, and payment institutions as regulated non-bank financial institution categories. See [DAB Non-Banking Financial Institutions](https://www.dab.gov.af/non-banking-financial-institutions) and [DAB NBFI Supervision Directorate](https://dab.gov.af/dr/node/5036).
+- The published MSP/FXD regulation says it applies to persons providing money services and foreign-exchange dealing in Afghanistan and describes licensing requirements. It also lists activity restrictions, including restrictions on customer deposits and limits on what MSPs/FXDs may do. See [DAB MSP & FXD Regulations](https://dab.gov.af/sites/default/files/2021-09/NBS%20Regulations%20%28English%29%20June%202021Final.pdf).
+- DAB's current circulars page lists a circular titled “Continued Cooperation in Closure of Unlicensed Foreign Exchange Dealers and Money Service Providers” (Circular No. 2764, 1446 AH). See [DAB NBFI Circulars](https://dab.gov.af/circulars-non-banking-financial-institutions).
+
+These published materials concern conventional money services, foreign exchange, and payment institutions. They do **not**, by themselves, establish permission for a USDT exchange, crypto custody, or blockchain settlement. The team must obtain written, current confirmation from DAB and qualified Afghanistan counsel on whether the proposed USDT/AFN model is permitted at all, which entity may operate it, and which licenses or approved partners are required. Do not launch, advertise live exchange, accept customer AFN/USDT, or hold customer assets while this remains unresolved.
+
+### Afghanistan release gates
+
+1. Obtain a written legal opinion from qualified Afghanistan counsel describing the exact business model: agency versus principal trading, custody versus non-custodial routing, AFN collection/payout, customer geography, and blockchain networks.
+2. Obtain written DAB confirmation or the required written approvals/licenses for each activity. An MSP/FXD license must not be treated as crypto authorization without explicit confirmation.
+3. Confirm an approved Afghan bank/payment/EMI/MSP partner will process the exact AFN collection and payout flows and has approved the USDT-related business relationship in writing.
+4. Confirm a lawful, approved USDT liquidity/custody provider and permitted network(s); document asset segregation, ownership, redemption, and reconciliation.
+5. Approve KYC/AML/CFT, sanctions screening, customer due diligence, transaction limits, source-of-funds checks, suspicious-activity escalation, and record retention with the relevant compliance/legal advisers.
+6. Only after gates 1–5, build and test separate production integrations against partner sandboxes. Keep all live routes disabled until separate written production authorization.
+
+### Afghanistan-specific open facts
+
+- QAMVIO's legal registration name, registration number, and registered Afghan address.
+- Whether QAMVIO already holds any DAB license/permission, and the exact permitted activities.
+- Written DAB/legal position on USDT exchange and custody (not yet obtained).
+- Named Afghan AFN collection/payout partner and written approval (not yet obtained).
+- Named USDT custodian/liquidity provider and permitted networks (not yet obtained).
+- Whether customers will be served only inside Afghanistan or also abroad.
+
+The 2022 reports of a DAB direction to halt crypto trading and 2024 provincial enforcement reports are additional caution signals, but the precise underlying nationwide order and its current status must be verified directly with DAB and counsel; secondary reporting is not a substitute for an official written determination.

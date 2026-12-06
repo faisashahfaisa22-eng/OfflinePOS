@@ -409,6 +409,7 @@ class AppDatabase {
     String? note,
     DateTime? businessDate,
     Future<void> Function(Transaction txn)? withinTransaction,
+    bool allowFuelProducts = false,
   }) async {
     if (!LocalAuthService.instance.canSell) throw StateError('This account is not allowed to record sales.');
     final db=await database;
@@ -535,9 +536,12 @@ class AppDatabase {
         });
         if(productId!=null) {
           final stockRows=await txn.query(
-            'products',columns:['stock','expiry_date'],where:'id=?',whereArgs:[productId],limit:1,
+            'products',columns:['stock','expiry_date','category'],where:'id=?',whereArgs:[productId],limit:1,
           );
           if(stockRows.isEmpty) throw StateError('Sale product does not exist: $productId');
+          if ((stockRows.first['category']?.toString().toLowerCase() == 'fuel') && !allowFuelProducts) {
+            throw StateError('Fuel products must be sold through the Fuel Shift screen so tank stock stays synchronized.');
+          }
           final expiryRaw = stockRows.first['expiry_date']?.toString().trim() ?? '';
           if (expiryRaw.isNotEmpty) {
             final expiry = DateTime.tryParse(expiryRaw);
@@ -1097,6 +1101,7 @@ class AppDatabase {
       paid:cashReceived,
       note:note,
       businessDate:businessDate,
+      allowFuelProducts:true,
       withinTransaction:(txn) async {
         final now=DateTime.now().toUtc().toIso8601String();
         final day=(businessDate??DateTime.now()).toIso8601String().split('T').first;

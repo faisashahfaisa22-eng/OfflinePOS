@@ -15,7 +15,7 @@ export function isValidAmountMinor(value: unknown): value is number {
     value <= MAX_AMOUNT_MINOR;
 }
 
-export function isSupportedTestCurrency(value: unknown): value is "AFN" | "USD" {
+export function isSupportedTestCurrency(value: unknown): value is "AFN" | "USD" | "USDT" {
   return value === "AFN" || value === "USD" || value === "USDT";
 }
 

@@ -249,6 +249,11 @@ class AppDatabase {
     await db.transaction((txn) async {
       final existing = await txn.query('products', where: 'id=?', whereArgs: [id], limit: 1);
       final old = existing.isEmpty ? <String, Object?>{} : Map<String, Object?>.from(existing.first);
+      final auth = LocalAuthService.instance;
+      if (!auth.canEdit && existing.isNotEmpty &&
+          (_nDb(old['cost']) != cost || _nDb(old['price']) != price)) {
+        throw StateError('Only an Admin or Manager can change product cost or sale price.');
+      }
       final newOpening = openingQty ?? stock;
       final oldOpening = old['opening_qty'] is num ? _nDb(old['opening_qty']) : _nDb(old['stock']);
       final newStock = existing.isEmpty ? stock : _nDb(old['stock']) + (newOpening - oldOpening);
@@ -298,11 +303,15 @@ class AppDatabase {
     final now=DateTime.now().toUtc().toIso8601String();
     final existing=await db.query(
       'customers',
-      columns:['opening','balance'],
+      columns:['opening','balance','salesman_id'],
       where:'id=?',
       whereArgs:[id],
       limit:1,
     );
+    if (auth.isSalesmanUser && existing.isNotEmpty &&
+        existing.first['salesman_id']?.toString() != auth.ownSalesmanId) {
+      throw StateError('A Salesman can only edit customers assigned to their account.');
+    }
     final balance=existing.isEmpty
       ?opening
       :_nDb(existing.first['balance'])+(opening-_nDb(existing.first['opening']));
@@ -828,6 +837,7 @@ class AppDatabase {
       await _requireOwnCustomer(txn, customerId);
       final old=await txn.query('customer_loans',where:'id=?',whereArgs:[id],limit:1);
       if(old.isNotEmpty) {
+        await _requireOwnCustomer(txn, old.first['customer_id']?.toString());
         final o=old.first;
         final oldDelta=o['type']=='payment'?-_nDb(o['amount']):_nDb(o['amount']);
         await txn.rawUpdate(

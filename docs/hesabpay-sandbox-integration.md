@@ -39,15 +39,15 @@ Deploy only qamvio-hesabpay-sandbox after reviewing the migration and function. 
 
 ## Safe verification
 
-1. Resolve the HesabPay merchant-details-unavailable state.
-2. Create a sandbox API key in the HesabPay dashboard.
-3. Store it only as a Supabase Edge Function secret.
-4. Enable and deploy the sandbox function.
-5. Sign in to a disposable QAMVIO cloud test account.
-6. Select AFN and create a small sandbox checkout.
-7. Confirm the returned URL opens on a HesabPay HTTPS host and the session ID/order reference are returned.
-8. Complete only a provider sandbox test if HesabPay supplies test payment instruments.
-9. Do not mark an invoice paid based on the redirect. A separately documented and authenticated webhook/status verification flow is required before payment confirmation can be implemented.
+1. The database migration and JWT-verified sandbox Edge Function are already deployed to the QAMVIO Supabase project.
+2. The owner configured the sandbox API key as a Supabase Edge Function secret; never copy it into the app, GitHub, logs, or chat.
+3. Confirm any remaining merchant onboarding requirements in the HesabPay dashboard; sandbox key creation alone does not prove merchant approval.
+4. Build and install a fresh Android app containing the Payment Hub changes from this branch.
+5. Sign in to a disposable QAMVIO cloud test account, select AFN, and create a small sandbox checkout.
+6. Confirm the returned URL opens on a HesabPay HTTPS host and the session ID/order reference are returned.
+7. Complete only a provider sandbox test if HesabPay supplies test payment instruments.
+8. Do not mark an invoice paid based on the redirect. A separately documented and authenticated webhook/status verification flow is required before payment confirmation can be implemented.
+9. Before merge, fix the concurrent idempotency race and add service-level Flutter tests.
 
 ## Explicit exclusions
 
@@ -55,4 +55,4 @@ Deploy only qamvio-hesabpay-sandbox after reviewing the migration and function. 
 - No live AFN collection, payout, or settlement.
 - No USDT custody, transfer, exchange, or liquidity provider.
 - No payment confirmation or invoice settlement.
-- No production release, migration application, or function deployment is performed by this PR.
+- No production release or production deployment is performed by this PR. The QAMVIO sandbox migration and sandbox Edge Function were deployed separately for controlled testing.

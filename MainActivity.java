@@ -24,12 +24,8 @@ import android.widget.Toast;
 
 import java.io.File;
 import java.io.FileOutputStream;
-import java.io.FileInputStream;
-import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
-import java.util.zip.ZipEntry;
-import java.util.zip.ZipOutputStream;
 
 public class MainActivity extends Activity {
     private static final int FILE_CHOOSER_REQUEST = 1001;
@@ -54,8 +50,14 @@ public class MainActivity extends Activity {
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
         settings.setDatabaseEnabled(true);
-        settings.setAllowFileAccess(true);
+        settings.setAllowFileAccess(true); // Required for the bundled android_asset app.
+        settings.setAllowFileAccessFromFileURLs(false);
+        settings.setAllowUniversalAccessFromFileURLs(false);
         settings.setAllowContentAccess(false);
+        settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            settings.setSafeBrowsingEnabled(true);
+        }
         settings.setBuiltInZoomControls(false);
         settings.setDisplayZoomControls(false);
         settings.setSupportZoom(false);
@@ -67,14 +69,23 @@ public class MainActivity extends Activity {
                 Uri uri = request.getUrl();
                 String scheme = uri.getScheme();
                 if ("http".equals(scheme) || "https".equals(scheme)) {
-                    try {
-                        startActivity(new Intent(Intent.ACTION_VIEW, uri));
-                    } catch (Exception e) {
-                        Toast.makeText(MainActivity.this, "Could not open WhatsApp/link.", Toast.LENGTH_SHORT).show();
+                    if (request.isForMainFrame()) {
+                        try {
+                            startActivity(new Intent(Intent.ACTION_VIEW, uri));
+                        } catch (Exception e) {
+                            Toast.makeText(MainActivity.this, "Could not open WhatsApp/link.", Toast.LENGTH_SHORT).show();
+                        }
                     }
                     return true;
                 }
-                return false;
+                if ("file".equals(scheme) && uri.getPath() != null
+                        && uri.getPath().startsWith("/android_asset/")) {
+                    return false;
+                }
+                if ("about".equals(scheme) && "blank".equals(uri.getSchemeSpecificPart())) {
+                    return false;
+                }
+                return true;
             }
         });
 
@@ -189,80 +200,6 @@ public class MainActivity extends Activity {
                     Toast.makeText(activity, "Save failed: " + e.getMessage(), Toast.LENGTH_LONG).show();
                 }
             });
-        }
-
-        @JavascriptInterface
-        public void saveEmergencyPack(String filename, String backupJson, String instructions) {
-            activity.runOnUiThread(() -> {
-                try {
-                    String safeName = (filename == null || filename.trim().isEmpty())
-                            ? "OfflinePOS_EMERGENCY_PACK.zip"
-                            : filename.replaceAll("[\\/:*?\"<>|]", "_");
-                    if (!safeName.toLowerCase().endsWith(".zip")) safeName += ".zip";
-
-                    OutputStream rawOutput;
-                    String message;
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                        ContentResolver resolver = getContentResolver();
-                        ContentValues values = new ContentValues();
-                        values.put(MediaStore.Downloads.DISPLAY_NAME, safeName);
-                        values.put(MediaStore.Downloads.MIME_TYPE, "application/zip");
-                        values.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/OfflinePOS");
-                        values.put(MediaStore.Downloads.IS_PENDING, 1);
-                        Uri collection = MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY);
-                        Uri item = resolver.insert(collection, values);
-                        if (item == null) throw new IllegalStateException("Could not create emergency ZIP.");
-                        rawOutput = resolver.openOutputStream(item);
-                        if (rawOutput == null) throw new IllegalStateException("Could not open emergency ZIP.");
-
-                        writeEmergencyZip(rawOutput, backupJson, instructions);
-
-                        values.clear();
-                        values.put(MediaStore.Downloads.IS_PENDING, 0);
-                        resolver.update(item, values, null, null);
-                        message = "Emergency Pack saved to Downloads/OfflinePOS/" + safeName;
-                    } else {
-                        File base = new File(getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), "OfflinePOS");
-                        if (!base.exists() && !base.mkdirs()) throw new IllegalStateException("Could not create export folder.");
-                        File file = new File(base, safeName);
-                        rawOutput = new FileOutputStream(file);
-                        writeEmergencyZip(rawOutput, backupJson, instructions);
-                        message = "Emergency Pack saved: " + file.getAbsolutePath();
-                    }
-                    Toast.makeText(activity, message, Toast.LENGTH_LONG).show();
-                } catch (Exception e) {
-                    Toast.makeText(activity, "Emergency Pack failed: " + e.getMessage(), Toast.LENGTH_LONG).show();
-                }
-            });
-        }
-
-        private void writeEmergencyZip(OutputStream rawOutput, String backupJson, String instructions) throws Exception {
-            try (ZipOutputStream zos = new ZipOutputStream(rawOutput)) {
-                // 1) Full POS + login-hash emergency JSON
-                zos.putNextEntry(new ZipEntry("POS_EMERGENCY_FULL_BACKUP.json"));
-                zos.write((backupJson == null ? "{}" : backupJson).getBytes(StandardCharsets.UTF_8));
-                zos.closeEntry();
-
-                // 2) Human-readable recovery instructions
-                zos.putNextEntry(new ZipEntry("RECOVERY_INSTRUCTIONS.txt"));
-                zos.write((instructions == null ? "Offline POS Emergency Recovery Pack" : instructions).getBytes(StandardCharsets.UTF_8));
-                zos.closeEntry();
-
-                // 3) Current installed APK, so the app can be reinstalled even after deletion.
-                String apkPath = getApplicationInfo().sourceDir;
-                try (InputStream in = new FileInputStream(apkPath)) {
-                    zos.putNextEntry(new ZipEntry("OfflinePOS_App.apk"));
-                    byte[] buffer = new byte[8192];
-                    int count;
-                    while ((count = in.read(buffer)) != -1) zos.write(buffer, 0, count);
-                    zos.closeEntry();
-                }
-
-    String info = "Offline POS & Accounts Pro\nVersion: 11.0\nGitHub: https://github.com/faisashahfaisa22-eng/OfflinePOS\n";            // 4) Small app/repository reference file
-                zos.putNextEntry(new ZipEntry("APP_AND_GITHUB_INFO.txt"));
-                zos.write(info.getBytes(StandardCharsets.UTF_8));
-                zos.closeEntry();
-            }
         }
 
         @JavascriptInterface

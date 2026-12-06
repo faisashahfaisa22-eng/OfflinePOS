@@ -8,8 +8,8 @@ import 'sandbox/mock_payment_service.dart';
 import 'sandbox/hesabpay_sandbox_service.dart';
 
 /// Internal-only payment foundation screen.
-/// This page stores synthetic sandbox records through the authenticated Edge Function.
-/// It never contacts a bank, wallet, card network, or payment provider.
+/// Supports mock-only records and HesabPay sandbox checkout sessions.
+/// It never processes live funds or confirms a payment.
 class PaymentHubPage extends StatefulWidget {
   const PaymentHubPage({super.key});
 
@@ -404,7 +404,7 @@ class _PaymentHubPageState extends State<PaymentHubPage> {
             status: 'Partner onboarding required',
           ),
           const SizedBox(height: 16),
-          _sectionTitle(context, 'Mock payment request'),
+          _sectionTitle(context, 'Payment sandbox request'),
           const SizedBox(height: 8),
           Card(
             child: Padding(

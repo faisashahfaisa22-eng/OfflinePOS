@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import '../lib/core/database/app_database.dart';
+import 'package:qamvio_pos/core/database/app_database.dart';
 
 void main() {
   group('QAMVIO numeric validation', () {

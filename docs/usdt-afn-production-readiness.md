@@ -137,3 +137,8 @@ The owner now states that QAMVIO is permitted to conduct the proposed USDT activ
 ### Follow-up owner statement — written USDT authorization exists (not reviewed)
 
 The owner confirms that QAMVIO has written confirmation/authorization for the proposed USDT activity. This is an owner-reported statement; the document itself has not been inspected, and its issuer, authenticity, addressee/legal-entity match, effective date, validity, conditions, and exact activity scope remain unverified. Record this as **evidence reported by owner — review pending**, not as a completed legal release gate. A qualified Afghanistan legal adviser should securely review the original and confirm that it covers QAMVIO's exact buy/sell, custody (if any), transfer, blockchain settlement, networks, customer types, and geographic scope. Keep the document and identifiers out of public GitHub.
+
+
+### Follow-up owner statement — authorization reportedly issued specifically to QAMVIO (not reviewed)
+
+The owner clarifies that the written permission is specifically in QAMVIO's name, rather than a generic or third-party permission. This remains an owner-reported statement: the original has not been inspected, authenticated, or reviewed by qualified Afghanistan counsel. The legal entity name on the document, issuer and authority, date, validity, conditions, and exact scope (USDT buy/sell, custody, transfers, blockchain settlement, networks, customer/geographic limits) must be checked securely before this gate can be marked verified. Do not publish the authorization or identifiers in GitHub.

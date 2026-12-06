@@ -1,0 +1,196 @@
+# QAMVIO USDT / AFN production readiness
+
+## Status
+
+**NOT APPROVED FOR LIVE FUNDS.** This document defines the production design and release gates. The existing `qamvio-pay-sandbox` function and `PAYMENT_MODE=mock` remain mock-only. Do not switch that function to live mode or connect it to customer funds.
+
+A production exchange is not just a UI or a wallet address. QAMVIO must not accept customer AFN, custody USDT, or promise settlement until the operating entity, jurisdictions, licensing, regulated partners, custody model, and compliance controls are independently approved.
+
+## Intended customer journey
+
+### Buy USDT with AFN
+1. Customer completes identity verification and risk screening.
+2. Customer receives a firm, time-limited quote showing USDT amount, AFN total, fees, network, and expiry.
+3. Customer pays AFN using an approved payment provider / licensed money-service partner. The provider confirms cleared funds by a signed server-to-server webhook.
+4. The order engine verifies the payment, quote, customer limits, sanctions/risk status, and available USDT liquidity.
+5. A licensed virtual-asset provider or approved custodian sends USDT to the verified customer wallet address on the explicitly selected network.
+6. QAMVIO records provider references, blockchain transaction hash, confirmations, fees, and final status. A receipt is issued only after verified settlement.
+
+### Sell USDT for AFN
+1. Customer completes identity verification and risk screening.
+2. Customer receives a firm, time-limited AFN payout quote with fees and expiry.
+3. Customer sends USDT to a unique deposit address generated/controlled by the approved custodian/provider, on the selected network.
+4. Provider webhook and independent chain monitoring verify the asset, network, amount, destination, confirmations, and risk screening.
+5. The order engine confirms the deposit is final and eligible, then requests AFN payout through an approved licensed payment partner.
+6. QAMVIO marks the order paid only after a signed payout confirmation and reconciliation. A failed/held payout enters a manual review queue; it must never be silently marked complete.
+
+## Required production architecture
+
+- **Order service:** explicit state machine; immutable order IDs; strict transitions; idempotency keys; expiry and cancellation rules.
+- **Quote service:** provider-backed, time-limited buy/sell quotes; spread and fee disclosure; no client-supplied trusted rate.
+- **AFN rails:** regulated bank / payment / money-service partner with written approval for the exact flows, geography, customer types, and settlement account.
+- **USDT liquidity and custody:** regulated/approved VASP or custodian; explicit chain/network support; segregated customer assets; withdrawal controls and reconciliation.
+- **Compliance:** KYC/KYB, sanctions and PEP screening, transaction monitoring, risk scoring, limits, suspicious-activity escalation, record retention, and any applicable Travel Rule controls.
+- **Ledger:** append-only double-entry ledger with integer minor units, unique provider references, reversals as compensating entries, daily reconciliation, and no direct balance edits.
+- **Webhook security:** signature verification, timestamp/replay protection, allowlisted event types, idempotent processing, secret rotation, and provider-IP controls where supported.
+- **Operations:** maker-checker approvals for manual adjustments and high-risk withdrawals; incident response; key management; audit trails; customer support and dispute handling.
+- **Security:** threat model, penetration test, access review, least privilege, rate limits, monitoring/alerts, backups and tested recovery.
+
+## Non-negotiable safety controls
+
+- No customer-facing live buy/sell toggle until every release gate below is evidenced and approved.
+- No private keys, seed phrases, exchange API secrets, or provider credentials in Flutter, Git, logs, or chat.
+- No client-authoritative balances, prices, payment confirmations, or blockchain confirmations.
+- Never treat a payment screenshot or client callback as proof of payment.
+- Never reuse the sandbox table as the production ledger.
+- Never mark an order settled based only on an HTTP 200 from a provider.
+- No pooled customer funds in an ordinary company wallet.
+- Keep sandbox and production credentials, projects, databases, functions, and webhook endpoints separate.
+
+## Release gates — all required
+
+1. **Operating jurisdiction:** identify the legal entity, where it is incorporated, where its staff operate, and every country/state where customers will be served.
+2. **Legal opinion and permissions:** obtain written advice from qualified counsel and all required approvals/registrations for virtual-asset exchange, custody, money transmission, payment services, foreign exchange, consumer protection, and sanctions obligations in every relevant jurisdiction.
+3. **Partner due diligence:** signed contracts and written confirmation from the bank/payment provider and VASP/custodian that they permit the exact USDT/AFN buy-and-sell flows and customer geographies.
+4. **Compliance program:** approved KYC/KYB, AML/CFT, sanctions, transaction monitoring, escalation, reporting, and recordkeeping procedures with accountable compliance ownership.
+5. **Custody and liquidity:** documented asset ownership, segregation, proof/reconciliation of reserves, withdrawal authorization, key management, recovery, and liquidity arrangements.
+6. **Technical assurance:** reviewed threat model, independent security assessment, integration tests against partner sandboxes, webhook replay tests, failure/reversal tests, and reconciliation tests.
+7. **Operational readiness:** support, disputes/refunds, complaints, incident response, business continuity, and a controlled pilot plan with limits.
+8. **Explicit production approval:** named business owner and compliance/security sign-off; a separate deployment approval is required before any production credential or live route is enabled.
+
+## Jurisdiction-specific caution
+
+If the operator or relevant activity is in the United States, FinCEN guidance says a business exchanger of convertible virtual currency can be treated as a money transmitter/MSB, subject to applicable registration, AML, recordkeeping, and reporting requirements; state money-transmitter laws may also apply. This requires counsel to assess the actual entity and flow, not an assumption based on the app's location.
+
+For Afghanistan, Da Afghanistan Bank publishes regulations for Money Service Providers and Foreign Exchange Dealers. Counsel and the regulator must confirm whether the proposed AFN payment, payout, exchange, and virtual-asset activities are permitted and what licenses/partners are required. Do not infer that an ordinary money-service or FX permission authorizes crypto exchange or custody.
+
+## Implementation sequence after gates are evidenced
+
+1. Freeze and retain the mock-only sandbox unchanged.
+2. Select the approved payment and custody partners and obtain their integration specifications.
+3. Build separate production tables and services for customers, compliance cases, quotes, orders, provider events, ledger entries, deposits, withdrawals, and reconciliation.
+4. Implement provider adapters using server-side secrets only, initially against partner sandboxes.
+5. Add signed webhook verification, order state machine, double-entry ledger, and daily reconciliation.
+6. Run end-to-end tests with partner test credentials and synthetic funds.
+7. Complete independent security and compliance review.
+8. Enable a limited production pilot only after all release gates and a separate explicit approval.
+
+## Decision record still needed
+
+The following facts are not established in the repository and must not be guessed:
+- Legal name and incorporation country of the QAMVIO operating entity.
+- Countries/states where the operator and customers will be located.
+- Applicable licenses/registrations and legal counsel's written assessment.
+- Named bank/AFN payment partner and written approval for USDT-related flows.
+- Named VASP/custodian/liquidity partner and approved USDT network(s).
+- Custody model (partner custody versus QAMVIO custody).
+- Approved KYC/AML provider, policies, limits, fees, and customer support process.
+
+Until these are documented, the production exchange remains disabled and the app must continue to label the existing flow as test-only.
+
+
+## Afghanistan-specific decision record (confirmed operator country: Afghanistan)
+
+**Live USDT/AFN activity remains blocked pending written regulator/legal confirmation.** The country selection is now recorded, but it is not evidence that QAMVIO or any partner is licensed or that crypto exchange/custody is authorized.
+
+Official Da Afghanistan Bank (DAB) material reviewed for this decision:
+
+- DAB identifies Money Service Providers (MSPs), Foreign Exchange Dealers (FXDs), electronic-money institutions, and payment institutions as regulated non-bank financial institution categories. See [DAB Non-Banking Financial Institutions](https://www.dab.gov.af/non-banking-financial-institutions) and [DAB NBFI Supervision Directorate](https://dab.gov.af/dr/node/5036).
+- The published MSP/FXD regulation says it applies to persons providing money services and foreign-exchange dealing in Afghanistan and describes licensing requirements. It also lists activity restrictions, including restrictions on customer deposits and limits on what MSPs/FXDs may do. See [DAB MSP & FXD Regulations](https://dab.gov.af/sites/default/files/2021-09/NBS%20Regulations%20%28English%29%20June%202021Final.pdf).
+- DAB's current circulars page lists a circular titled “Continued Cooperation in Closure of Unlicensed Foreign Exchange Dealers and Money Service Providers” (Circular No. 2764, 1446 AH). See [DAB NBFI Circulars](https://dab.gov.af/circulars-non-banking-financial-institutions).
+
+These published materials concern conventional money services, foreign exchange, and payment institutions. They do **not**, by themselves, establish permission for a USDT exchange, crypto custody, or blockchain settlement. The team must obtain written, current confirmation from DAB and qualified Afghanistan counsel on whether the proposed USDT/AFN model is permitted at all, which entity may operate it, and which licenses or approved partners are required. Do not launch, advertise live exchange, accept customer AFN/USDT, or hold customer assets while this remains unresolved.
+
+### Afghanistan release gates
+
+1. Obtain a written legal opinion from qualified Afghanistan counsel describing the exact business model: agency versus principal trading, custody versus non-custodial routing, AFN collection/payout, customer geography, and blockchain networks.
+2. Obtain written DAB confirmation or the required written approvals/licenses for each activity. An MSP/FXD license must not be treated as crypto authorization without explicit confirmation.
+3. Confirm an approved Afghan bank/payment/EMI/MSP partner will process the exact AFN collection and payout flows and has approved the USDT-related business relationship in writing.
+4. Confirm a lawful, approved USDT liquidity/custody provider and permitted network(s); document asset segregation, ownership, redemption, and reconciliation.
+5. Approve KYC/AML/CFT, sanctions screening, customer due diligence, transaction limits, source-of-funds checks, suspicious-activity escalation, and record retention with the relevant compliance/legal advisers.
+6. Only after gates 1–5, build and test separate production integrations against partner sandboxes. Keep all live routes disabled until separate written production authorization.
+
+### Afghanistan-specific open facts
+
+- QAMVIO's legal registration name, registration number, and registered Afghan address.
+- The owner reports that QAMVIO holds a DAB Money Service Provider (MSP) license; its legal-entity match, validity, conditions, and exact permitted activities have not been reviewed or independently verified.
+- Written DAB/legal position on USDT exchange and custody (not yet obtained).
+- Named Afghan AFN collection/payout partner and written approval (not yet obtained).
+- Named USDT custodian/liquidity provider and permitted networks (not yet obtained).
+- Whether customers will be served only inside Afghanistan or also abroad.
+
+The 2022 reports of a DAB direction to halt crypto trading and 2024 provincial enforcement reports are additional caution signals, but the precise underlying nationwide order and its current status must be verified directly with DAB and counsel; secondary reporting is not a substitute for an official written determination.
+
+
+### Operator statement — DAB license reported by owner (not yet verified)
+
+The QAMVIO owner identifies the license as category **2 — Money Service Provider (MSP)**. This is recorded as an owner-provided statement only; the license document, legal entity match, validity, conditions, and exact permitted activities have not yet been reviewed or independently verified. In particular, no evidence has been provided that the MSP license explicitly authorizes USDT/virtual-asset exchange, custody, or blockchain settlement.
+
+Before treating this as a production release gate satisfied, obtain and review the license scope through a secure business/legal review. Do not place the license number, scans, personal identifiers, or other sensitive license details in a public GitHub issue or repository. A money-service or foreign-exchange license must not be assumed to authorize USDT exchange, custody, or blockchain settlement unless the regulator's written permission explicitly says so.
+
+
+### Follow-up owner statement — USDT activity permission (not independently verified)
+
+The owner now states that QAMVIO is permitted to conduct the proposed USDT activity. This is recorded as an owner-provided assertion, not as independently verified regulatory evidence. The exact written DAB approval/decision, issuing authority, covered legal entity, permitted activities (buy, sell, custody, transfer, and blockchain settlement), networks, customer/geographic scope, conditions, and validity have not been reviewed. Do not treat this release gate as satisfied until qualified counsel reviews the written authorization and confirms that it covers the complete proposed flow. Do not publish the approval document or sensitive identifiers in this repository.
+
+
+### Follow-up owner statement — written USDT authorization exists (not reviewed)
+
+The owner confirms that QAMVIO has written confirmation/authorization for the proposed USDT activity. This is an owner-reported statement; the document itself has not been inspected, and its issuer, authenticity, addressee/legal-entity match, effective date, validity, conditions, and exact activity scope remain unverified. Record this as **evidence reported by owner — review pending**, not as a completed legal release gate. A qualified Afghanistan legal adviser should securely review the original and confirm that it covers QAMVIO's exact buy/sell, custody (if any), transfer, blockchain settlement, networks, customer types, and geographic scope. Keep the document and identifiers out of public GitHub.
+
+
+### Follow-up owner statement — authorization reportedly issued specifically to QAMVIO (not reviewed)
+
+The owner clarifies that the written permission is specifically in QAMVIO's name, rather than a generic or third-party permission. This remains an owner-reported statement: the original has not been inspected, authenticated, or reviewed by qualified Afghanistan counsel. The legal entity name on the document, issuer and authority, date, validity, conditions, and exact scope (USDT buy/sell, custody, transfers, blockchain settlement, networks, customer/geographic limits) must be checked securely before this gate can be marked verified. Do not publish the authorization or identifiers in GitHub.
+
+
+## Partner market scan — 2026-12-06 (public information only)
+
+This is a preliminary desk review, not provider approval, legal advice, or evidence that any provider will onboard QAMVIO. No provider has been contacted by this repository update, and no license or private document was requested or uploaded.
+
+### AFN collection and payout candidates
+
+| Candidate | What public sources establish | What remains unconfirmed | Next step |
+|---|---|---|---|
+| HesabPay / Zinzir Ltd | DAB's NBFI listing identifies HesabPay as a licensed EMI. Its current gateway documentation describes hosted checkout for AFN, HesabPay wallet, AfPay and international card payments, with server-to-server webhooks. | No public confirmation found that it will process AFN for a USDT exchange, support QAMVIO's exact MSP activity, permit crypto-related merchant flows, or onboard this business model. Its terms prohibit unlicensed money-service activity and sanctions evasion; obtain written compliance approval before any integration. | Ask its business/compliance team whether QAMVIO can be onboarded for the precisely described, legally approved flow; ask for sandbox credentials only after written approval. |
+| Refah Payment System | DAB's NBFI listing identifies Refah as a licensed Payment Institution. Its public material describes institutional cash-in, cash-out, transfers, purchases and payouts, with staff-reviewed account onboarding. | No public confirmation found of API/webhook availability for this use case, USDT-related merchant approval, or onboarding of QAMVIO's exact model. | Request institutional onboarding discussion and written approval for AFN collection and payout tied to a separately authorized virtual-asset service. |
+
+Official references:
+- DAB NBFI directory: https://dab.gov.af/non-banking-financial-institutions
+- HesabPay gateway docs: https://docs.hesab.com/
+- HesabPay terms: https://help.hesab.com/public/terms-policy/1
+- Refah institutional onboarding: https://payment.rps.af/get-started
+- Refah contact: https://www.rps.af/contact
+
+### USDT custody / liquidity candidates
+
+| Candidate | What public sources establish | Eligibility concern | Next step |
+|---|---|---|---|
+| BitGo | Public materials describe institutional custody and regulated entities in several regions. | Its terms restrict use based on jurisdiction and applicable sanctions/export rules. Public materials reviewed do not confirm that an Afghanistan-organized QAMVIO entity is eligible. Custody and liquidity/trading are distinct services and must each be confirmed. | Ask BitGo institutional sales/compliance in writing whether an Afghanistan-registered MSP with the described authorization can be onboarded for USDT custody, transfers and/or OTC liquidity, and on which networks. |
+| Fireblocks | Public materials describe institutional digital-asset infrastructure and stablecoin payment services through program partners. | Fireblocks' payment terms limit service to defined eligible jurisdictions and require onboarding, KYC and a valid program-partner agreement. Afghanistan eligibility was not established in the public material reviewed. Fireblocks infrastructure is not itself proof of an AFN payout rail or liquidity commitment. | Ask Fireblocks and any proposed program partner to confirm Afghanistan eligibility and the precise custody, USDT payout and liquidity scope before technical design. |
+
+Official references:
+- BitGo terms: https://www.bitgo.com/legal/bitgo-tech-general-terms-and-conditions-for-services/
+- BitGo regulated entities: https://www.bitgo.com/company/licenses/
+- Fireblocks payment terms: https://www.fireblocks.com/payment-services-terms-and-conditions
+- Fireblocks regulated entities: https://www.fireblocks.com/regulated-entities
+
+### Mandatory partner questionnaire
+
+Obtain written answers from each prospective provider before selecting it:
+
+1. Do you onboard an Afghan-registered legal entity whose activity and authorization are described accurately as QAMVIO's proposed USDT/AFN service?
+2. Do your compliance policies permit the exact business model and customer geographies? If not, state the restriction.
+3. For AFN providers: can you collect customer AFN and pay out AFN to verified customers for this exact approved business purpose? Which settlement accounts, rails, limits, fees, reversals and service levels apply?
+4. For digital-asset providers: do you provide custody, execution/liquidity, or both? Which USDT networks, deposit/withdrawal controls, confirmation rules, limits and fees apply?
+5. Will you sign a contract explicitly naming the permitted use case, flows, countries, customer types and responsibilities?
+6. Can you provide a sandbox, API documentation, signed webhook specification, reconciliation reports and test credentials after approval?
+7. What KYB, beneficial-owner, source-of-funds, compliance, insurance, audit and ongoing-monitoring requirements apply?
+
+### Decision from this scan
+
+- **No partner is selected or approved.**
+- HesabPay is the strongest publicly documented AFN gateway lead for an initial inquiry; Refah is a second institutional AFN payout/collection lead.
+- BitGo and Fireblocks remain conditional institutional custody/infrastructure inquiries only; Afghanistan onboarding is not confirmed and may be declined.
+- A USDT custodian alone does not provide AFN collection/payout. QAMVIO needs both sides contractually approved.
+- No production adapter, credentials, live route, customer wallet, or real-funds feature is authorized by this scan. Keep the existing sandbox mock-only.

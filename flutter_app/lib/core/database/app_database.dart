@@ -29,6 +29,7 @@ class AppDatabase {
     }
   }
   void _requireAdmin(String action) { if (!LocalAuthService.instance.isAdmin) throw StateError('Only an Admin can ' + action + '.'); }
+  void _requireCanEdit(String action) { if (!LocalAuthService.instance.canEdit) throw StateError('Only an Admin or Manager can ' + action + '.'); }
   void _requireFiniteNonNegative(double value, String field) => validateFiniteNonNegative(value, field);
   void _requireFinitePositive(double value, String field) => validateFinitePositive(value, field);
 
@@ -267,6 +268,9 @@ class AppDatabase {
     double creditLimit=0,
     String? note,
   }) async {
+    if (name.trim().isEmpty) throw ArgumentError('Customer name is required.');
+    _requireFiniteNonNegative(opening, 'Customer opening balance');
+    _requireFiniteNonNegative(creditLimit, 'Customer credit limit');
     final db=await database;
     final now=DateTime.now().toUtc().toIso8601String();
     final existing=await db.query(
@@ -279,6 +283,7 @@ class AppDatabase {
     final balance=existing.isEmpty
       ?opening
       :_nDb(existing.first['balance'])+(opening-_nDb(existing.first['opening']));
+    if (!balance.isFinite || balance.abs() > maxStoredNumber) throw ArgumentError('Customer balance exceeds the supported limit.');
     await db.insert('customers',{
       'id':id,
       'name':name.trim(),
@@ -307,6 +312,8 @@ class AppDatabase {
     double opening=0,
     String? note,
   }) async {
+    if (name.trim().isEmpty) throw ArgumentError('Supplier name is required.');
+    _requireFiniteNonNegative(opening, 'Supplier opening balance');
     final db=await database;
     final now=DateTime.now().toUtc().toIso8601String();
     final existing=await db.query(
@@ -319,6 +326,7 @@ class AppDatabase {
     final balance=existing.isEmpty
       ?opening
       :_nDb(existing.first['balance'])+(opening-_nDb(existing.first['opening']));
+    if (!balance.isFinite || balance.abs() > maxStoredNumber) throw ArgumentError('Supplier balance exceeds the supported limit.');
     await db.insert('suppliers',{
       'id':id,
       'name':name.trim(),
@@ -346,6 +354,9 @@ class AppDatabase {
     String? note,
     bool active=true,
   }) async {
+    if (name.trim().isEmpty) throw ArgumentError('Salesman name is required.');
+    _requireFiniteNonNegative(commission, 'Salesman commission');
+    _requireFiniteNonNegative(creditLimit, 'Salesman credit limit');
     final db=await database;
     final now=DateTime.now().toUtc().toIso8601String();
     await db.insert('salesmen',{
@@ -920,9 +931,17 @@ class AppDatabase {
     String? note,
     DateTime? businessDate,
   }) async {
+    _requireFiniteNonNegative(openingCash, 'Fuel closing opening cash');
+    _requireFiniteNonNegative(actualCash, 'Fuel closing actual cash');
+    _requireFiniteNonNegative(cashIn, 'Fuel closing cash in');
+    _requireFiniteNonNegative(cashOut, 'Fuel closing cash out');
+    if (cashOut > openingCash + cashIn) throw ArgumentError('Fuel cash out cannot exceed opening cash plus cash in.');
+    final expected=openingCash+cashIn-cashOut;
+    _requireFiniteNonNegative(expected, 'Fuel closing expected cash');
+    final variance=actualCash-expected;
+    if (!variance.isFinite || variance.abs() > maxStoredNumber) throw ArgumentError('Fuel closing variance exceeds the supported limit.');
     final db=await database;
     final now=DateTime.now().toUtc().toIso8601String();
-    final expected=openingCash+cashIn-cashOut;
     await db.insert('fuel_closings',{
       'id':id,
       'business_date':(businessDate??DateTime.now()).toIso8601String().split('T').first,
@@ -931,7 +950,7 @@ class AppDatabase {
       'cash_out':cashOut,
       'expected_cash':expected,
       'actual_cash':actualCash,
-      'variance':actualCash-expected,
+      'variance':variance,
       'note':note,
       'created_at':now,
       'updated_at':now,
@@ -947,6 +966,11 @@ class AppDatabase {
     required double openingLiters,
     String? note,
   }) async {
+    _requireCanEdit('change fuel tank configuration');
+    if (name.trim().isEmpty) throw ArgumentError('Fuel tank name is required.');
+    _requireFinitePositive(capacity, 'Fuel tank capacity');
+    _requireFiniteNonNegative(openingLiters, 'Fuel tank opening litres');
+    if (openingLiters > capacity) throw ArgumentError('Opening fuel cannot exceed tank capacity.');
     final db=await database;
     final now=DateTime.now().toUtc().toIso8601String();
     await db.transaction((txn) async {
@@ -955,6 +979,8 @@ class AppDatabase {
       final oldProduct=old.isEmpty?null:old.first['product_id']?.toString();
       final oldCurrent=old.isEmpty?0:_nDb(old.first['current_stock']);
       final current=old.isEmpty?openingLiters:oldCurrent+(openingLiters-oldOpening);
+      _requireFiniteNonNegative(current, 'Updated fuel tank stock');
+      if (current > capacity) throw StateError('Tank capacity cannot be lower than its current stock.');
       await txn.insert('fuel_tanks',{
         'id':id,
         'name':name.trim(),
@@ -1010,6 +1036,9 @@ class AppDatabase {
     required double openingMeter,
     String? note,
   }) async {
+    _requireCanEdit('change fuel nozzle configuration');
+    if (name.trim().isEmpty) throw ArgumentError('Fuel nozzle name is required.');
+    _requireFiniteNonNegative(openingMeter, 'Fuel nozzle opening meter');
     final db=await database;
     final now=DateTime.now().toUtc().toIso8601String();
     final old=await db.query('fuel_nozzles',where:'id=?',whereArgs:[id],limit:1);

@@ -1,0 +1,34 @@
+name: Validate QAMVIO USDT AFN Sandbox
+
+on:
+  pull_request:
+    branches: [ "fix/**" ]
+    paths:
+      - "flutter_app/lib/features/payments/**"
+      - "flutter_app/test/usdt_sandbox_test.dart"
+      - "flutter_app/pubspec.yaml"
+      - "supabase/functions/qamvio-pay-sandbox/**"
+      - "supabase/migrations/*usdt_afn_sandbox.sql"
+      - ".github/workflows/validate-usdt-afn-flutter.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  flutter:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: flutter_app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Install dependencies
+        run: flutter pub get
+      - name: Analyze
+        run: flutter analyze
+      - name: Run tests
+        run: flutter test

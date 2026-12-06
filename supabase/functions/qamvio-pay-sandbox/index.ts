@@ -120,8 +120,20 @@ Deno.serve(async (request: Request) => {
     return json(400, { error: "unsupported_test_currency" }, origin);
   }
 
+  if (currency === "USDT") {
+    if (!isValidTradeSide(tradeSide) || !isValidAfnRateMinor(afnRateMinor)) {
+      return json(400, { error: "usdt_trade_side_and_afn_rate_required" }, origin);
+    }
+  } else if (tradeSide !== undefined || afnRateMinor !== undefined) {
+    return json(400, { error: "exchange_fields_only_allowed_for_usdt" }, origin);
+  }
+
+  const normalizedTradeSide = currency === "USDT" ? tradeSide : "payment";
+  const normalizedAfnRateMinor = currency === "USDT" ? afnRateMinor : null;
   const idempotencyHash = await sha256Hex(idempotencyKey);
-  const requestHash = await sha256Hex(`${amountMinor}|${currency}`);
+  const requestHash = await sha256Hex(
+    `${amountMinor}|${currency}|${normalizedTradeSide}|${normalizedAfnRateMinor ?? ""}`,
+  );
   const transactionId = await stableTestId(user.id, idempotencyHash);
 
   const record = {
@@ -131,6 +143,8 @@ Deno.serve(async (request: Request) => {
     request_hash: requestHash,
     amount_minor: amountMinor,
     currency,
+    trade_side: normalizedTradeSide,
+    afn_rate_minor: normalizedAfnRateMinor,
     status: "awaiting_confirmation",
     test_only: true,
   };
@@ -148,7 +162,7 @@ Deno.serve(async (request: Request) => {
     const { data: existing, error: readError } = await supabase
       .from("qamvio_pay_mock_transactions")
       .select(
-        "transaction_id, amount_minor, currency, status, test_only, created_at, request_hash",
+        "transaction_id, amount_minor, currency, trade_side, afn_rate_minor, status, test_only, created_at, request_hash",
       )
       .eq("user_id", user.id)
       .eq("idempotency_key_hash", idempotencyHash)
@@ -173,6 +187,8 @@ Deno.serve(async (request: Request) => {
     transactionId: transaction.transaction_id,
     amountMinor: transaction.amount_minor,
     currency: transaction.currency,
+    tradeSide: transaction.trade_side,
+    afnRateMinor: transaction.afn_rate_minor,
     status: transaction.status,
     createdAt: transaction.created_at,
     idempotency: insertError ? "existing_record_reused" : "new_record_created",

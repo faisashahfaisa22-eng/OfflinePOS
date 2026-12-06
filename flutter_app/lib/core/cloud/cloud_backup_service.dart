@@ -235,6 +235,7 @@ class CloudBackupService {
   }
 
   Future<void> backupNow() async {
+    if (!LocalAuthService.instance.isAdmin) throw StateError('Only the Admin account can create cloud backups.');
     final client = Supabase.instance.client;
     final user = client.auth.currentUser;
     if (user == null) {
@@ -255,6 +256,7 @@ class CloudBackupService {
     required String secret,
     bool secretIsRecoveryCode = false,
   }) async {
+    if (!LocalAuthService.instance.isAdmin) throw StateError('Only the Admin account can restore cloud backups.');
     final client = Supabase.instance.client;
     final user = client.auth.currentUser;
     if (user == null) return false;
@@ -303,6 +305,38 @@ class CloudBackupService {
     final preRestore = await encryptedEnvelope();
     await pending_store.writePreRestoreBackup(jsonEncode(preRestore));
     await _applyDecryptedPayload(payload);
+    return true;
+  }
+
+  /// Restores the encrypted local snapshot captured immediately before
+  /// the most recent cloud restore. The snapshot is retained if decryption or
+  /// database replacement fails, and deleted only after a successful rollback.
+  Future<bool> restorePreRestore({
+    required String loginId,
+    required String secret,
+    bool secretIsRecoveryCode = false,
+  }) async {
+    if (!LocalAuthService.instance.isAdmin) {
+      throw StateError('Only the Admin account can roll back a restore.');
+    }
+    final stored = await pending_store.readPreRestoreBackup();
+    if (stored == null || stored.isEmpty) return false;
+    final raw = jsonDecode(stored);
+    if (raw is! Map) {
+      throw const FormatException('The local pre-restore snapshot is invalid.');
+    }
+    final envelope = Map<String, dynamic>.from(raw);
+    if (envelope['app'] != 'QAMVIO POS Flutter' || envelope['format'] != 2) {
+      throw const FormatException('The local pre-restore snapshot format is not supported.');
+    }
+    final payload = await _decryptEnvelope(
+      envelope,
+      loginId,
+      secret,
+      secretIsRecoveryCode,
+    );
+    await _applyDecryptedPayload(payload);
+    await pending_store.deletePreRestoreBackup();
     return true;
   }
 

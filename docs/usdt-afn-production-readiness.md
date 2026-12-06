@@ -142,3 +142,55 @@ The owner confirms that QAMVIO has written confirmation/authorization for the pr
 ### Follow-up owner statement — authorization reportedly issued specifically to QAMVIO (not reviewed)
 
 The owner clarifies that the written permission is specifically in QAMVIO's name, rather than a generic or third-party permission. This remains an owner-reported statement: the original has not been inspected, authenticated, or reviewed by qualified Afghanistan counsel. The legal entity name on the document, issuer and authority, date, validity, conditions, and exact scope (USDT buy/sell, custody, transfers, blockchain settlement, networks, customer/geographic limits) must be checked securely before this gate can be marked verified. Do not publish the authorization or identifiers in GitHub.
+
+
+## Partner market scan — 2026-12-06 (public information only)
+
+This is a preliminary desk review, not provider approval, legal advice, or evidence that any provider will onboard QAMVIO. No provider has been contacted by this repository update, and no license or private document was requested or uploaded.
+
+### AFN collection and payout candidates
+
+| Candidate | What public sources establish | What remains unconfirmed | Next step |
+|---|---|---|---|
+| HesabPay / Zinzir Ltd | DAB's NBFI listing identifies HesabPay as a licensed EMI. Its current gateway documentation describes hosted checkout for AFN, HesabPay wallet, AfPay and international card payments, with server-to-server webhooks. | No public confirmation found that it will process AFN for a USDT exchange, support QAMVIO's exact MSP activity, permit crypto-related merchant flows, or onboard this business model. Its terms prohibit unlicensed money-service activity and sanctions evasion; obtain written compliance approval before any integration. | Ask its business/compliance team whether QAMVIO can be onboarded for the precisely described, legally approved flow; ask for sandbox credentials only after written approval. |
+| Refah Payment System | DAB's NBFI listing identifies Refah as a licensed Payment Institution. Its public material describes institutional cash-in, cash-out, transfers, purchases and payouts, with staff-reviewed account onboarding. | No public confirmation found of API/webhook availability for this use case, USDT-related merchant approval, or onboarding of QAMVIO's exact model. | Request institutional onboarding discussion and written approval for AFN collection and payout tied to a separately authorized virtual-asset service. |
+
+Official references:
+- DAB NBFI directory: https://dab.gov.af/non-banking-financial-institutions
+- HesabPay gateway docs: https://docs.hesab.com/
+- HesabPay terms: https://help.hesab.com/public/terms-policy/1
+- Refah institutional onboarding: https://payment.rps.af/get-started
+- Refah contact: https://www.rps.af/contact
+
+### USDT custody / liquidity candidates
+
+| Candidate | What public sources establish | Eligibility concern | Next step |
+|---|---|---|---|
+| BitGo | Public materials describe institutional custody and regulated entities in several regions. | Its terms restrict use based on jurisdiction and applicable sanctions/export rules. Public materials reviewed do not confirm that an Afghanistan-organized QAMVIO entity is eligible. Custody and liquidity/trading are distinct services and must each be confirmed. | Ask BitGo institutional sales/compliance in writing whether an Afghanistan-registered MSP with the described authorization can be onboarded for USDT custody, transfers and/or OTC liquidity, and on which networks. |
+| Fireblocks | Public materials describe institutional digital-asset infrastructure and stablecoin payment services through program partners. | Fireblocks' payment terms limit service to defined eligible jurisdictions and require onboarding, KYC and a valid program-partner agreement. Afghanistan eligibility was not established in the public material reviewed. Fireblocks infrastructure is not itself proof of an AFN payout rail or liquidity commitment. | Ask Fireblocks and any proposed program partner to confirm Afghanistan eligibility and the precise custody, USDT payout and liquidity scope before technical design. |
+
+Official references:
+- BitGo terms: https://www.bitgo.com/legal/bitgo-tech-general-terms-and-conditions-for-services/
+- BitGo regulated entities: https://www.bitgo.com/company/licenses/
+- Fireblocks payment terms: https://www.fireblocks.com/payment-services-terms-and-conditions
+- Fireblocks regulated entities: https://www.fireblocks.com/regulated-entities
+
+### Mandatory partner questionnaire
+
+Obtain written answers from each prospective provider before selecting it:
+
+1. Do you onboard an Afghan-registered legal entity whose activity and authorization are described accurately as QAMVIO's proposed USDT/AFN service?
+2. Do your compliance policies permit the exact business model and customer geographies? If not, state the restriction.
+3. For AFN providers: can you collect customer AFN and pay out AFN to verified customers for this exact approved business purpose? Which settlement accounts, rails, limits, fees, reversals and service levels apply?
+4. For digital-asset providers: do you provide custody, execution/liquidity, or both? Which USDT networks, deposit/withdrawal controls, confirmation rules, limits and fees apply?
+5. Will you sign a contract explicitly naming the permitted use case, flows, countries, customer types and responsibilities?
+6. Can you provide a sandbox, API documentation, signed webhook specification, reconciliation reports and test credentials after approval?
+7. What KYB, beneficial-owner, source-of-funds, compliance, insurance, audit and ongoing-monitoring requirements apply?
+
+### Decision from this scan
+
+- **No partner is selected or approved.**
+- HesabPay is the strongest publicly documented AFN gateway lead for an initial inquiry; Refah is a second institutional AFN payout/collection lead.
+- BitGo and Fireblocks remain conditional institutional custody/infrastructure inquiries only; Afghanistan onboarding is not confirmed and may be declined.
+- A USDT custodian alone does not provide AFN collection/payout. QAMVIO needs both sides contractually approved.
+- No production adapter, credentials, live route, customer wallet, or real-funds feature is authorized by this scan. Keep the existing sandbox mock-only.

@@ -297,7 +297,11 @@ class CloudBackupService {
 
     // Preserve the current local database in the encrypted pending-backup
     // queue before any destructive restore transaction begins.
-    await prepareBackupFile();
+    // This is a local rollback snapshot, not a background-upload queue item.
+    // Keeping the stores separate prevents the pre-restore data from later
+    // being uploaded as if it were the latest business state.
+    final preRestore = await encryptedEnvelope();
+    await pending_store.writePreRestoreBackup(jsonEncode(preRestore));
     await _applyDecryptedPayload(payload);
     return true;
   }

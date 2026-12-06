@@ -127,3 +127,8 @@ The 2022 reports of a DAB direction to halt crypto trading and 2024 provincial e
 The QAMVIO owner identifies the license as category **2 — Money Service Provider (MSP)**. This is recorded as an owner-provided statement only; the license document, legal entity match, validity, conditions, and exact permitted activities have not yet been reviewed or independently verified. In particular, no evidence has been provided that the MSP license explicitly authorizes USDT/virtual-asset exchange, custody, or blockchain settlement.
 
 Before treating this as a production release gate satisfied, obtain and review the license scope through a secure business/legal review. Do not place the license number, scans, personal identifiers, or other sensitive license details in a public GitHub issue or repository. A money-service or foreign-exchange license must not be assumed to authorize USDT exchange, custody, or blockchain settlement unless the regulator's written permission explicitly says so.
+
+
+### Follow-up owner statement — USDT activity permission (not independently verified)
+
+The owner now states that QAMVIO is permitted to conduct the proposed USDT activity. This is recorded as an owner-provided assertion, not as independently verified regulatory evidence. The exact written DAB approval/decision, issuing authority, covered legal entity, permitted activities (buy, sell, custody, transfer, and blockchain settlement), networks, customer/geographic scope, conditions, and validity have not been reviewed. Do not treat this release gate as satisfied until qualified counsel reviews the written authorization and confirms that it covers the complete proposed flow. Do not publish the approval document or sensitive identifiers in this repository.

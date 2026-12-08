@@ -5,6 +5,7 @@ import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 
 import '../../core/database/app_database.dart';
+import '../../core/security/salesman_opening_balance_service.dart';
 import '../../core/security/local_auth_service.dart';
 import '../../core/ui/qamvio_ui.dart';
 
@@ -23,6 +24,7 @@ class _CustomerLoansV15PageState extends State<CustomerLoansV15Page> {
   List<Map<String,Object?>> rows=const [];
   List<Map<String,Object?>> customers=const [];
   bool loading=true;
+  bool openingBalance=false;
 
   @override
   void initState() {
@@ -53,6 +55,7 @@ class _CustomerLoansV15PageState extends State<CustomerLoansV15Page> {
     final given=TextEditingController(text:existing?['type']=='loan'?_money(existing?['amount']):'0');
     final received=TextEditingController(text:existing?['type']=='payment'?_money(existing?['amount']):'0');
     final note=TextEditingController(text:existing?['note']?.toString()??'');
+    openingBalance=existing?['source']=='opening';
     final ok=await showDialog<bool>(
       context:context,
       builder:(ctx)=>StatefulBuilder(
@@ -100,6 +103,14 @@ class _CustomerLoansV15PageState extends State<CustomerLoansV15Page> {
                 ),
                 const SizedBox(height:10),
                 TextField(controller:note,decoration:const InputDecoration(labelText:'Note')),
+                if(existing==null)
+                  CheckboxListTile(
+                    contentPadding:EdgeInsets.zero,
+                    value:openingBalance,
+                    onChanged:(value)=>setLocal(()=>openingBalance=value??false),
+                    title:const Text('Opening balance (before QAMVIO)'),
+                    subtitle:const Text('This is an old amount owed, not cash paid out today.'),
+                  ),
               ],
             ),
           ),
@@ -113,10 +124,10 @@ class _CustomerLoansV15PageState extends State<CustomerLoansV15Page> {
     if(ok==true) {
       final g=double.tryParse(given.text.trim())??0;
       final r=double.tryParse(received.text.trim())??0;
-      if((g>0&&r>0)||(g<=0&&r<=0)) {
+      if((g>0&&r>0)||(g<=0&&r<=0)||(openingBalance&&g<=0)) {
         if(mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content:Text('Use only one amount: Loan Given OR Loan Received.')),
+            const SnackBar(content:Text('Use one amount only. Opening balance must be a Loan Given amount.')),
           );
         }
       } else {
@@ -127,6 +138,7 @@ class _CustomerLoansV15PageState extends State<CustomerLoansV15Page> {
           type:g>0?'loan':'payment',
           note:note.text.trim(),
           businessDate:date,
+          source:openingBalance&&g>0?'opening':'manual',
         );
         await load();
       }
@@ -134,6 +146,39 @@ class _CustomerLoansV15PageState extends State<CustomerLoansV15Page> {
     given.dispose();
     received.dispose();
     note.dispose();
+  }
+
+  Future<void> convertExistingLoansToOpening() async {
+    if(!LocalAuthService.instance.isAdmin) return;
+    final service=SalesmanOpeningBalanceService.instance;
+    final preview=await service.preview();
+    final count=(preview['row_count'] as num?)?.toInt()??0;
+    final amount=(preview['total_amount'] as num?)?.toDouble()??0;
+    if(!mounted) return;
+    if(count==0) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content:Text('No eligible manual salesman loans to convert.')),
+      );
+      return;
+    }
+    final confirmed=await showDialog<bool>(
+      context:context,
+      builder:(ctx)=>AlertDialog(
+        title:const Text('Make a backup first'),
+        content:Text('This will mark $count existing manual loan rows as opening balances. Total amount: ${_money(amount)}. These rows will no longer affect Cash Book cash. Continue only after making a backup.'),
+        actions:[
+          TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Cancel')),
+          FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Confirm')),
+        ],
+      ),
+    )??false;
+    if(!confirmed) return;
+    final changed=await service.convert();
+    if(!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content:Text('$changed salesman loan rows changed to opening balance.')),
+    );
+    await load();
   }
 
   Future<void> remove(Map<String,Object?> x) async {
@@ -161,7 +206,15 @@ class _CustomerLoansV15PageState extends State<CustomerLoansV15Page> {
         padding:QamvioUi.pagePadding,
         children:[
           const Text('Customer Loans',style:TextStyle(fontSize:26,fontWeight:FontWeight.w900)),
-          const SizedBox(height:10),
+          if(LocalAuthService.instance.isAdmin)
+            Padding(
+              padding:const EdgeInsets.only(bottom:10),
+              child:OutlinedButton.icon(
+                onPressed:convertExistingLoansToOpening,
+                icon:const Icon(Icons.history_toggle_off),
+                label:const Text('Mark existing loans as opening balance'),
+              ),
+            ),
           Card(
             child:SingleChildScrollView(
               scrollDirection:Axis.horizontal,

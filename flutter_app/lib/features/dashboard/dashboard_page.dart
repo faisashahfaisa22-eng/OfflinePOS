@@ -79,7 +79,7 @@ class _DashboardPageState extends State<DashboardPage> {
     final saleExpenses=await scalar('SELECT COALESCE(SUM(oil+other),0) FROM sales');
     final salesmanLoans=await scalar(
       "SELECT COALESCE(SUM(CASE WHEN type='payment' THEN -amount ELSE amount END),0) "
-      "FROM salesman_loans",
+      "FROM salesman_loans WHERE COALESCE(source,'manual') NOT IN ('sale_due','sale_recovery','opening')",
     );
 
     final cashSales=await scalar('SELECT COALESCE(SUM(paid-oil-other),0) FROM sales');
@@ -97,7 +97,8 @@ class _DashboardPageState extends State<DashboardPage> {
       "FROM salesman_loans WHERE COALESCE(source,'manual') NOT IN ('sale_due','sale_recovery')",
     );
     final cash=cashSales-purchaseCash+supplierCash+customerLoanCash+salesmanLoanCash-explicitExpenses;
-    final position=receivable+stock+cash-payable-capital;
+    final owedToMe=receivable+salesmanLoans;
+    final position=owedToMe+stock+cash-payable-capital;
 
     final todaySales=await scalar('SELECT COALESCE(SUM(total),0) FROM sales WHERE business_date=?',[today]);
     final todayCash=await scalar('SELECT COALESCE(SUM(paid),0) FROM sales WHERE business_date=?',[today]);
@@ -220,7 +221,8 @@ class _DashboardPageState extends State<DashboardPage> {
     if(other>0) mix.add({'category':'Extra','amount':other});
 
     return {
-      'stock':stock,'cash':cash,'receivable':receivable,'payable':payable,
+      'stock':stock,'cash':cash,'receivable':receivable,'salesmanLoans':salesmanLoans,
+      'owedToMe':owedToMe,'payable':payable,
       'capital':capital,'position':position,'sales':sales,'discounts':discounts,
       'expenses':explicitExpenses+saleExpenses,'salesmanLoans':salesmanLoans,
       'todaySales':todaySales,'todayCash':todayCash,'todayExpenses':todayExp+todaySaleExp,
@@ -475,7 +477,7 @@ class _DashboardPageState extends State<DashboardPage> {
       children:[
         const Text('Business Position',style:TextStyle(fontSize:19,fontWeight:FontWeight.w900)),
         const SizedBox(height:6),
-        const Text('Customer Receivable + Stock + Cash − Supplier Payable − Owner / Partner Money'),
+        const Text('Customer + Salesman Receivable + Stock + Cash − Supplier Payable − Owner / Partner Money'),
         const SizedBox(height:12),
         Text(
           _m(x['position']),

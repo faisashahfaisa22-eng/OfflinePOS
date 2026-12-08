@@ -1,2 +1,5 @@
 [functions.qamvio-pay-sandbox]
 verify_jwt = true
+
+[functions.qamvio-hesabpay-sandbox]
+verify_jwt = true

@@ -1,13 +1,15 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/cloud/cloud_account.dart';
 import '../../core/security/local_auth_service.dart';
+import 'sandbox/hesabpay_sandbox_service.dart';
 import 'sandbox/mock_payment_service.dart';
 
 /// Internal-only payment foundation screen.
-/// This page stores synthetic sandbox records through the authenticated Edge Function.
-/// It never contacts a bank, wallet, card network, or payment provider.
+/// Supports mock-only records and HesabPay sandbox checkout sessions.
+/// It never processes live funds or confirms a payment.
 class PaymentHubPage extends StatefulWidget {
   const PaymentHubPage({super.key});
 
@@ -24,6 +26,7 @@ class _PaymentHubPageState extends State<PaymentHubPage> {
   String _tradeSide = 'buy';
   final List<Map<String, dynamic>> _serverHistory = [];
   bool _sending = false;
+  bool _openingHesabPay = false;
   bool _checkingServer = false;
   bool _refreshingHistory = false;
   String _serverStatus = 'Not checked';
@@ -33,6 +36,57 @@ class _PaymentHubPageState extends State<PaymentHubPage> {
     _amountController.dispose();
     _afnRateController.dispose();
     super.dispose();
+  }
+
+  Future<void> _createHesabPaySandboxCheckout() async {
+    if (_openingHesabPay || _sending) return;
+    final amountMinor = _toMinorUnits(_amountController.text);
+    if (amountMinor == null || amountMinor <= 0 || amountMinor > 99999999) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Enter a valid AFN amount up to 999,999.99.')),
+      );
+      return;
+    }
+    if (Supabase.instance.client.auth.currentSession == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Sign in to your QAMVIO cloud account first.')),
+      );
+      return;
+    }
+
+    setState(() => _openingHesabPay = true);
+    try {
+      final key = 'QAMVIO-HESABPAY-${DateTime.now().microsecondsSinceEpoch}';
+      final checkout = await HesabPaySandboxService().createAfnCheckout(
+        amountMinor: amountMinor,
+        idempotencyKey: key,
+      );
+      final opened = await launchUrl(
+        checkout.checkoutUrl,
+        mode: LaunchMode.externalApplication,
+      );
+      if (!opened) {
+        throw StateError('Could not open the HesabPay sandbox checkout URL.');
+      }
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'HesabPay sandbox session created: ${checkout.sessionId}. '
+            'This is not a payment confirmation.',
+          ),
+          duration: const Duration(seconds: 7),
+        ),
+      );
+    } on Object catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('HesabPay sandbox failed: $error')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _openingHesabPay = false);
+    }
   }
 
   Future<void> _checkServerStatus() async {
@@ -307,8 +361,8 @@ class _PaymentHubPageState extends State<PaymentHubPage> {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        'Internal test screen only. No bank, wallet, QR, '
-                        'provider or real-money transaction is connected.',
+                        'Sandbox testing only. HesabPay hosted AFN checkout is available after '
+                        'merchant setup and server-side API key configuration. No live funds are processed.',
                         style: theme.textTheme.bodyMedium?.copyWith(
                           color: theme.colorScheme.onErrorContainer,
                         ),
@@ -336,9 +390,9 @@ class _PaymentHubPageState extends State<PaymentHubPage> {
             icon: Icons.qr_code_2_rounded,
             title: 'Payment Gateway',
             detail:
-                'Hosted checkout, provider QR, payment confirmation, receipts '
-                'and invoice reconciliation after partner approval.',
-            status: 'Planned integration',
+                'HesabPay sandbox hosted AFN checkout sessions. Payment '
+                'confirmation, webhooks and invoice reconciliation are not enabled.',
+            status: 'Sandbox adapter — configuration pending',
           ),
           _featureCard(
             context,
@@ -350,7 +404,7 @@ class _PaymentHubPageState extends State<PaymentHubPage> {
             status: 'Partner onboarding required',
           ),
           const SizedBox(height: 16),
-          _sectionTitle(context, 'Mock payment request'),
+          _sectionTitle(context, 'Payment sandbox request'),
           const SizedBox(height: 8),
           Card(
             child: Padding(
@@ -431,6 +485,24 @@ class _PaymentHubPageState extends State<PaymentHubPage> {
                     }),
                   ],
                   const SizedBox(height: 12),
+                  if (_currency == 'AFN') ...[
+                    const SizedBox(height: 8),
+                    OutlinedButton.icon(
+                      onPressed: _openingHesabPay || _sending
+                          ? null
+                          : _createHesabPaySandboxCheckout,
+                      icon: _openingHesabPay
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.open_in_browser_rounded),
+                      label: Text(_openingHesabPay
+                          ? 'Creating HesabPay sandbox session...'
+                          : 'Pay with HesabPay (Sandbox)'),
+                    ),
+                  ],
                   FilledButton.icon(
                     onPressed: _sandbox.isFrozen || _sending
                         ? null

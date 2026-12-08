@@ -1,6 +1,9 @@
 name: Flutter checks
 
 on:
+  push:
+    branches:
+      - fix/salesman-opening-dashboard-2026-12
   pull_request:
     branches:
       - release/flutter-web-v16

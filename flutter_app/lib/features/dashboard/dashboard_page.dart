@@ -293,38 +293,40 @@ class _DashboardPageState extends State<DashboardPage> {
             onRefresh:refresh,
             child:ListView(
               physics:const AlwaysScrollableScrollPhysics(),
-              padding:const EdgeInsets.fromLTRB(14,10,14,90),
+              padding:const EdgeInsets.fromLTRB(16,14,16,96),
               children:[
                 _hero(context),
+                const SizedBox(height:12),
+                _quickActions(context),
                 const SizedBox(height:14),
+                const _Section('Financial Overview'),
+                _ownerSummary(context,x),
+                const SizedBox(height:12),
                 const _Section("Today's Summary"),
                 _today(context,x),
-                const SizedBox(height:14),
-                const _Section('Owner Summary'),
-                _ownerSummary(context,x),
-                const SizedBox(height:14),
+                const SizedBox(height:12),
                 const _Section('Business Totals'),
                 _secondaryHighlights(context,x),
-                const SizedBox(height:14),
+                const SizedBox(height:12),
                 _businessPosition(context,x),
-                const SizedBox(height:14),
+                const SizedBox(height:12),
                 const _Section('This Week vs Last Week'),
                 _week(context,x),
-                const SizedBox(height:14),
+                const SizedBox(height:12),
                 const _Section('Visual Analytics'),
                 _analytics(context,x),
-                const SizedBox(height:14),
+                const SizedBox(height:12),
                 _lowStock(context,x),
-                const SizedBox(height:14),
+                const SizedBox(height:12),
                 const _Section("Today's Activity"),
                 _activityTable(context,x['todayActivity'] as List<Map<String,Object?>>,today:true),
-                const SizedBox(height:14),
+                const SizedBox(height:12),
                 const _Section('Recent Activity'),
                 _activityTable(context,x['recent'] as List<Map<String,Object?>>,today:false),
-                const SizedBox(height:14),
+                const SizedBox(height:12),
                 const _Section('Top Customer Dues'),
                 _dueList(context,x['topCustomers'] as List<Map<String,Object?>>,'balance'),
-                const SizedBox(height:14),
+                const SizedBox(height:12),
                 const _Section('Top Salesman Dues'),
                 _dueList(context,x['topSalesmen'] as List<Map<String,Object?>>,'balance'),
               ],
@@ -336,79 +338,94 @@ class _DashboardPageState extends State<DashboardPage> {
   }
 
   Widget _hero(BuildContext context)=>Container(
-    padding:const EdgeInsets.all(14),
+    padding:const EdgeInsets.fromLTRB(18,18,18,20),
     decoration:BoxDecoration(
       gradient:const LinearGradient(
-        colors:[Color(0xFF111827),Color(0xFF3730A3)],
-        begin:Alignment.topLeft,
-        end:Alignment.bottomRight,
+        colors:[Color(0xFF073BBA),Color(0xFF1268D8),Color(0xFF38A5F5)],
+        begin:Alignment.topLeft,end:Alignment.bottomRight,
       ),
-      borderRadius:BorderRadius.circular(16),
+      borderRadius:BorderRadius.circular(24),
+      boxShadow:const [BoxShadow(color:Color(0x241D4ED8),blurRadius:18,offset:Offset(0,7))],
     ),
-    child:Column(
-      crossAxisAlignment:CrossAxisAlignment.start,
-      children:[
-        Row(
-          children:[
-            Expanded(
-              child:Text(
-                DateFormat('EEE, d MMM yyyy').format(now),
-                style:const TextStyle(color:Colors.white,fontSize:15,fontWeight:FontWeight.w800),
-              ),
-            ),
-            Text(
-              DateFormat('HH:mm').format(now),
-              style:const TextStyle(color:Colors.white,fontSize:15,fontWeight:FontWeight.w900),
-            ),
-          ],
-        ),
-        const SizedBox(height:2),
-        const Text(
-          'Offline ready  •  Local encrypted data',
-          style:TextStyle(color:Color(0xFF94A3B8),fontSize:11),
-        ),
-        const SizedBox(height:12),
-        GridView.count(
-          crossAxisCount:3,
-          shrinkWrap:true,
-          padding:EdgeInsets.zero,
-          physics:const NeverScrollableScrollPhysics(),
-          mainAxisSpacing:8,
-          crossAxisSpacing:8,
-          childAspectRatio:1.45,
-          children:[
-            for(final t in <(IconData,String,AppPage,Widget)>[
-              (Icons.shopping_cart_rounded,'New Sale',AppPage.saleInvoice,const SalesPage()),
-              (Icons.inventory_2_rounded,'Add Product',AppPage.products,const ProductsPage()),
-              (Icons.person_add_alt_1_rounded,'Add Customer',AppPage.customers,const PartyPage(type:PartyType.customer)),
-              (Icons.receipt_long_rounded,'Add Expense',AppPage.expenses,const ExpensesPage()),
-              (Icons.bar_chart_rounded,'Reports',AppPage.reports,const ReportsPage()),
-              (Icons.settings_rounded,'Settings',AppPage.safetyCenter,const SafetyCenterPage()),
-            ])
-              if(Permissions.canOpen(t.$3)) _quickTile(t.$1,t.$2,t.$3,t.$4),
-          ],
-        ),      ],
-    ),
+    child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+      Row(children:[
+        Container(width:44,height:44,decoration:BoxDecoration(
+          color:Colors.white.withValues(alpha:.16),borderRadius:BorderRadius.circular(14)),
+          child:const Icon(Icons.storefront_rounded,color:Colors.white,size:25)),
+        const SizedBox(width:12),
+        const Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+          Text('QAMVIO',style:TextStyle(color:Colors.white,fontSize:22,fontWeight:FontWeight.w900,letterSpacing:.7)),
+          Text('Smart POS for Your Business',style:TextStyle(color:Color(0xFFE0F2FE),fontSize:11,fontWeight:FontWeight.w600)),
+        ])),
+      ]),
+      const SizedBox(height:18),
+      Row(crossAxisAlignment:CrossAxisAlignment.end,children:[
+        Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+          const Text('Grow Your Business',style:TextStyle(color:Colors.white,fontSize:19,fontWeight:FontWeight.w900)),
+          const Text('Smarter, Easier, Faster!',style:TextStyle(color:Color(0xFFE0F2FE),fontSize:15,fontWeight:FontWeight.w700)),
+          const SizedBox(height:10),
+          Text(DateFormat('EEE, d MMM yyyy  •  HH:mm').format(now),
+            style:const TextStyle(color:Color(0xFFDBEAFE),fontSize:11,fontWeight:FontWeight.w700)),
+          const SizedBox(height:5),
+          const Row(children:[
+            Icon(Icons.circle,color:Color(0xFF86EFAC),size:8),SizedBox(width:6),
+            Text('Offline ready',style:TextStyle(color:Colors.white,fontSize:10,fontWeight:FontWeight.w700)),
+          ]),
+        ])),
+        const SizedBox(width:8),
+        const Icon(Icons.trending_up_rounded,color:Color(0xFF7DD3FC),size:54),
+      ]),
+    ]),
   );
 
-  Widget _quickTile(IconData icon,String label,AppPage page,Widget widget)=>Material(
-    color:Colors.white.withValues(alpha:.12),
-    borderRadius:BorderRadius.circular(12),
-    child:InkWell(
-      borderRadius:BorderRadius.circular(12),
-      onTap:()=>_go(page,widget),
-      child:Column(
-        mainAxisAlignment:MainAxisAlignment.center,
+  Widget _quickActions(BuildContext context)=>Container(
+    padding:const EdgeInsets.all(14),
+    decoration:BoxDecoration(
+      color:Theme.of(context).colorScheme.surface,
+      borderRadius:BorderRadius.circular(20),
+      border:Border.all(color:Theme.of(context).colorScheme.outlineVariant.withValues(alpha:.55)),
+      boxShadow:const [BoxShadow(color:Color(0x0D1E40AF),blurRadius:14,offset:Offset(0,4))],
+    ),
+    child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+      Row(children:[
+        const Icon(Icons.bolt_rounded,color:Color(0xFFF59E0B),size:24),
+        const SizedBox(width:7),
+        const Expanded(child:Text('Quick Actions',style:TextStyle(fontSize:17,fontWeight:FontWeight.w900))),
+        Text('Shortcuts',style:TextStyle(fontSize:10,color:Theme.of(context).colorScheme.onSurfaceVariant,fontWeight:FontWeight.w700)),
+      ]),
+      const SizedBox(height:12),
+      GridView.count(
+        crossAxisCount:3,shrinkWrap:true,padding:EdgeInsets.zero,
+        physics:const NeverScrollableScrollPhysics(),
+        mainAxisSpacing:9,crossAxisSpacing:9,childAspectRatio:1.12,
         children:[
-          Icon(icon,color:Colors.white,size:24),
-          const SizedBox(height:6),
-          Text(
-            label,
-            maxLines:1,
-            overflow:TextOverflow.ellipsis,
-            style:const TextStyle(color:Colors.white,fontSize:12,fontWeight:FontWeight.w800),
-          ),
+          for(final t in <(IconData,String,AppPage,Widget,Color)>[
+            (Icons.add_shopping_cart_rounded,'New Sale',AppPage.saleInvoice,const SalesPage(),Color(0xFF16A34A)),
+            (Icons.inventory_2_rounded,'Products',AppPage.products,const ProductsPage(),Color(0xFF2563EB)),
+            (Icons.groups_rounded,'Customer',AppPage.customers,const PartyPage(type:PartyType.customer),Color(0xFF7C3AED)),
+            (Icons.receipt_long_rounded,'Expense',AppPage.expenses,const ExpensesPage(),Color(0xFFEA580C)),
+            (Icons.analytics_rounded,'Reports',AppPage.reports,const ReportsPage(),Color(0xFF0891B2)),
+            (Icons.settings_rounded,'Settings',AppPage.safetyCenter,const SafetyCenterPage(),Color(0xFF475569)),
+          ])
+            if(Permissions.canOpen(t.$3)) _quickTile(context,t.$1,t.$2,t.$3,t.$4,t.$5),
         ],
+      ),
+    ]),
+  );
+
+  Widget _quickTile(BuildContext context,IconData icon,String label,AppPage page,Widget widget,Color color)=>Material(
+    color:color.withValues(alpha:.09),
+    borderRadius:BorderRadius.circular(15),
+    child:InkWell(borderRadius:BorderRadius.circular(15),onTap:()=>_go(page,widget),
+      child:Padding(padding:const EdgeInsets.symmetric(horizontal:4,vertical:9),
+        child:Column(mainAxisAlignment:MainAxisAlignment.center,children:[
+          Container(width:42,height:42,
+            decoration:BoxDecoration(color:color.withValues(alpha:.13),borderRadius:BorderRadius.circular(14)),
+            child:Icon(icon,color:color,size:23)),
+          const SizedBox(height:7),
+          Text(label,maxLines:1,overflow:TextOverflow.ellipsis,
+            style:TextStyle(color:Theme.of(context).colorScheme.onSurface,fontSize:10,fontWeight:FontWeight.w800)),
+        ]),
       ),
     ),
   );
@@ -418,34 +435,16 @@ class _DashboardPageState extends State<DashboardPage> {
     shrinkWrap:true,
     padding:EdgeInsets.zero,
     physics:const NeverScrollableScrollPhysics(),
-    mainAxisSpacing:8,
-    crossAxisSpacing:8,
-    childAspectRatio:1.65,
+    mainAxisSpacing:9,
+    crossAxisSpacing:9,
+    childAspectRatio:1.58,
     children:[
-      _kpi(context,'My Stock',x['stock'],Icons.inventory_2_outlined),
-      _kpi(context,'My Cash',x['cash'],Icons.payments_outlined),
-      _kpi(context,'Owed To Me',x['owedToMe'],Icons.call_received_rounded),
-      _kpi(context,'I Owe',x['payable'],Icons.call_made_rounded),
+      _kpi(context,'My Cash',x['cash'],Icons.payments_rounded),
+      _kpi(context,'Owed To Me',x['owedToMe'],Icons.handshake_rounded),
+      _kpi(context,'Customer Receivable',x['receivable'],Icons.groups_rounded),
+      _kpi(context,'Salesman Loans',x['salesmanLoans'],Icons.badge_rounded),
       _kpi(context,'Net Business Worth',x['position'],Icons.account_balance_rounded),
-      Card(
-        child:InkWell(
-          borderRadius:BorderRadius.circular(16),
-          onTap:shareBusinessReport,
-          child:const Padding(
-            padding:EdgeInsets.all(12),
-            child:Column(
-              crossAxisAlignment:CrossAxisAlignment.start,
-              mainAxisAlignment:MainAxisAlignment.center,
-              children:[
-                Icon(Icons.chat_rounded,color:Color(0xFF0D9488)),
-                SizedBox(height:7),
-                Text('WhatsApp All Debts',style:TextStyle(fontWeight:FontWeight.w900)),
-                Text('Share business debt report',style:TextStyle(fontSize:10,color:Color(0xFF64748B))),
-              ],
-            ),
-          ),
-        ),
-      ),
+      _kpi(context,'I Owe',x['payable'],Icons.call_made_rounded),
     ],
   );
 
@@ -467,29 +466,25 @@ class _DashboardPageState extends State<DashboardPage> {
   );
 
   Widget _businessPosition(BuildContext context,Map<String,dynamic> x)=>Container(
-    padding:const EdgeInsets.all(16),
+    padding:const EdgeInsets.all(18),
     decoration:BoxDecoration(
-      color:Theme.of(context).cardColor,
-      borderRadius:BorderRadius.circular(16),
-      border:Border.all(color:const Color(0xFFDFE4EE)),
+      gradient:const LinearGradient(colors:[Color(0xFFECFDF5),Color(0xFFF0FDFA)],begin:Alignment.topLeft,end:Alignment.bottomRight),
+      borderRadius:BorderRadius.circular(20),border:Border.all(color:const Color(0xFF99F6E4)),
     ),
-    child:Column(
-      crossAxisAlignment:CrossAxisAlignment.start,
-      children:[
-        const Text('Business Position',style:TextStyle(fontSize:19,fontWeight:FontWeight.w900)),
-        const SizedBox(height:6),
-        const Text('Customer + Salesman Receivable + Stock + Cash − Supplier Payable − Owner / Partner Money'),
-        const SizedBox(height:12),
-        Text(
-          _m(x['position']),
-          style:TextStyle(
-            fontSize:30,
-            fontWeight:FontWeight.w900,
-            color:_d(x['position'])>=0?QamvioUi.success:QamvioUi.danger,
-          ),
-        ),
-      ],
-    ),
+    child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+      Row(children:[
+        const Icon(Icons.account_balance_rounded,color:Color(0xFF0F766E),size:20),const SizedBox(width:8),
+        const Expanded(child:Text('Net Business Worth',style:TextStyle(fontSize:15,fontWeight:FontWeight.w900,color:Color(0xFF134E4A)))),
+        Container(padding:const EdgeInsets.symmetric(horizontal:8,vertical:4),
+          decoration:BoxDecoration(color:const Color(0xFFD1FAE5),borderRadius:BorderRadius.circular(30)),
+          child:const Text('OVERVIEW',style:TextStyle(fontSize:9,fontWeight:FontWeight.w900,color:Color(0xFF0F766E)))),
+      ]),
+      const SizedBox(height:10),
+      Text(_m(x['position']),style:TextStyle(fontSize:29,fontWeight:FontWeight.w900,letterSpacing:-.6,
+        color:_d(x['position'])>=0?const Color(0xFF047857):QamvioUi.danger)),
+      const SizedBox(height:5),
+      const Text('Receivables + stock + cash − payables − owner capital',style:TextStyle(fontSize:10,color:Color(0xFF475569))),
+    ]),
   );
 
   Widget _today(BuildContext context,Map<String,dynamic> x)=>GridView.count(
@@ -668,24 +663,22 @@ class _DashboardPageState extends State<DashboardPage> {
   );
 
   Widget _kpi(BuildContext context,String label,dynamic value,IconData icon)=>Card(
-    child:Padding(
-      padding:const EdgeInsets.all(12),
-      child:Column(
-        crossAxisAlignment:CrossAxisAlignment.start,
-        mainAxisAlignment:MainAxisAlignment.center,
-        children:[
-          Icon(icon,size:20,color:Theme.of(context).colorScheme.primary),
-          const SizedBox(height:7),
-          Text(
-            _m(value),
-            maxLines:1,
-            overflow:TextOverflow.ellipsis,
-            style:const TextStyle(fontSize:18,fontWeight:FontWeight.w900),
-          ),
-          const SizedBox(height:2),
-          Text(label,maxLines:2,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:11,fontWeight:FontWeight.w700)),
-        ],
-      ),
+    child:Padding(padding:const EdgeInsets.all(13),
+      child:Column(crossAxisAlignment:CrossAxisAlignment.start,mainAxisAlignment:MainAxisAlignment.center,children:[
+        Row(children:[
+          Container(width:32,height:32,
+            decoration:BoxDecoration(color:Theme.of(context).colorScheme.primaryContainer.withValues(alpha:.72),borderRadius:BorderRadius.circular(10)),
+            child:Icon(icon,size:17,color:Theme.of(context).colorScheme.primary)),
+          const Spacer(),
+          Icon(Icons.more_horiz_rounded,size:18,color:Theme.of(context).colorScheme.outlineVariant),
+        ]),
+        const SizedBox(height:10),
+        Text(_m(value),maxLines:1,overflow:TextOverflow.ellipsis,
+          style:Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight:FontWeight.w900,letterSpacing:-.4)),
+        const SizedBox(height:3),
+        Text(label,maxLines:2,overflow:TextOverflow.ellipsis,
+          style:Theme.of(context).textTheme.bodySmall?.copyWith(fontWeight:FontWeight.w700,color:Theme.of(context).colorScheme.onSurfaceVariant)),
+      ]),
     ),
   );
 
@@ -786,8 +779,12 @@ class _Section extends StatelessWidget {
 
   @override
   Widget build(BuildContext context)=>Padding(
-    padding:const EdgeInsets.only(bottom:8),
-    child:Text(text,style:const TextStyle(fontSize:18,fontWeight:FontWeight.w900)),
+    padding:const EdgeInsets.only(top:4,bottom:8),
+    child:Row(children:[
+      Container(width:4,height:19,decoration:BoxDecoration(color:QamvioUi.brand,borderRadius:BorderRadius.circular(4))),
+      const SizedBox(width:9),
+      Text(text,style:Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight:FontWeight.w900)),
+    ]),
   );
 }
 

@@ -297,11 +297,13 @@ class _DashboardPageState extends State<DashboardPage> {
               children:[
                 _hero(context),
                 const SizedBox(height:12),
+                _quickActions(context),
+                const SizedBox(height:14),
+                const _Section('Financial Overview'),
+                _ownerSummary(context,x),
+                const SizedBox(height:12),
                 const _Section("Today's Summary"),
                 _today(context,x),
-                const SizedBox(height:12),
-                const _Section('Owner Summary'),
-                _ownerSummary(context,x),
                 const SizedBox(height:12),
                 const _Section('Business Totals'),
                 _secondaryHighlights(context,x),
@@ -336,59 +338,104 @@ class _DashboardPageState extends State<DashboardPage> {
   }
 
   Widget _hero(BuildContext context)=>Container(
-    padding:const EdgeInsets.all(18),
+    padding:const EdgeInsets.fromLTRB(18,18,18,20),
     decoration:BoxDecoration(
-      gradient:const LinearGradient(colors:[Color(0xFF101827),Color(0xFF4338CA)],begin:Alignment.topLeft,end:Alignment.bottomRight),
-      borderRadius:BorderRadius.circular(22),
-      boxShadow:const [BoxShadow(color:Color(0x1F3730A3),blurRadius:20,offset:Offset(0,8))],
+      gradient:const LinearGradient(
+        colors:[Color(0xFF073BBA),Color(0xFF1268D8),Color(0xFF38A5F5)],
+        begin:Alignment.topLeft,end:Alignment.bottomRight,
+      ),
+      borderRadius:BorderRadius.circular(24),
+      boxShadow:const [BoxShadow(color:Color(0x241D4ED8),blurRadius:18,offset:Offset(0,7))],
     ),
     child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
       Row(children:[
-        Container(width:42,height:42,decoration:BoxDecoration(color:Colors.white.withValues(alpha:.14),borderRadius:BorderRadius.circular(13)),
-          child:const Icon(Icons.storefront_rounded,color:Colors.white,size:23)),
-        const SizedBox(width:11),
+        Container(width:44,height:44,decoration:BoxDecoration(
+          color:Colors.white.withValues(alpha:.16),borderRadius:BorderRadius.circular(14)),
+          child:const Icon(Icons.storefront_rounded,color:Colors.white,size:25)),
+        const SizedBox(width:12),
         const Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-          Text('QAMVIO',style:TextStyle(color:Colors.white,fontSize:18,fontWeight:FontWeight.w900,letterSpacing:.5)),
-          Text('Business overview',style:TextStyle(color:Color(0xFFCBD5E1),fontSize:11)),
+          Text('QAMVIO',style:TextStyle(color:Colors.white,fontSize:22,fontWeight:FontWeight.w900,letterSpacing:.7)),
+          Text('Smart POS for Your Business',style:TextStyle(color:Color(0xFFE0F2FE),fontSize:11,fontWeight:FontWeight.w600)),
         ])),
-        Container(padding:const EdgeInsets.symmetric(horizontal:10,vertical:7),
-          decoration:BoxDecoration(color:Colors.white.withValues(alpha:.12),borderRadius:BorderRadius.circular(30)),
-          child:Row(children:[
-            const Icon(Icons.circle,color:Color(0xFF34D399),size:8),const SizedBox(width:6),
-            Text(DateFormat('HH:mm').format(now),style:const TextStyle(color:Colors.white,fontSize:12,fontWeight:FontWeight.w800)),
-          ])),
+        PopupMenuButton<AppLanguage>(
+          tooltip:LanguageController.instance.strings.t('language'),
+          icon:const Icon(Icons.language_rounded,color:Colors.white),
+          onSelected:LanguageController.instance.setLanguage,
+          itemBuilder:(_)=>const [
+            PopupMenuItem(value:AppLanguage.english,child:Text('English')),
+            PopupMenuItem(value:AppLanguage.pashto,child:Text('پښتو')),
+            PopupMenuItem(value:AppLanguage.dari,child:Text('دری')),
+            PopupMenuItem(value:AppLanguage.urdu,child:Text('اردو')),
+          ],
+        ),
       ]),
-      const SizedBox(height:15),
-      Text(DateFormat('EEEE, d MMMM yyyy').format(now),style:const TextStyle(color:Colors.white,fontSize:14,fontWeight:FontWeight.w700)),
-      const SizedBox(height:3),
-      const Text('Offline ready • Your business data stays on this device',style:TextStyle(color:Color(0xFFCBD5E1),fontSize:10)),
-      const SizedBox(height:17),
-      const Text('QUICK ACTIONS',style:TextStyle(color:Color(0xFFA5B4FC),fontSize:10,fontWeight:FontWeight.w900,letterSpacing:1.1)),
-      const SizedBox(height:9),
-      GridView.count(crossAxisCount:3,shrinkWrap:true,padding:EdgeInsets.zero,physics:const NeverScrollableScrollPhysics(),
-        mainAxisSpacing:8,crossAxisSpacing:8,childAspectRatio:1.55,
+      const SizedBox(height:18),
+      Row(crossAxisAlignment:CrossAxisAlignment.end,children:[
+        Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+          const Text('Grow Your Business',style:TextStyle(color:Colors.white,fontSize:19,fontWeight:FontWeight.w900)),
+          const Text('Smarter, Easier, Faster!',style:TextStyle(color:Color(0xFFE0F2FE),fontSize:15,fontWeight:FontWeight.w700)),
+          const SizedBox(height:10),
+          Text(DateFormat('EEE, d MMM yyyy  •  HH:mm').format(now),
+            style:const TextStyle(color:Color(0xFFDBEAFE),fontSize:11,fontWeight:FontWeight.w700)),
+          const SizedBox(height:5),
+          const Row(children:[
+            Icon(Icons.circle,color:Color(0xFF86EFAC),size:8),SizedBox(width:6),
+            Text('Offline ready',style:TextStyle(color:Colors.white,fontSize:10,fontWeight:FontWeight.w700)),
+          ]),
+        ])),
+        const SizedBox(width:8),
+        const Icon(Icons.trending_up_rounded,color:Color(0xFF7DD3FC),size:54),
+      ]),
+    ]),
+  );
+
+  Widget _quickActions(BuildContext context)=>Container(
+    padding:const EdgeInsets.all(14),
+    decoration:BoxDecoration(
+      color:Theme.of(context).colorScheme.surface,
+      borderRadius:BorderRadius.circular(20),
+      border:Border.all(color:Theme.of(context).colorScheme.outlineVariant.withValues(alpha:.55)),
+      boxShadow:const [BoxShadow(color:Color(0x0D1E40AF),blurRadius:14,offset:Offset(0,4))],
+    ),
+    child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+      Row(children:[
+        const Icon(Icons.bolt_rounded,color:Color(0xFFF59E0B),size:24),
+        const SizedBox(width:7),
+        const Expanded(child:Text('Quick Actions',style:TextStyle(fontSize:17,fontWeight:FontWeight.w900))),
+        Text('Shortcuts',style:TextStyle(fontSize:10,color:Theme.of(context).colorScheme.onSurfaceVariant,fontWeight:FontWeight.w700)),
+      ]),
+      const SizedBox(height:12),
+      GridView.count(
+        crossAxisCount:3,shrinkWrap:true,padding:EdgeInsets.zero,
+        physics:const NeverScrollableScrollPhysics(),
+        mainAxisSpacing:9,crossAxisSpacing:9,childAspectRatio:1.12,
         children:[
-          for(final t in <(IconData,String,AppPage,Widget)>[
-            (Icons.shopping_bag_rounded,'New Sale',AppPage.saleInvoice,const SalesPage()),
-            (Icons.inventory_2_rounded,'Products',AppPage.products,const ProductsPage()),
-            (Icons.person_add_alt_1_rounded,'Customer',AppPage.customers,const PartyPage(type:PartyType.customer)),
-            (Icons.receipt_long_rounded,'Expense',AppPage.expenses,const ExpensesPage()),
-            (Icons.analytics_rounded,'Reports',AppPage.reports,const ReportsPage()),
-            (Icons.settings_rounded,'Settings',AppPage.safetyCenter,const SafetyCenterPage()),
+          for(final t in <(IconData,String,AppPage,Widget,Color)>[
+            (Icons.add_shopping_cart_rounded,'New Sale',AppPage.saleInvoice,const SalesPage(),Color(0xFF16A34A)),
+            (Icons.inventory_2_rounded,'Products',AppPage.products,const ProductsPage(),Color(0xFF2563EB)),
+            (Icons.groups_rounded,'Customer',AppPage.customers,const PartyPage(type:PartyType.customer),Color(0xFF7C3AED)),
+            (Icons.receipt_long_rounded,'Expense',AppPage.expenses,const ExpensesPage(),Color(0xFFEA580C)),
+            (Icons.analytics_rounded,'Reports',AppPage.reports,const ReportsPage(),Color(0xFF0891B2)),
+            (Icons.settings_rounded,'Settings',AppPage.safetyCenter,const SafetyCenterPage(),Color(0xFF475569)),
           ])
-            if(Permissions.canOpen(t.$3)) _quickTile(t.$1,t.$2,t.$3,t.$4),
+            if(Permissions.canOpen(t.$3)) _quickTile(t.$1,t.$2,t.$3,t.$4,t.$5),
         ],
       ),
     ]),
   );
 
-  Widget _quickTile(IconData icon,String label,AppPage page,Widget widget)=>Material(
-    color:Colors.white.withValues(alpha:.11),borderRadius:BorderRadius.circular(14),
-    child:InkWell(borderRadius:BorderRadius.circular(14),onTap:()=>_go(page,widget),
-      child:Padding(padding:const EdgeInsets.symmetric(horizontal:5,vertical:9),
+  Widget _quickTile(IconData icon,String label,AppPage page,Widget widget,Color color)=>Material(
+    color:color.withValues(alpha:.09),
+    borderRadius:BorderRadius.circular(15),
+    child:InkWell(borderRadius:BorderRadius.circular(15),onTap:()=>_go(page,widget),
+      child:Padding(padding:const EdgeInsets.symmetric(horizontal:4,vertical:9),
         child:Column(mainAxisAlignment:MainAxisAlignment.center,children:[
-          Icon(icon,color:Colors.white,size:21),const SizedBox(height:5),
-          Text(label,maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(color:Colors.white,fontSize:10,fontWeight:FontWeight.w800)),
+          Container(width:42,height:42,
+            decoration:BoxDecoration(color:color.withValues(alpha:.13),borderRadius:BorderRadius.circular(14)),
+            child:Icon(icon,color:color,size:23)),
+          const SizedBox(height:7),
+          Text(label,maxLines:1,overflow:TextOverflow.ellipsis,
+            style:TextStyle(color:Theme.of(context).colorScheme.onSurface,fontSize:10,fontWeight:FontWeight.w800)),
         ]),
       ),
     ),
@@ -399,34 +446,16 @@ class _DashboardPageState extends State<DashboardPage> {
     shrinkWrap:true,
     padding:EdgeInsets.zero,
     physics:const NeverScrollableScrollPhysics(),
-    mainAxisSpacing:8,
-    crossAxisSpacing:8,
-    childAspectRatio:1.65,
+    mainAxisSpacing:9,
+    crossAxisSpacing:9,
+    childAspectRatio:1.58,
     children:[
-      _kpi(context,'My Stock',x['stock'],Icons.inventory_2_outlined),
-      _kpi(context,'My Cash',x['cash'],Icons.payments_outlined),
-      _kpi(context,'Owed To Me',x['owedToMe'],Icons.call_received_rounded),
-      _kpi(context,'I Owe',x['payable'],Icons.call_made_rounded),
+      _kpi(context,'My Cash',x['cash'],Icons.payments_rounded),
+      _kpi(context,'Owed To Me',x['owedToMe'],Icons.handshake_rounded),
+      _kpi(context,'Customer Receivable',x['receivable'],Icons.groups_rounded),
+      _kpi(context,'Salesman Loans',x['salesmanLoans'],Icons.badge_rounded),
       _kpi(context,'Net Business Worth',x['position'],Icons.account_balance_rounded),
-      Card(
-        child:InkWell(
-          borderRadius:BorderRadius.circular(16),
-          onTap:shareBusinessReport,
-          child:const Padding(
-            padding:EdgeInsets.all(12),
-            child:Column(
-              crossAxisAlignment:CrossAxisAlignment.start,
-              mainAxisAlignment:MainAxisAlignment.center,
-              children:[
-                Icon(Icons.chat_rounded,color:Color(0xFF0D9488)),
-                SizedBox(height:7),
-                Text('WhatsApp All Debts',style:TextStyle(fontWeight:FontWeight.w900)),
-                Text('Share business debt report',style:TextStyle(fontSize:10,color:Color(0xFF64748B))),
-              ],
-            ),
-          ),
-        ),
-      ),
+      _kpi(context,'I Owe',x['payable'],Icons.call_made_rounded),
     ],
   );
 

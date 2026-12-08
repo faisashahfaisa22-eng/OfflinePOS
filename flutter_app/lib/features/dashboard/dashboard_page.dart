@@ -79,7 +79,7 @@ class _DashboardPageState extends State<DashboardPage> {
     final saleExpenses=await scalar('SELECT COALESCE(SUM(oil+other),0) FROM sales');
     final salesmanLoans=await scalar(
       "SELECT COALESCE(SUM(CASE WHEN type='payment' THEN -amount ELSE amount END),0) "
-      "FROM salesman_loans WHERE COALESCE(source,'manual') NOT IN ('sale_due','sale_recovery','opening')",
+      "FROM salesman_loans WHERE COALESCE(source,'manual') NOT IN ('sale_due','sale_recovery')",
     );
 
     final cashSales=await scalar('SELECT COALESCE(SUM(paid-oil-other),0) FROM sales');
@@ -94,7 +94,7 @@ class _DashboardPageState extends State<DashboardPage> {
     );
     final salesmanLoanCash=await scalar(
       "SELECT COALESCE(SUM(CASE WHEN type='payment' THEN amount ELSE -amount END),0) "
-      "FROM salesman_loans WHERE COALESCE(source,'manual') NOT IN ('sale_due','sale_recovery')",
+      "FROM salesman_loans WHERE COALESCE(source,'manual') NOT IN ('sale_due','sale_recovery','opening')",
     );
     final cash=cashSales-purchaseCash+supplierCash+customerLoanCash+salesmanLoanCash-explicitExpenses;
     final owedToMe=receivable+salesmanLoans;

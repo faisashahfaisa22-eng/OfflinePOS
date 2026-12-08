@@ -84,19 +84,8 @@ class _DashboardPageState extends State<DashboardPage> {
 
     final cashSales=await scalar('SELECT COALESCE(SUM(paid-oil-other),0) FROM sales');
     final purchaseCash=await scalar('SELECT COALESCE(SUM(paid),0) FROM purchases');
-    final supplierCash=await scalar(
-      "SELECT COALESCE(SUM(CASE WHEN type='received' THEN amount ELSE -amount END),0) "
-      "FROM supplier_transactions",
-    );
-    final customerLoanCash=await scalar(
-      "SELECT COALESCE(SUM(CASE WHEN type='payment' THEN amount ELSE -amount END),0) "
-      "FROM customer_loans",
-    );
-    final salesmanLoanCash=await scalar(
-      "SELECT COALESCE(SUM(CASE WHEN type='payment' THEN amount ELSE -amount END),0) "
-      "FROM salesman_loans WHERE COALESCE(source,'manual') NOT IN ('sale_due','sale_recovery','opening')",
-    );
-    final cash=cashSales-purchaseCash+supplierCash+customerLoanCash+salesmanLoanCash-explicitExpenses;
+    // Cash is based only on real cash transactions. Balance/loan ledgers are not cash.
+    final cash=cashSales-purchaseCash-explicitExpenses;
     final owedToMe=receivable+salesmanLoans;
     final position=owedToMe+stock+cash-payable-capital;
 

@@ -331,11 +331,11 @@ class _DashboardPageState extends State<DashboardPage> {
     padding:const EdgeInsets.fromLTRB(18,20,18,18),
     decoration:BoxDecoration(
       gradient:const LinearGradient(
-        colors:[Color(0xFF171B3B),Color(0xFF3430A0)],
+        colors:[Color(0xFF102A56),Color(0xFF2456A6),Color(0xFF287EAA)],
         begin:Alignment.topLeft,end:Alignment.bottomRight,
       ),
       borderRadius:BorderRadius.circular(25),
-      boxShadow:const [BoxShadow(color:Color(0x241D245F),blurRadius:18,offset:Offset(0,7))],
+      boxShadow:const [BoxShadow(color:Color(0x222456A6),blurRadius:22,offset:Offset(0,9))],
     ),
     child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
       Row(children:[
@@ -385,9 +385,13 @@ class _DashboardPageState extends State<DashboardPage> {
       borderRadius:BorderRadius.circular(17),
       onTap:()=>_go(page,widget),
       child:Center(child:Padding(
-        padding:const EdgeInsets.symmetric(horizontal:5,vertical:10),
-        child:Text(label,maxLines:2,textAlign:TextAlign.center,overflow:TextOverflow.ellipsis,
-          style:const TextStyle(color:Colors.white,fontSize:12,fontWeight:FontWeight.w800)),
+        padding:const EdgeInsets.symmetric(horizontal:5,vertical:9),
+        child:Column(mainAxisAlignment:MainAxisAlignment.center,children:[
+          Icon(icon,color:Colors.white,size:21),
+          const SizedBox(height:7),
+          Text(label,maxLines:2,textAlign:TextAlign.center,overflow:TextOverflow.ellipsis,
+            style:const TextStyle(color:Colors.white,fontSize:11,fontWeight:FontWeight.w800)),
+        ]),
       )),
     ),
   );
@@ -417,7 +421,7 @@ class _DashboardPageState extends State<DashboardPage> {
                         heightFactor:max==0?0.04:(_d(days[i]['sales'])/max).clamp(.04,1.0),
                         child:Container(
                           decoration:BoxDecoration(
-                            color:i==days.length-1?const Color(0xFF5145E8):const Color(0xFFC8D2FF),
+                            color:i==days.length-1?const Color(0xFF2478B8):const Color(0xFFD7E7F7),
                             borderRadius:BorderRadius.circular(9),
                           ),
                         ),
@@ -668,19 +672,27 @@ class _DashboardPageState extends State<DashboardPage> {
   );
 
   Widget _kpi(BuildContext context,String label,dynamic value,IconData icon)=>Card(
-    child:Padding(padding:const EdgeInsets.all(13),
+    elevation:0,
+    shape:RoundedRectangleBorder(
+      borderRadius:BorderRadius.circular(19),
+      side:BorderSide(color:Theme.of(context).colorScheme.outlineVariant.withValues(alpha:.55)),
+    ),
+    child:Padding(padding:const EdgeInsets.all(14),
       child:Column(crossAxisAlignment:CrossAxisAlignment.start,mainAxisAlignment:MainAxisAlignment.center,children:[
         Row(children:[
-          Container(width:32,height:32,
-            decoration:BoxDecoration(color:Theme.of(context).colorScheme.primaryContainer.withValues(alpha:.72),borderRadius:BorderRadius.circular(10)),
-            child:Icon(icon,size:17,color:Theme.of(context).colorScheme.primary)),
+          Container(width:35,height:35,
+            decoration:BoxDecoration(
+              gradient:const LinearGradient(colors:[Color(0xFFE7F1FF),Color(0xFFD9F1F3)]),
+              borderRadius:BorderRadius.circular(12),
+            ),
+            child:Icon(icon,size:18,color:const Color(0xFF2456A6))),
           const Spacer(),
-          Icon(Icons.more_horiz_rounded,size:18,color:Theme.of(context).colorScheme.outlineVariant),
+          Icon(Icons.trending_up_rounded,size:17,color:Theme.of(context).colorScheme.outlineVariant),
         ]),
-        const SizedBox(height:10),
+        const SizedBox(height:11),
         Text(_m(value),maxLines:1,overflow:TextOverflow.ellipsis,
-          style:Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight:FontWeight.w900,letterSpacing:-.4)),
-        const SizedBox(height:3),
+          style:Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight:FontWeight.w900,letterSpacing:-.5)),
+        const SizedBox(height:4),
         Text(label,maxLines:2,overflow:TextOverflow.ellipsis,
           style:Theme.of(context).textTheme.bodySmall?.copyWith(fontWeight:FontWeight.w700,color:Theme.of(context).colorScheme.onSurfaceVariant)),
       ]),

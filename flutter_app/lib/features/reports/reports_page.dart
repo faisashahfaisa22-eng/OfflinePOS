@@ -89,7 +89,7 @@ class _ReportsPageState extends State<ReportsPage> {
     )+await scalar('SELECT COALESCE(SUM(other),0) FROM sales');
     final salesmanLoans=await scalar(
       "SELECT COALESCE(SUM(CASE WHEN type='payment' THEN -amount ELSE amount END),0) "
-      "FROM salesman_loans WHERE COALESCE(source,'manual') NOT IN ('sale_due','sale_recovery','opening')",
+      "FROM salesman_loans WHERE COALESCE(source,'manual') NOT IN ('sale_due','sale_recovery')",
     );
     final receivable=await scalar('SELECT COALESCE(SUM(balance),0) FROM customers');
     final payable=await scalar('SELECT COALESCE(SUM(balance),0) FROM suppliers');
@@ -108,7 +108,7 @@ class _ReportsPageState extends State<ReportsPage> {
     );
     final salesmanLoanCash=await scalar(
       "SELECT COALESCE(SUM(CASE WHEN type='payment' THEN amount ELSE -amount END),0) "
-      "FROM salesman_loans WHERE COALESCE(source,'manual') NOT IN ('sale_due','sale_recovery')",
+      "FROM salesman_loans WHERE COALESCE(source,'manual') NOT IN ('sale_due','sale_recovery','opening')",
     );
     final explicitExpenses=await scalar('SELECT COALESCE(SUM(amount),0) FROM expenses');
     final cash=cashSales-purchaseCash+supplierCash+customerLoanCash+salesmanLoanCash-explicitExpenses;

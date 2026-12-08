@@ -418,13 +418,13 @@ class _DashboardPageState extends State<DashboardPage> {
             (Icons.analytics_rounded,'Reports',AppPage.reports,const ReportsPage(),Color(0xFF0891B2)),
             (Icons.settings_rounded,'Settings',AppPage.safetyCenter,const SafetyCenterPage(),Color(0xFF475569)),
           ])
-            if(Permissions.canOpen(t.$3)) _quickTile(t.$1,t.$2,t.$3,t.$4,t.$5),
+            if(Permissions.canOpen(t.$3)) _quickTile(context,t.$1,t.$2,t.$3,t.$4,t.$5),
         ],
       ),
     ]),
   );
 
-  Widget _quickTile(IconData icon,String label,AppPage page,Widget widget,Color color)=>Material(
+  Widget _quickTile(BuildContext context,IconData icon,String label,AppPage page,Widget widget,Color color)=>Material(
     color:color.withValues(alpha:.09),
     borderRadius:BorderRadius.circular(15),
     child:InkWell(borderRadius:BorderRadius.circular(15),onTap:()=>_go(page,widget),

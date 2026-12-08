@@ -357,17 +357,6 @@ class _DashboardPageState extends State<DashboardPage> {
           Text('QAMVIO',style:TextStyle(color:Colors.white,fontSize:22,fontWeight:FontWeight.w900,letterSpacing:.7)),
           Text('Smart POS for Your Business',style:TextStyle(color:Color(0xFFE0F2FE),fontSize:11,fontWeight:FontWeight.w600)),
         ])),
-        PopupMenuButton<AppLanguage>(
-          tooltip:LanguageController.instance.strings.t('language'),
-          icon:const Icon(Icons.language_rounded,color:Colors.white),
-          onSelected:LanguageController.instance.setLanguage,
-          itemBuilder:(_)=>const [
-            PopupMenuItem(value:AppLanguage.english,child:Text('English')),
-            PopupMenuItem(value:AppLanguage.pashto,child:Text('پښتو')),
-            PopupMenuItem(value:AppLanguage.dari,child:Text('دری')),
-            PopupMenuItem(value:AppLanguage.urdu,child:Text('اردو')),
-          ],
-        ),
       ]),
       const SizedBox(height:18),
       Row(crossAxisAlignment:CrossAxisAlignment.end,children:[

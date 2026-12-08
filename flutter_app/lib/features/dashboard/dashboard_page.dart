@@ -221,7 +221,7 @@ class _DashboardPageState extends State<DashboardPage> {
     if(other>0) mix.add({'category':'Extra','amount':other});
 
     return {
-      'stock':stock,'cash':cash,'receivable':receivable,'salesmanLoans':salesmanLoans,
+      'stock':stock,'cash':cash,'receivable':receivable,
       'owedToMe':owedToMe,'payable':payable,
       'capital':capital,'position':position,'sales':sales,'discounts':discounts,
       'expenses':explicitExpenses+saleExpenses,'salesmanLoans':salesmanLoans,
@@ -461,7 +461,8 @@ class _DashboardPageState extends State<DashboardPage> {
       _kpi(context,'Total Net Sales',x['sales'],Icons.point_of_sale_rounded),
       _kpi(context,'Discounts',x['discounts'],Icons.discount_outlined),
       _kpi(context,'Expenses',x['expenses'],Icons.receipt_long_outlined),
-      _kpi(context,'Salesman Loan Outstanding',x['salesmanLoans'],Icons.badge_outlined),
+      _kpi(context,'Customer Receivable',x['receivable'],Icons.groups_outlined),
+      _kpi(context,'Salesman Loans',x['salesmanLoans'],Icons.badge_outlined),
     ],
   );
 

@@ -490,7 +490,7 @@ class _DashboardPageState extends State<DashboardPage> {
     child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
       Row(children:[
         const Icon(Icons.account_balance_rounded,color:Color(0xFF0F766E),size:20),const SizedBox(width:8),
-        const Expanded(child:Text('Net Business Worth',style:TextStyle(fontSize:15,fontWeight:FontWeight.w900,color:Color(0xFF134E4A)))),
+        const Expanded(child:Text('Business Position',style:TextStyle(fontSize:15,fontWeight:FontWeight.w900,color:Color(0xFF134E4A)))),
         Container(padding:const EdgeInsets.symmetric(horizontal:8,vertical:4),
           decoration:BoxDecoration(color:const Color(0xFFD1FAE5),borderRadius:BorderRadius.circular(30)),
           child:const Text('OVERVIEW',style:TextStyle(fontSize:9,fontWeight:FontWeight.w900,color:Color(0xFF0F766E)))),
@@ -512,10 +512,10 @@ class _DashboardPageState extends State<DashboardPage> {
     crossAxisSpacing:8,
     childAspectRatio:1.7,
     children:[
-      _kpi(context,'Today Net Sales',x['todaySales'],Icons.shopping_cart_checkout_rounded),
-      _kpi(context,'Today Cash Received',x['todayCash'],Icons.payments_rounded),
-      _kpi(context,'Today Expenses',x['todayExpenses'],Icons.receipt_long_rounded),
-      _kpi(context,'Today Estimated Net Profit',x['todayProfit'],Icons.trending_up_rounded),
+      _kpi(context,'Net Sales',x['todaySales'],Icons.shopping_cart_checkout_rounded),
+      _kpi(context,'Cash Received',x['todayCash'],Icons.payments_rounded),
+      _kpi(context,'Expenses',x['todayExpenses'],Icons.receipt_long_rounded),
+      _kpi(context,'Est. Net Profit',x['todayProfit'],Icons.trending_up_rounded),
     ],
   );
 

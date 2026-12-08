@@ -761,7 +761,7 @@ class _CashBookPageState extends State<CashBookPage> {
                 _dateFilter(context,'From',from,()=>_pick(true)),
                 _dateFilter(context,'To',to,()=>_pick(false)),
                 OutlinedButton.icon(
-                  onPressed:()=>setState(()=>{from=null,to=null,search.clear()}),
+                  onPressed:()=>setState(() { from=null; to=null; search.clear(); }),
                   icon:const Icon(Icons.filter_alt_off_rounded,size:17),
                   label:const Text('Clear filters'),
                 ),

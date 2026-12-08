@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'package:sqflite_common/sqlite_api.dart';
 import 'package:sqflite_common/utils/utils.dart';
 
+import 'salesman_opening_balance_conversion.dart';
+
 import '../security/crypto_utils.dart';
 import 'database_driver.dart' as database_driver;
 
@@ -692,28 +694,7 @@ class AppDatabase {
   Future<int> markManualSalesmanLoansAsOpening() async {
     final db=await database;
     final now=DateTime.now().toUtc().toIso8601String();
-    return db.transaction((txn) async {
-      final eligible=await txn.query(
-        'salesman_loans',
-        columns:['id'],
-        where:"COALESCE(source,'manual')='manual' AND type='loan'",
-      );
-      if(eligible.isEmpty) return 0;
-      final ids=eligible.map((row)=>row['id'].toString()).toList();
-      final changed=await txn.rawUpdate(
-        "UPDATE salesman_loans SET source='opening',updated_at=?,sync_state=0 "
-        "WHERE COALESCE(source,'manual')='manual' AND type='loan'",
-        [now],
-      );
-      if(changed>0) {
-        await txn.insert('settings',{
-          'key':'salesman_opening_conversion_${now.replaceAll(RegExp(r'[^0-9]'),'')}',
-          'value':jsonEncode({'converted_at':now,'row_ids':ids,'changed_rows':changed}),
-          'updated_at':now,
-        },conflictAlgorithm:ConflictAlgorithm.abort);
-      }
-      return changed;
-    });
+    return db.transaction((txn) => SalesmanOpeningBalanceConversion.apply(txn,now));
   }
 
   Future<void> saveSupplierTransaction({

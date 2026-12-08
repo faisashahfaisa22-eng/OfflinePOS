@@ -447,7 +447,7 @@ class _SalesmanLoansV15PageState extends State<SalesmanLoansV15Page> {
               borderRadius:BorderRadius.circular(10),
               border:Border.all(color:const Color(0xFFBFDBFE)),
             ),
-            child:const Text('Select the Salesman from the Salesmen page list. Automatic Invoice Due / Recovery entries are also included.'),
+            child:const Text('Select the Salesman from the Salesmen page list. Opening balances and automatic Invoice Due / Recovery entries are included.'),
           ),
           if(LocalAuthService.instance.isAdmin)
             Padding(

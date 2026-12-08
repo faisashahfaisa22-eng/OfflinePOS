@@ -60,7 +60,7 @@ class WhatsAppShare {
       ..writeln('Total sales: ${money(t['total'])}')
       ..writeln('Invoice received: ${money(t['paid'])}')
       ..writeln('Invoice due: ${money(invoiceDue)}')
-      ..writeln('Manual loan balance: ${money(manualLoan)}')
+      ..writeln('Loan balance (manual + opening): ${money(manualLoan)}')
       ..writeln('Total outstanding: ${money(outstanding)}')
       ..writeln();
 

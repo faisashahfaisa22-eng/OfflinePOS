@@ -89,7 +89,7 @@ class _ReportsPageState extends State<ReportsPage> {
     )+await scalar('SELECT COALESCE(SUM(other),0) FROM sales');
     final salesmanLoans=await scalar(
       "SELECT COALESCE(SUM(CASE WHEN type='payment' THEN -amount ELSE amount END),0) "
-      "FROM salesman_loans",
+      "FROM salesman_loans WHERE COALESCE(source,'manual') NOT IN ('sale_due','sale_recovery','opening')",
     );
     final receivable=await scalar('SELECT COALESCE(SUM(balance),0) FROM customers');
     final payable=await scalar('SELECT COALESCE(SUM(balance),0) FROM suppliers');
@@ -112,7 +112,8 @@ class _ReportsPageState extends State<ReportsPage> {
     );
     final explicitExpenses=await scalar('SELECT COALESCE(SUM(amount),0) FROM expenses');
     final cash=cashSales-purchaseCash+supplierCash+customerLoanCash+salesmanLoanCash-explicitExpenses;
-    final position=receivable+stock+cash-payable-capital;
+    final owedToMe=receivable+salesmanLoans;
+    final position=owedToMe+stock+cash-payable-capital;
 
     final productReport=await db.rawQuery(
       'SELECT p.name,p.stock,'
@@ -137,7 +138,7 @@ class _ReportsPageState extends State<ReportsPage> {
       'grossProfit':grossProfit,'totalExpenses':totalExpenses,'netProfit':netProfit,
       'invoiceCount':invoiceCount,'salary':salary,'oil':oil,'mechanic':mechanic,'other':other,
       'allSales':allSales,'allDiscount':allDiscount,'allSalary':allSalary,'allOil':allOil,
-      'allExtra':allExtra,'salesmanLoans':salesmanLoans,'receivable':receivable,'payable':payable,
+      'allExtra':allExtra,'salesmanLoans':salesmanLoans,'receivable':receivable,'owedToMe':owedToMe,'payable':payable,
       'stock':stock,'cash':cash,'capital':capital,'position':position,
       'productReport':productReport,'expenseReport':expenseReport,'salesmanReport':salesmanReport,
     };
@@ -337,10 +338,10 @@ class _ReportsPageState extends State<ReportsPage> {
                     children:[
                       const Text('Business Position Calculation',style:TextStyle(fontSize:19,fontWeight:FontWeight.w900)),
                       const SizedBox(height:7),
-                      const Text('Customer Receivable + Stock + Cash − Supplier Payable − Owner / Partner Money'),
+                      const Text('Customer + Salesman Receivable + Stock + Cash − Supplier Payable − Owner / Partner Money'),
                       const SizedBox(height:8),
                       Text(
-                        '${_m(x['receivable'])} + ${_m(x['stock'])} + ${_m(x['cash'])} − '
+                        '${_m(x['receivable'])} + ${_m(x['salesmanLoans'])} + ${_m(x['stock'])} + ${_m(x['cash'])} − '
                         '${_m(x['payable'])} − ${_m(x['capital'])} = ${_m(x['position'])}',
                         style:const TextStyle(fontWeight:FontWeight.w900,fontSize:17),
                       ),

@@ -424,7 +424,7 @@ class _DashboardPageState extends State<DashboardPage> {
     children:[
       _kpi(context,'My Stock',x['stock'],Icons.inventory_2_outlined),
       _kpi(context,'My Cash',x['cash'],Icons.payments_outlined),
-      _kpi(context,'Owed To Me',x['receivable'],Icons.call_received_rounded),
+      _kpi(context,'Owed To Me',x['owedToMe'],Icons.call_received_rounded),
       _kpi(context,'I Owe',x['payable'],Icons.call_made_rounded),
       _kpi(context,'Net Business Worth',x['position'],Icons.account_balance_rounded),
       Card(

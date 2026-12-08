@@ -571,48 +571,6 @@ class _CashBookPageState extends State<CashBookPage> {
       });
     }
 
-    final supplierTx=await db.query('supplier_transactions');
-    for(final x in supplierTx) {
-      final payment=x['type']=='payment';
-      out.add({
-        'date':x['business_date']??x['created_at'],
-        'type':payment?'Supplier Paid':'Supplier Received',
-        'ref':x['id'],
-        'in':payment?0.0:_n(x['amount']),
-        'out':payment?_n(x['amount']):0.0,
-        'note':x['note']??'',
-      });
-    }
-
-    final customerLoans=await db.query('customer_loans');
-    for(final x in customerLoans) {
-      final given=x['type']=='loan';
-      out.add({
-        'date':x['business_date']??x['created_at'],
-        'type':given?'Customer Loan Given':'Customer Loan Received',
-        'ref':x['id'],
-        'in':given?0.0:_n(x['amount']),
-        'out':given?_n(x['amount']):0.0,
-        'note':x['note']??'',
-      });
-    }
-
-    final salesmanLoans=await db.rawQuery(
-      "SELECT * FROM salesman_loans "
-      "WHERE COALESCE(source,'manual') NOT IN ('sale_due','sale_recovery','opening')",
-    );
-    for(final x in salesmanLoans) {
-      final given=x['type']=='loan';
-      out.add({
-        'date':x['business_date']??x['created_at'],
-        'type':given?'Salesman Loan Given':'Salesman Loan Received',
-        'ref':x['id'],
-        'in':given?0.0:_n(x['amount']),
-        'out':given?_n(x['amount']):0.0,
-        'note':x['note']??'',
-      });
-    }
-
     final expenses=await db.query('expenses');
     for(final x in expenses) {
       out.add({
@@ -696,141 +654,202 @@ class _CashBookPageState extends State<CashBookPage> {
 
   @override
   Widget build(BuildContext context)=>Scaffold(
-    appBar:AppBar(title:const Text('Cash Book')),
+    appBar:AppBar(
+      title:const Text('Cash Book',style:TextStyle(fontWeight:FontWeight.w900)),
+      actions:[
+        IconButton(
+          tooltip:'Print Cash Book',
+          onPressed:()=>future.then(printBook),
+          icon:const Icon(Icons.print_rounded),
+        ),
+      ],
+    ),
     body:FutureBuilder<List<Map<String,Object?>>>(
       future:future,
       builder:(context,snapshot) {
+        if(snapshot.hasError) return Center(child:Text('Unable to load Cash Book: ${snapshot.error}'));
         if(!snapshot.hasData) return const Center(child:CircularProgressIndicator());
         final all=snapshot.data!;
         final rows=_filtered(all);
         final cashIn=rows.fold<double>(0,(a,x)=>a+_n(x['in']));
         final cashOut=rows.fold<double>(0,(a,x)=>a+_n(x['out']));
         final balance=cashIn-cashOut;
-        return ListView(
-          padding:QamvioUi.pagePadding,
-          children:[
-            const Text('Cash Book',style:TextStyle(fontSize:26,fontWeight:FontWeight.w900)),
-            const SizedBox(height:8),
-            Container(
-              padding:const EdgeInsets.all(12),
-              decoration:BoxDecoration(
-                color:const Color(0xFFEFF6FF),
-                borderRadius:BorderRadius.circular(10),
-                border:Border.all(color:const Color(0xFFBFDBFE)),
+        final cs=Theme.of(context).colorScheme;
+        return RefreshIndicator(
+          onRefresh:() async { setState(()=>future=_load()); await future; },
+          child:ListView(
+            physics:const AlwaysScrollableScrollPhysics(),
+            padding:const EdgeInsets.fromLTRB(16,12,16,100),
+            children:[
+              Container(
+                padding:const EdgeInsets.all(20),
+                decoration:BoxDecoration(
+                  gradient:const LinearGradient(
+                    colors:[Color(0xFF102A56),Color(0xFF2456A6),Color(0xFF287EAA)],
+                    begin:Alignment.topLeft,end:Alignment.bottomRight,
+                  ),
+                  borderRadius:BorderRadius.circular(26),
+                  boxShadow:const [BoxShadow(color:Color(0x222456A6),blurRadius:22,offset:Offset(0,9))],
+                ),
+                child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+                  Row(children:[
+                    Container(
+                      padding:const EdgeInsets.all(11),
+                      decoration:BoxDecoration(color:Colors.white.withValues(alpha:.14),borderRadius:BorderRadius.circular(15)),
+                      child:const Icon(Icons.account_balance_wallet_rounded,color:Colors.white,size:25),
+                    ),
+                    const SizedBox(width:12),
+                    const Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+                      Text('QAMVIO • CASH CONTROL',style:TextStyle(color:Color(0xFFD8E7FF),fontSize:10,fontWeight:FontWeight.w800,letterSpacing:1.3)),
+                      SizedBox(height:3),
+                      Text('Real cash movements',style:TextStyle(color:Colors.white,fontSize:20,fontWeight:FontWeight.w900)),
+                    ])),
+                    IconButton(
+                      tooltip:'Print report',
+                      onPressed:()=>printBook(all),
+                      icon:const Icon(Icons.ios_share_rounded,color:Colors.white),
+                    ),
+                  ]),
+                  const SizedBox(height:20),
+                  Text('NET CASH MOVEMENT',style:TextStyle(color:Colors.white.withValues(alpha:.75),fontSize:11,fontWeight:FontWeight.w800,letterSpacing:1.1)),
+                  const SizedBox(height:5),
+                  Text(_money(balance),maxLines:1,overflow:TextOverflow.ellipsis,
+                    style:const TextStyle(color:Colors.white,fontSize:30,fontWeight:FontWeight.w900)),
+                  const SizedBox(height:6),
+                  Text('Based on recorded cash only',style:TextStyle(color:Colors.white.withValues(alpha:.78),fontSize:12)),
+                ]),
               ),
-              child:const Text(
-                'Automatic cash ledger built from Sales, Purchases, Loans, Supplier Payments and Expenses. '
-                'Automatic invoice due/recovery entries are not double-counted.',
+              const SizedBox(height:14),
+              Row(children:[
+                Expanded(child:_summary(context,'Cash In',cashIn,QamvioUi.success,Icons.south_west_rounded)),
+                const SizedBox(width:10),
+                Expanded(child:_summary(context,'Cash Out',cashOut,QamvioUi.danger,Icons.north_east_rounded)),
+              ]),
+              const SizedBox(height:14),
+              Container(
+                padding:const EdgeInsets.all(14),
+                decoration:BoxDecoration(
+                  color:cs.surfaceContainerHighest.withValues(alpha:.55),
+                  borderRadius:BorderRadius.circular(18),
+                  border:Border.all(color:cs.outlineVariant.withValues(alpha:.55)),
+                ),
+                child:Row(crossAxisAlignment:CrossAxisAlignment.start,children:[
+                  Icon(Icons.info_outline_rounded,color:cs.primary,size:20),
+                  const SizedBox(width:10),
+                  const Expanded(child:Text(
+                    'Only actual cash received or paid appears here. Customer, salesman and supplier balance adjustments do not change cash.',
+                    style:TextStyle(fontSize:12,height:1.4,fontWeight:FontWeight.w500),
+                  )),
+                ]),
               ),
-            ),
-            const SizedBox(height:10),
-            Wrap(
-              spacing:8,
-              runSpacing:8,
-              crossAxisAlignment:WrapCrossAlignment.end,
-              children:[
-                SizedBox(
-                  width:150,
-                  child:InkWell(
-                    onTap:()=>_pick(true),
-                    child:InputDecorator(
-                      decoration:const InputDecoration(labelText:'From'),
-                      child:Text(from==null?'All':_day(from!)),
-                    ),
+              const SizedBox(height:16),
+              TextField(
+                controller:search,
+                decoration:InputDecoration(
+                  hintText:'Search cash movements...',
+                  prefixIcon:const Icon(Icons.search_rounded),
+                  suffixIcon:search.text.isEmpty?null:IconButton(
+                    onPressed:search.clear,icon:const Icon(Icons.close_rounded),
                   ),
+                  filled:true,
+                  fillColor:cs.surface,
+                  border:OutlineInputBorder(borderRadius:BorderRadius.circular(16),borderSide:BorderSide.none),
                 ),
-                SizedBox(
-                  width:150,
-                  child:InkWell(
-                    onTap:()=>_pick(false),
-                    child:InputDecorator(
-                      decoration:const InputDecoration(labelText:'To'),
-                      child:Text(to==null?'All':_day(to!)),
-                    ),
-                  ),
-                ),
-                SizedBox(
-                  width:260,
-                  child:TextField(
-                    controller:search,
-                    decoration:const InputDecoration(
-                      labelText:'Search',
-                      hintText:'Type, reference, note...',
-                    ),
-                  ),
-                ),
-                OutlinedButton(
-                  onPressed:()=>setState(() { from=null; to=null; search.clear(); }),
-                  child:const Text('Refresh'),
-                ),
+              ),
+              const SizedBox(height:10),
+              Wrap(spacing:8,runSpacing:8,children:[
+                _dateFilter(context,'From',from,()=>_pick(true)),
+                _dateFilter(context,'To',to,()=>_pick(false)),
                 OutlinedButton.icon(
-                  onPressed:()=>printBook(all),
-                  icon:const Icon(Icons.print_outlined),
-                  label:const Text('Print'),
+                  onPressed:()=>setState(() { from=null; to=null; search.clear(); }),
+                  icon:const Icon(Icons.filter_alt_off_rounded,size:17),
+                  label:const Text('Clear filters'),
                 ),
-              ],
-            ),
-            const SizedBox(height:12),
-            Row(
-              children:[
-                Expanded(child:_summary(context,'Cash In',cashIn,QamvioUi.success)),
-                const SizedBox(width:8),
-                Expanded(child:_summary(context,'Cash Out',cashOut,QamvioUi.danger)),
-                const SizedBox(width:8),
-                Expanded(child:_summary(context,'Net Cash Movement',balance,Theme.of(context).colorScheme.primary)),
-              ],
-            ),
-            const SizedBox(height:14),
-            Card(
-              child:SingleChildScrollView(
-                scrollDirection:Axis.horizontal,
-                child:DataTable(
-                  columns:const [
-                    DataColumn(label:Text('Date')),
-                    DataColumn(label:Text('Type')),
-                    DataColumn(label:Text('Reference')),
-                    DataColumn(label:Text('Cash In'),numeric:true),
-                    DataColumn(label:Text('Cash Out'),numeric:true),
-                    DataColumn(label:Text('Running Balance'),numeric:true),
-                    DataColumn(label:Text('Note')),
-                  ],
-                  rows:[
-                    for(final x in rows)
-                      DataRow(cells:[
-                        DataCell(Text(x['date'].toString().split('T').first)),
-                        DataCell(Text(x['type'].toString())),
-                        DataCell(Text(x['ref']?.toString()??'')),
-                        DataCell(Text(_money(x['in']),style:const TextStyle(color:QamvioUi.success,fontWeight:FontWeight.w800))),
-                        DataCell(Text(_money(x['out']),style:const TextStyle(color:QamvioUi.danger,fontWeight:FontWeight.w800))),
-                        DataCell(Text(_money(x['balance']),style:const TextStyle(fontWeight:FontWeight.w900))),
-                        DataCell(Text(x['note']?.toString()??'')),
-                      ]),
-                  ],
-                ),
-              ),
-            ),
-          ],
+              ]),
+              const SizedBox(height:18),
+              Row(children:[
+                const Expanded(child:Text('Transaction history',style:TextStyle(fontSize:18,fontWeight:FontWeight.w900))),
+                Text('${rows.length} entries',style:TextStyle(color:cs.onSurfaceVariant,fontSize:12,fontWeight:FontWeight.w700)),
+              ]),
+              const SizedBox(height:10),
+              if(rows.isEmpty)
+                Container(
+                  padding:const EdgeInsets.symmetric(vertical:34,horizontal:20),
+                  decoration:BoxDecoration(color:cs.surface,borderRadius:BorderRadius.circular(20),border:Border.all(color:cs.outlineVariant)),
+                  child:Column(children:[
+                    Icon(Icons.receipt_long_rounded,size:38,color:cs.onSurfaceVariant),
+                    const SizedBox(height:10),
+                    const Text('No cash movements yet',style:TextStyle(fontWeight:FontWeight.w900,fontSize:16)),
+                    const SizedBox(height:5),
+                    Text('When you record real cash received or paid, it will appear here.',textAlign:TextAlign.center,style:TextStyle(color:cs.onSurfaceVariant,fontSize:12)),
+                  ]),
+                )
+              else
+                ...rows.reversed.map((x)=>_cashMovementTile(context,x)),
+            ],
+          ),
         );
       },
     ),
   );
 
-  Widget _summary(BuildContext context,String label,double value,Color color)=>Card(
-    child:Padding(
-      padding:const EdgeInsets.all(12),
-      child:Column(
-        crossAxisAlignment:CrossAxisAlignment.start,
-        children:[
-          Text(label,style:Theme.of(context).textTheme.bodySmall),
-          const SizedBox(height:4),
-          Text(
-            _money(value),
-            maxLines:1,
-            overflow:TextOverflow.ellipsis,
-            style:TextStyle(fontWeight:FontWeight.w900,fontSize:17,color:color),
-          ),
-        ],
+  Widget _dateFilter(BuildContext context,String label,DateTime? value,VoidCallback onTap)=>OutlinedButton.icon(
+    onPressed:onTap,
+    icon:const Icon(Icons.calendar_month_rounded,size:16),
+    label:Text('$label: ${value==null?'All':_day(value)}'),
+  );
+
+  Widget _cashMovementTile(BuildContext context,Map<String,Object?> x) {
+    final incoming=_n(x['in'])>0;
+    final amount=incoming?_n(x['in']):_n(x['out']);
+    final color=incoming?QamvioUi.success:QamvioUi.danger;
+    final cs=Theme.of(context).colorScheme;
+    return Card(
+      elevation:0,
+      margin:const EdgeInsets.only(bottom:9),
+      shape:RoundedRectangleBorder(
+        borderRadius:BorderRadius.circular(18),
+        side:BorderSide(color:cs.outlineVariant.withValues(alpha:.55)),
       ),
+      child:Padding(
+        padding:const EdgeInsets.all(14),
+        child:Row(children:[
+          Container(
+            width:42,height:42,
+            decoration:BoxDecoration(color:color.withValues(alpha:.10),borderRadius:BorderRadius.circular(13)),
+            child:Icon(incoming?Icons.south_west_rounded:Icons.north_east_rounded,color:color),
+          ),
+          const SizedBox(width:12),
+          Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+            Text(x['type'].toString(),maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(fontWeight:FontWeight.w800,fontSize:13)),
+            const SizedBox(height:4),
+            Text('${x['date'].toString().split('T').first} • ${x['ref']??''}',maxLines:1,overflow:TextOverflow.ellipsis,style:TextStyle(color:cs.onSurfaceVariant,fontSize:11)),
+            if((x['note']??'').toString().trim().isNotEmpty) ...[
+              const SizedBox(height:3),
+              Text(x['note'].toString(),maxLines:2,overflow:TextOverflow.ellipsis,style:TextStyle(color:cs.onSurfaceVariant,fontSize:11)),
+            ],
+          ])),
+          const SizedBox(width:8),
+          Column(crossAxisAlignment:CrossAxisAlignment.end,children:[
+            Text('${incoming?'+':'−'}${_money(amount)}',style:TextStyle(color:color,fontWeight:FontWeight.w900,fontSize:13)),
+            const SizedBox(height:4),
+            Text('Bal. ${_money(x['balance'])}',style:TextStyle(color:cs.onSurfaceVariant,fontSize:10,fontWeight:FontWeight.w600)),
+          ]),
+        ]),
+      ),
+    );
+  }
+
+  Widget _summary(BuildContext context,String label,double value,Color color,IconData icon)=>Card(
+    elevation:0,
+    shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(18),side:BorderSide(color:Theme.of(context).colorScheme.outlineVariant.withValues(alpha:.55))),
+    child:Padding(
+      padding:const EdgeInsets.all(14),
+      child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+        Row(children:[Icon(icon,color:color,size:17),const SizedBox(width:7),Text(label,style:Theme.of(context).textTheme.labelMedium?.copyWith(fontWeight:FontWeight.w800))]),
+        const SizedBox(height:8),
+        Text(_money(value),maxLines:1,overflow:TextOverflow.ellipsis,style:TextStyle(fontWeight:FontWeight.w900,fontSize:18,color:color)),
+      ]),
     ),
   );
 }

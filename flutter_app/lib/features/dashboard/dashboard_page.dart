@@ -253,13 +253,24 @@ class _DashboardPageState extends State<DashboardPage> {
     return Scaffold(
       drawer:V15NavigationDrawer(onNavigate:_go,strings:strings),
       appBar:AppBar(
-        centerTitle:true,
-        title:const Text('QAMVIO POS',style:TextStyle(fontWeight:FontWeight.w800)),
+        toolbarHeight:72,
+        titleSpacing:4,
+        title:Column(
+          crossAxisAlignment:CrossAxisAlignment.start,
+          mainAxisSize:MainAxisSize.min,
+          children:[
+            const Text('QAMVIO',style:TextStyle(fontSize:20,fontWeight:FontWeight.w900,letterSpacing:.5)),
+            Text('BUSINESS MANAGEMENT',style:TextStyle(
+              fontSize:9,fontWeight:FontWeight.w800,letterSpacing:1.25,
+              color:Theme.of(context).colorScheme.onSurfaceVariant,
+            )),
+          ],
+        ),
         actions:[
           IconButton(
             tooltip:'WhatsApp all debts / report',
             onPressed:shareBusinessReport,
-            icon:const Icon(Icons.chat_rounded),
+            icon:const Icon(Icons.chat_bubble_outline_rounded),
           ),
           PopupMenuButton<AppLanguage>(
             tooltip:strings.t('language'),
@@ -272,51 +283,68 @@ class _DashboardPageState extends State<DashboardPage> {
               PopupMenuItem(value:AppLanguage.urdu,child:Text('اردو')),
             ],
           ),
+          const SizedBox(width:6),
         ],
       ),
       body:FutureBuilder<Map<String,dynamic>>(
         future:future,
         builder:(context,snapshot) {
+          if(snapshot.hasError) {
+            return Center(child:Padding(
+              padding:const EdgeInsets.all(28),
+              child:Column(mainAxisSize:MainAxisSize.min,children:[
+                const Icon(Icons.cloud_off_rounded,size:42,color:QamvioUi.danger),
+                const SizedBox(height:12),
+                const Text('Could not load dashboard data',style:TextStyle(fontWeight:FontWeight.w800)),
+                const SizedBox(height:12),
+                FilledButton.icon(onPressed:refresh,icon:const Icon(Icons.refresh),label:const Text('Try again')),
+              ]),
+            ));
+          }
           if(!snapshot.hasData) return const Center(child:CircularProgressIndicator());
           final x=snapshot.data!;
           return RefreshIndicator(
             onRefresh:refresh,
             child:ListView(
               physics:const AlwaysScrollableScrollPhysics(),
-              padding:const EdgeInsets.fromLTRB(16,14,16,96),
+              padding:const EdgeInsets.fromLTRB(16,10,16,100),
               children:[
-                _hero(context),
-                const SizedBox(height:18),
-                const _Section("Today's Summary"),
+                _hero(context,x),
+                const SizedBox(height:20),
+                const _Section('Quick Actions'),
+                _quickActions(context),
+                const SizedBox(height:20),
+                const _Section("Today's Performance"),
                 _today(context,x),
                 const SizedBox(height:14),
                 _businessPosition(context,x),
-                const SizedBox(height:14),
-                _sevenDaySales(context,x),
-                const SizedBox(height:18),
-                const _Section('Financial Overview'),
+                const SizedBox(height:20),
+                const _Section('Financial Position'),
                 _ownerSummary(context,x),
-                const SizedBox(height:12),
-                const _Section('Business Totals'),
-                _secondaryHighlights(context,x),
+                const SizedBox(height:20),
+                const _Section('Sales Performance'),
+                _sevenDaySales(context,x),
                 const SizedBox(height:12),
                 const _Section('This Week vs Last Week'),
                 _week(context,x),
-                const SizedBox(height:12),
-                const _Section('Visual Analytics'),
+                const SizedBox(height:20),
+                const _Section('Business Overview'),
+                _secondaryHighlights(context,x),
+                const SizedBox(height:18),
+                const _Section('Business Analytics'),
                 _analytics(context,x),
                 const SizedBox(height:12),
                 _lowStock(context,x),
-                const SizedBox(height:12),
+                const SizedBox(height:18),
                 const _Section("Today's Activity"),
                 _activityTable(context,x['todayActivity'] as List<Map<String,Object?>>,today:true),
-                const SizedBox(height:12),
+                const SizedBox(height:18),
                 const _Section('Recent Activity'),
                 _activityTable(context,x['recent'] as List<Map<String,Object?>>,today:false),
-                const SizedBox(height:12),
+                const SizedBox(height:18),
                 const _Section('Top Customer Dues'),
                 _dueList(context,x['topCustomers'] as List<Map<String,Object?>>,'balance'),
-                const SizedBox(height:12),
+                const SizedBox(height:18),
                 const _Section('Top Salesman Dues'),
                 _dueList(context,x['topSalesmen'] as List<Map<String,Object?>>,'balance'),
               ],
@@ -327,34 +355,66 @@ class _DashboardPageState extends State<DashboardPage> {
     );
   }
 
-  Widget _hero(BuildContext context)=>Container(
-    padding:const EdgeInsets.fromLTRB(18,20,18,18),
+  Widget _hero(BuildContext context,Map<String,dynamic> x)=>Container(
+    padding:const EdgeInsets.fromLTRB(20,20,20,18),
     decoration:BoxDecoration(
       gradient:const LinearGradient(
-        colors:[Color(0xFF102A56),Color(0xFF2456A6),Color(0xFF287EAA)],
+        colors:[Color(0xFF101D36),Color(0xFF183B68),Color(0xFF245A83)],
         begin:Alignment.topLeft,end:Alignment.bottomRight,
       ),
-      borderRadius:BorderRadius.circular(25),
-      boxShadow:const [BoxShadow(color:Color(0x222456A6),blurRadius:22,offset:Offset(0,9))],
+      borderRadius:BorderRadius.circular(24),
+      boxShadow:const [BoxShadow(color:Color(0x24101D36),blurRadius:24,offset:Offset(0,10))],
     ),
     child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
       Row(children:[
-        Expanded(child:Text(DateFormat('EEE, d MMM yyyy').format(now),
-          style:const TextStyle(color:Colors.white,fontSize:16,fontWeight:FontWeight.w800))),
-        Text(DateFormat('HH:mm').format(now),
-          style:const TextStyle(color:Colors.white,fontSize:16,fontWeight:FontWeight.w800)),
+        const Expanded(child:Text('TODAY AT A GLANCE',style:TextStyle(
+          color:Color(0xFFB8C8DD),fontSize:10,fontWeight:FontWeight.w900,letterSpacing:1.5,
+        ))),
+        Container(
+          padding:const EdgeInsets.symmetric(horizontal:10,vertical:6),
+          decoration:BoxDecoration(color:Colors.white.withValues(alpha:.10),borderRadius:BorderRadius.circular(30)),
+          child:const Row(mainAxisSize:MainAxisSize.min,children:[
+            Icon(Icons.circle,size:7,color:Color(0xFF55D6A5)),
+            SizedBox(width:6),
+            Text('OFFLINE READY',style:TextStyle(color:Colors.white,fontSize:9,fontWeight:FontWeight.w800,letterSpacing:.6)),
+          ]),
+        ),
       ]),
-      const SizedBox(height:9),
-      const Row(children:[
-        Icon(Icons.circle,color:Color(0xFF62D6C7),size:9),
-        SizedBox(width:7),
-        Text('Offline ready · Local encrypted data',
-          style:TextStyle(color:Color(0xFFD5D9EF),fontSize:12,fontWeight:FontWeight.w500)),
-      ]),
+      const SizedBox(height:16),
+      Text(DateFormat('EEEE, d MMMM yyyy').format(now),style:const TextStyle(
+        color:Color(0xFFD6E2F0),fontSize:12,fontWeight:FontWeight.w600,
+      )),
+      const SizedBox(height:8),
+      const Text('Net Sales',style:TextStyle(color:Color(0xFFB8C8DD),fontSize:13,fontWeight:FontWeight.w600)),
+      const SizedBox(height:3),
+      Text(_m(x['todaySales']),maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(
+        color:Colors.white,fontSize:31,fontWeight:FontWeight.w900,letterSpacing:-.8,
+      )),
       const SizedBox(height:18),
-      _quickActions(context),
+      Container(height:1,color:Colors.white.withValues(alpha:.15)),
+      const SizedBox(height:14),
+      Row(children:[
+        Expanded(child:_heroMetric('CASH RECEIVED',x['todayCash'],Icons.south_west_rounded)),
+        Container(width:1,height:36,color:Colors.white.withValues(alpha:.18)),
+        const SizedBox(width:14),
+        Expanded(child:_heroMetric('EST. PROFIT',x['todayProfit'],Icons.trending_up_rounded)),
+      ]),
     ]),
   );
+
+  Widget _heroMetric(String label,dynamic value,IconData icon)=>Row(children:[
+    Container(
+      width:34,height:34,
+      decoration:BoxDecoration(color:Colors.white.withValues(alpha:.12),borderRadius:BorderRadius.circular(11)),
+      child:Icon(icon,color:const Color(0xFFBFE8E2),size:18),
+    ),
+    const SizedBox(width:9),
+    Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+      Text(label,style:const TextStyle(color:Color(0xFFB8C8DD),fontSize:8,fontWeight:FontWeight.w900,letterSpacing:.7)),
+      const SizedBox(height:3),
+      Text(_m(value),maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(color:Colors.white,fontSize:14,fontWeight:FontWeight.w900)),
+    ])),
+  ]);
 
   Widget _quickActions(BuildContext context)=>GridView.count(
     crossAxisCount:3,
@@ -363,13 +423,13 @@ class _DashboardPageState extends State<DashboardPage> {
     physics:const NeverScrollableScrollPhysics(),
     mainAxisSpacing:9,
     crossAxisSpacing:9,
-    childAspectRatio:1.42,
+    childAspectRatio:1.28,
     children:[
       for(final t in <(IconData,String,AppPage,Widget)>[
         (Icons.add_shopping_cart_rounded,'New Sale',AppPage.saleInvoice,const SalesPage()),
-        (Icons.inventory_2_rounded,'Add Product',AppPage.products,const ProductsPage()),
-        (Icons.groups_rounded,'Add Customer',AppPage.customers,const PartyPage(type:PartyType.customer)),
-        (Icons.receipt_long_rounded,'Expense',AppPage.expenses,const ExpensesPage()),
+        (Icons.inventory_2_rounded,'Products',AppPage.products,const ProductsPage()),
+        (Icons.groups_rounded,'Customers',AppPage.customers,const PartyPage(type:PartyType.customer)),
+        (Icons.receipt_long_rounded,'Expenses',AppPage.expenses,const ExpensesPage()),
         (Icons.analytics_rounded,'Reports',AppPage.reports,const ReportsPage()),
         (Icons.settings_rounded,'Settings',AppPage.safetyCenter,const SafetyCenterPage()),
       ])
@@ -378,21 +438,23 @@ class _DashboardPageState extends State<DashboardPage> {
     ],
   );
 
-  Widget _quickTile(BuildContext context,IconData icon,String label,AppPage page,Widget widget)=>Material(
-    color:Colors.white.withValues(alpha:.13),
-    borderRadius:BorderRadius.circular(17),
+  Widget _quickTile(BuildContext context,IconData icon,String label,AppPage page,Widget widget)=>Card(
     child:InkWell(
       borderRadius:BorderRadius.circular(17),
       onTap:()=>_go(page,widget),
-      child:Center(child:Padding(
-        padding:const EdgeInsets.symmetric(horizontal:5,vertical:9),
+      child:Padding(
+        padding:const EdgeInsets.symmetric(horizontal:5,vertical:12),
         child:Column(mainAxisAlignment:MainAxisAlignment.center,children:[
-          Icon(icon,color:Colors.white,size:21),
-          const SizedBox(height:7),
-          Text(label,maxLines:2,textAlign:TextAlign.center,overflow:TextOverflow.ellipsis,
-            style:const TextStyle(color:Colors.white,fontSize:11,fontWeight:FontWeight.w800)),
+          Container(
+            width:39,height:39,
+            decoration:BoxDecoration(color:const Color(0xFFEAF1FA),borderRadius:BorderRadius.circular(13)),
+            child:Icon(icon,color:const Color(0xFF234D7D),size:20),
+          ),
+          const SizedBox(height:8),
+          Text(label,maxLines:1,textAlign:TextAlign.center,overflow:TextOverflow.ellipsis,
+            style:const TextStyle(fontSize:10,fontWeight:FontWeight.w800,color:Color(0xFF243247))),
         ]),
-      )),
+      ),
     ),
   );
 
@@ -672,29 +734,24 @@ class _DashboardPageState extends State<DashboardPage> {
   );
 
   Widget _kpi(BuildContext context,String label,dynamic value,IconData icon)=>Card(
-    elevation:0,
-    shape:RoundedRectangleBorder(
-      borderRadius:BorderRadius.circular(19),
-      side:BorderSide(color:Theme.of(context).colorScheme.outlineVariant.withValues(alpha:.55)),
-    ),
-    child:Padding(padding:const EdgeInsets.all(14),
+    child:Padding(
+      padding:const EdgeInsets.fromLTRB(13,14,13,13),
       child:Column(crossAxisAlignment:CrossAxisAlignment.start,mainAxisAlignment:MainAxisAlignment.center,children:[
         Row(children:[
-          Container(width:35,height:35,
-            decoration:BoxDecoration(
-              gradient:const LinearGradient(colors:[Color(0xFFE7F1FF),Color(0xFFD9F1F3)]),
-              borderRadius:BorderRadius.circular(12),
-            ),
-            child:Icon(icon,size:18,color:const Color(0xFF2456A6))),
+          Container(
+            width:34,height:34,
+            decoration:BoxDecoration(color:const Color(0xFFEAF1FA),borderRadius:BorderRadius.circular(11)),
+            child:Icon(icon,size:18,color:const Color(0xFF234D7D)),
+          ),
           const Spacer(),
-          Icon(Icons.trending_up_rounded,size:17,color:Theme.of(context).colorScheme.outlineVariant),
+          const Icon(Icons.more_horiz_rounded,size:18,color:Color(0xFF98A2B3)),
         ]),
-        const SizedBox(height:11),
+        const SizedBox(height:12),
         Text(_m(value),maxLines:1,overflow:TextOverflow.ellipsis,
-          style:Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight:FontWeight.w900,letterSpacing:-.5)),
+          style:Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight:FontWeight.w900,letterSpacing:-.5,color:const Color(0xFF172B45))),
         const SizedBox(height:4),
         Text(label,maxLines:2,overflow:TextOverflow.ellipsis,
-          style:Theme.of(context).textTheme.bodySmall?.copyWith(fontWeight:FontWeight.w700,color:Theme.of(context).colorScheme.onSurfaceVariant)),
+          style:Theme.of(context).textTheme.bodySmall?.copyWith(fontWeight:FontWeight.w700,color:const Color(0xFF66758A))),
       ]),
     ),
   );

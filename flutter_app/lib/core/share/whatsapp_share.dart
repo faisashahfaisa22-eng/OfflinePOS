@@ -60,7 +60,7 @@ class WhatsAppShare {
       ..writeln('Total sales: ${money(t['total'])}')
       ..writeln('Invoice received: ${money(t['paid'])}')
       ..writeln('Invoice due: ${money(invoiceDue)}')
-      ..writeln('Manual loan balance: ${money(manualLoan)}')
+      ..writeln('Loan balance (manual + opening): ${money(manualLoan)}')
       ..writeln('Total outstanding: ${money(outstanding)}')
       ..writeln();
 
@@ -243,7 +243,7 @@ class WhatsAppShare {
       ..writeln('Customer receivables: ${money(customerBalance)}')
       ..writeln('Sales invoice due: ${money(x['due'])}')
       ..writeln('Salesman invoice due: ${money(salesmanInvoiceDue)}')
-      ..writeln('Salesman manual loans: ${money(salesmanManualLoan)}')
+      ..writeln('Salesman manual + opening loans: ${money(salesmanManualLoan)}')
       ..writeln('Salesman total outstanding: ${money(salesmanOutstanding)}')
       ..writeln('Supplier payable balance: ${money(supplierBalance)}')
       ..writeln('Supplier purchase due: ${money(x['supplierDue'])}')

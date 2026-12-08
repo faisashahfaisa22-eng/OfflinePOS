@@ -79,7 +79,7 @@ class _DashboardPageState extends State<DashboardPage> {
     final saleExpenses=await scalar('SELECT COALESCE(SUM(oil+other),0) FROM sales');
     final salesmanLoans=await scalar(
       "SELECT COALESCE(SUM(CASE WHEN type='payment' THEN -amount ELSE amount END),0) "
-      "FROM salesman_loans",
+      "FROM salesman_loans WHERE COALESCE(source,'manual') NOT IN ('sale_due','sale_recovery')",
     );
 
     final cashSales=await scalar('SELECT COALESCE(SUM(paid-oil-other),0) FROM sales');
@@ -94,10 +94,11 @@ class _DashboardPageState extends State<DashboardPage> {
     );
     final salesmanLoanCash=await scalar(
       "SELECT COALESCE(SUM(CASE WHEN type='payment' THEN amount ELSE -amount END),0) "
-      "FROM salesman_loans WHERE COALESCE(source,'manual') NOT IN ('sale_due','sale_recovery')",
+      "FROM salesman_loans WHERE COALESCE(source,'manual') NOT IN ('sale_due','sale_recovery','opening')",
     );
     final cash=cashSales-purchaseCash+supplierCash+customerLoanCash+salesmanLoanCash-explicitExpenses;
-    final position=receivable+stock+cash-payable-capital;
+    final owedToMe=receivable+salesmanLoans;
+    final position=owedToMe+stock+cash-payable-capital;
 
     final todaySales=await scalar('SELECT COALESCE(SUM(total),0) FROM sales WHERE business_date=?',[today]);
     final todayCash=await scalar('SELECT COALESCE(SUM(paid),0) FROM sales WHERE business_date=?',[today]);
@@ -220,7 +221,8 @@ class _DashboardPageState extends State<DashboardPage> {
     if(other>0) mix.add({'category':'Extra','amount':other});
 
     return {
-      'stock':stock,'cash':cash,'receivable':receivable,'payable':payable,
+      'stock':stock,'cash':cash,'receivable':receivable,
+      'owedToMe':owedToMe,'payable':payable,
       'capital':capital,'position':position,'sales':sales,'discounts':discounts,
       'expenses':explicitExpenses+saleExpenses,'salesmanLoans':salesmanLoans,
       'todaySales':todaySales,'todayCash':todayCash,'todayExpenses':todayExp+todaySaleExp,
@@ -422,7 +424,7 @@ class _DashboardPageState extends State<DashboardPage> {
     children:[
       _kpi(context,'My Stock',x['stock'],Icons.inventory_2_outlined),
       _kpi(context,'My Cash',x['cash'],Icons.payments_outlined),
-      _kpi(context,'Owed To Me',x['receivable'],Icons.call_received_rounded),
+      _kpi(context,'Owed To Me',x['owedToMe'],Icons.call_received_rounded),
       _kpi(context,'I Owe',x['payable'],Icons.call_made_rounded),
       _kpi(context,'Net Business Worth',x['position'],Icons.account_balance_rounded),
       Card(
@@ -459,7 +461,8 @@ class _DashboardPageState extends State<DashboardPage> {
       _kpi(context,'Total Net Sales',x['sales'],Icons.point_of_sale_rounded),
       _kpi(context,'Discounts',x['discounts'],Icons.discount_outlined),
       _kpi(context,'Expenses',x['expenses'],Icons.receipt_long_outlined),
-      _kpi(context,'Salesman Loan Outstanding',x['salesmanLoans'],Icons.badge_outlined),
+      _kpi(context,'Customer Receivable',x['receivable'],Icons.groups_outlined),
+      _kpi(context,'Salesman Loans',x['salesmanLoans'],Icons.badge_outlined),
     ],
   );
 
@@ -475,7 +478,7 @@ class _DashboardPageState extends State<DashboardPage> {
       children:[
         const Text('Business Position',style:TextStyle(fontSize:19,fontWeight:FontWeight.w900)),
         const SizedBox(height:6),
-        const Text('Customer Receivable + Stock + Cash − Supplier Payable − Owner / Partner Money'),
+        const Text('Customer + Salesman Receivable + Stock + Cash − Supplier Payable − Owner / Partner Money'),
         const SizedBox(height:12),
         Text(
           _m(x['position']),

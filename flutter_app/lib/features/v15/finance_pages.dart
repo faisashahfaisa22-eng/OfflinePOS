@@ -599,7 +599,7 @@ class _CashBookPageState extends State<CashBookPage> {
 
     final salesmanLoans=await db.rawQuery(
       "SELECT * FROM salesman_loans "
-      "WHERE COALESCE(source,'manual') NOT IN ('sale_due','sale_recovery')",
+      "WHERE COALESCE(source,'manual') NOT IN ('sale_due','sale_recovery','opening')",
     );
     for(final x in salesmanLoans) {
       final given=x['type']=='loan';

@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'package:sqflite_common/sqlite_api.dart';
 import 'package:sqflite_common/utils/utils.dart';
 
+import 'salesman_opening_balance_conversion.dart';
+
 import '../security/crypto_utils.dart';
 import 'database_driver.dart' as database_driver;
 
@@ -653,13 +655,16 @@ class AppDatabase {
     required String type,
     String? note,
     DateTime? businessDate,
+    String source='manual',
   }) async {
     if(amount<=0) throw ArgumentError.value(amount,'amount','Amount must be greater than zero.');
     if(type!='loan'&&type!='payment') throw ArgumentError.value(type,'type','Use loan or payment.');
+    if(source!='manual'&&source!='opening') throw ArgumentError.value(source,'source','Use manual or opening.');
+    if(source=='opening'&&type!='loan') throw ArgumentError.value(type,'type','Opening balance must be a loan.');
     final db=await database;
     final now=DateTime.now().toUtc().toIso8601String();
     final old=await db.query('salesman_loans',where:'id=?',whereArgs:[id],limit:1);
-    if(old.isNotEmpty&&old.first['source']!='manual') {
+    if(old.isNotEmpty&&!['manual','opening'].contains(old.first['source']??'manual')) {
       throw StateError('Automatic invoice ledger entries cannot be edited manually.');
     }
     await db.insert('salesman_loans',{
@@ -668,13 +673,28 @@ class AppDatabase {
       'salesman_id':salesmanId,
       'amount':amount,
       'type':type,
-      'source':'manual',
+      'source':source,
       'linked_sale_id':null,
       'note':note,
       'created_at':old.isEmpty?now:old.first['created_at'],
       'updated_at':now,
       'sync_state':0,
     },conflictAlgorithm:ConflictAlgorithm.replace);
+  }
+
+  Future<Map<String,Object?>> previewManualSalesmanLoansAsOpening() async {
+    final db=await database;
+    final rows=await db.rawQuery(
+      "SELECT COUNT(*) row_count,COALESCE(SUM(amount),0) total_amount "
+      "FROM salesman_loans WHERE COALESCE(source,'manual')='manual' AND type='loan'",
+    );
+    return Map<String,Object?>.from(rows.first);
+  }
+
+  Future<int> markManualSalesmanLoansAsOpening() async {
+    final db=await database;
+    final now=DateTime.now().toUtc().toIso8601String();
+    return db.transaction((txn) => SalesmanOpeningBalanceConversion.apply(txn,now));
   }
 
   Future<void> saveSupplierTransaction({

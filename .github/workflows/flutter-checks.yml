@@ -1,0 +1,30 @@
+name: Flutter checks
+
+on:
+  pull_request:
+    branches:
+      - release/flutter-web-v16
+    paths:
+      - "flutter_app/**"
+      - ".github/workflows/flutter-checks.yml"
+
+jobs:
+  analyze-and-test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: flutter_app
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Install dependencies
+        run: flutter pub get
+      - name: Analyze
+        run: flutter analyze
+      - name: Test
+        run: flutter test

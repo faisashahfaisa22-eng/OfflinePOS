@@ -459,6 +459,54 @@ class _SafetyCenterPageState extends State<SafetyCenterPage> {
     type.dispose();
   }
 
+  Future<void> editOpeningCash() async {
+    final amount=TextEditingController(text:settings['opening_cash']??'0');
+    DateTime date=DateTime.tryParse(settings['opening_cash_date']??'')??DateTime.now();
+    final ok=await showDialog<bool>(
+      context:context,
+      builder:(ctx)=>StatefulBuilder(
+        builder:(ctx,setLocal)=>AlertDialog(
+          title:const Text('Opening Cash'),
+          content:Column(mainAxisSize:MainAxisSize.min,children:[
+            const Text('Enter only the actual cash available when you started using QAMVIO. Enter 0 if there was no cash.'),
+            const SizedBox(height:14),
+            TextField(controller:amount,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'Opening Cash Amount',prefixIcon:Icon(Icons.payments_outlined))),
+            const SizedBox(height:10),
+            ListTile(
+              contentPadding:EdgeInsets.zero,
+              leading:const Icon(Icons.calendar_month_outlined),
+              title:const Text('Opening Date'),
+              subtitle:Text(date.toIso8601String().substring(0,10)),
+              onTap:() async {
+                final picked=await showDatePicker(context:ctx,firstDate:DateTime(2000),lastDate:DateTime(2100),initialDate:date);
+                if(picked!=null) setLocal(()=>date=picked);
+              },
+            ),
+          ]),
+          actions:[
+            TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Cancel')),
+            FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Save Opening Cash')),
+          ],
+        ),
+      ),
+    );
+    if(ok==true) {
+      final value=double.tryParse(amount.text.trim().replaceAll(',',''));
+      if(value==null||value<0) {
+        if(mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Enter a valid amount of 0 or more.')));
+      } else {
+        final db=await AppDatabase.instance.database;
+        final now=DateTime.now().toUtc().toIso8601String();
+        await db.transaction((txn) async {
+          await txn.insert('settings',{'key':'opening_cash','value':value.toString(),'updated_at':now},conflictAlgorithm:ConflictAlgorithm.replace);
+          await txn.insert('settings',{'key':'opening_cash_date','value':date.toIso8601String().substring(0,10),'updated_at':now},conflictAlgorithm:ConflictAlgorithm.replace);
+        });
+        await load();
+      }
+    }
+    amount.dispose();
+  }
+
   Future<void> selfTest() async {
     setState(() => testResult = 'Running…');
     final lines = <String>[];
@@ -653,6 +701,15 @@ class _SafetyCenterPageState extends State<SafetyCenterPage> {
                     onPressed:editBusiness,
                     icon:const Icon(Icons.edit_outlined),
                     label:const Text('Edit Business Setup'),
+                  ),
+                  const Divider(height:24),
+                  _row('Opening Cash',settings['opening_cash']??'0'),
+                  _row('Opening Date',settings['opening_cash_date']??'—'),
+                  const SizedBox(height:8),
+                  OutlinedButton.icon(
+                    onPressed:editOpeningCash,
+                    icon:const Icon(Icons.account_balance_wallet_outlined),
+                    label:const Text('Set Opening Cash'),
                   ),
                 ],
               ),

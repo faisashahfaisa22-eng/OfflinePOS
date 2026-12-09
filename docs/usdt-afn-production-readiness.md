@@ -194,3 +194,44 @@ Obtain written answers from each prospective provider before selecting it:
 - BitGo and Fireblocks remain conditional institutional custody/infrastructure inquiries only; Afghanistan onboarding is not confirmed and may be declined.
 - A USDT custodian alone does not provide AFN collection/payout. QAMVIO needs both sides contractually approved.
 - No production adapter, credentials, live route, customer wallet, or real-funds feature is authorized by this scan. Keep the existing sandbox mock-only.
+
+
+## Product direction update — global USD card-to-USDT (2026-12-09)
+
+**Owner's requested target market:** customers in any country where the complete card-to-crypto flow is lawful and a regulated provider will onboard QAMVIO; **Afghanistan is the first-priority market**, not an excluded market. This is a target-market requirement, not a claim that global availability or Afghanistan onboarding has been approved.
+
+### Requested customer flow
+
+1. Customer chooses a supported country and completes provider-approved identity, sanctions, age, and risk checks.
+2. Customer enters a USD amount and receives a live, expiring quote showing the gross USD charge, card/processing fees, QAMVIO commission, net amount converted, USDT amount, network, and delivery estimate.
+3. Customer pays through a PCI-compliant hosted checkout or tokenized card flow operated by an acquiring/payment partner that has explicitly approved crypto purchases and QAMVIO's business model. QAMVIO must not store raw card numbers or CVV.
+4. The payment partner confirms cleared/eligible funds through authenticated server-to-server events. Authorization alone, a browser redirect, or a screenshot is not proof of settlement.
+5. An approved VASP/liquidity/custody partner executes the USDT purchase and sends USDT to the verified customer wallet on the selected supported network, subject to the provider's finality and compliance controls.
+6. QAMVIO records immutable order, payment, fee, commission, provider, network, and blockchain transaction references and issues a receipt only after independently verified settlement.
+
+### Commercial rule requested by owner
+
+- Target QAMVIO commission: **1%**, displayed transparently before customer confirmation.
+- The commission must be calculated server-side from the agreed contractual fee basis; do not assume whether it is applied to gross USD, net USD, or USDT value until the acquiring and VASP partners approve the pricing schedule.
+- Partner fees, FX conversion, card fees, chargeback reserves, refunds, and network fees must be separately disclosed and reconciled. Never promise a fixed net USDT amount until a firm provider quote is available.
+- The USD settlement destination and commission split must be implemented only through a contractually approved marketplace/split-settlement or treasury arrangement. Do not redirect card proceeds to an unrelated company or third party without the acquirer’s written approval.
+
+### Global provider model — no single-provider assumption
+
+- Use a country-eligibility/routing layer: customer country, card issuing country, currency, customer type, and requested USDT network determine whether checkout is available.
+- Select a card acquirer/payment facilitator that explicitly accepts crypto on-ramp merchants and can legally onboard QAMVIO's actual operating entity. Ordinary international-card acceptance is not enough.
+- Separately select a VASP/OTC liquidity and custody partner that supports the same customer jurisdictions and USDT networks. A card acquirer does not automatically provide USDT liquidity or delivery.
+- Maintain an allowlist of approved country + payment method + asset/network combinations. Deny unavailable or restricted combinations before taking payment; never imply “all countries” are currently supported.
+- Build provider adapters and reconciliation around signed webhooks, idempotency, double-entry accounting, refunds, chargebacks, fraud controls, and daily settlement matching. Keep all secrets server-side.
+
+### Afghanistan-first release gate
+
+Afghanistan must be evaluated as the first launch market. Before accepting Afghan-issued or Afghanistan-resident customer card payments, obtain written confirmation from qualified Afghanistan counsel and the relevant regulator(s) that QAMVIO's exact model is permitted, and written onboarding approval from both the card/acquiring partner and the VASP/liquidity provider for the Afghan entity, customer geography, USD card collection, USDT purchase, custody/transfer, and selected networks. The reported QAMVIO authorization remains owner-reported until the original is securely reviewed and authenticated; do not publish license or authorization documents in GitHub.
+
+### Other countries
+
+Each additional country requires its own legal and provider eligibility review, including the operator's incorporation/operating jurisdictions, customer residence, card-acquiring rules, virtual-asset rules, sanctions, consumer protection, privacy, tax, and chargeback requirements. The platform should support expansion country-by-country, but must not activate a country merely because a card can technically be charged there.
+
+### Explicitly not enabled
+
+This update is a product requirement and technical planning record only. It does **not** add a live card processor, live USD settlement, USDT wallet, exchange execution, customer deposits, or production credentials. The current mock sandbox stays mock-only. No real-funds route may be enabled until all legal, partner, security, and operational gates are documented and separately approved.

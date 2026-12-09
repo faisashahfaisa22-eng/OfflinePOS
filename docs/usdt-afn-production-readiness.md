@@ -288,3 +288,72 @@ This is a public-documentation screen only. It does not establish that any provi
 - **No verified provider among those screened currently confirms the full Afghanistan requirement.** Banxa and Transak are the first two providers worth direct written inquiry; this is a shortlist, not an approval.
 - Do not create a fake live integration or embed guessed endpoints/credentials. Once a provider confirms onboarding and provides its official sandbox specification, implement that adapter in a separate sandbox-only branch with synthetic transactions and tests.
 - The requested 1% fee is technically plausible as a partner markup (Transak documents up to 5%), but the exact settlement and payout mechanism remains unconfirmed.
+
+
+## Non-custodial affiliate / hosted-widget option — Changelly and alternatives (2026-12-09)
+
+This option is a lower-custody product direction, not an automatic regulatory exemption. QAMVIO would refer the customer to a provider-operated checkout/widget; the provider would perform its own card processing, KYC/AML, quote, and crypto delivery to the customer's wallet. QAMVIO should not receive customer card proceeds, hold customer funds, or control private keys in this model. The provider's contract and the laws applying to QAMVIO's referral/marketing activity still require review.
+
+### Changelly public affiliate/widget findings
+
+- Changelly publishes an Affiliate Widget that can be embedded in a website and configured with a referral ID, selected assets, amount, and an optional destination wallet address. Its example uses an iframe; Flutter integration would need to use a provider-approved URL/SDK inside an appropriately secured WebView, subject to Changelly's technical terms and Android/iOS store rules.
+- Changelly's public affiliate page says its RevShare program pays 50% of Changelly's commission for crypto exchanges and **up to 50% of Changelly's commission** for crypto purchases. Its widget page separately advertises **up to 2% of fiat-to-crypto transaction turnover**. These are different descriptions/earning bases; neither guarantees QAMVIO a flat 1% of the customer's gross card payment. Obtain the actual written rate card and contract.
+- Changelly's affiliate FAQ states a $30 equivalent minimum payout and USDT payout (ERC20) for the described RevShare program. It also describes a 90-day referral attribution period. Confirm current payout network, timing, attribution, chargeback/reversal rules and legal payee details in the partner agreement before relying on these terms.
+- Public widget configuration supports an optional destination address. Do not hard-code a QAMVIO wallet or collect a seed phrase/private key. The customer must verify and control the receiving address, and the selected network must be shown clearly before confirmation.
+- Changelly's buy-crypto FAQ says provider availability depends on its underlying fiat providers and that a transaction will not be processed if the customer resides in an unsupported country. The same page lists Afghanistan among the unsupported territories for several underlying providers, including Banxa, MoonPay, Wert and Switchere. Therefore, **Changelly is not confirmed for Afghan-resident customers or Afghan-issued cards** from the public information reviewed. It must provide written country/card/provider confirmation before Afghanistan is enabled.
+
+Official public references:
+- Changelly Affiliate Widget and commission description: https://changelly.com/earn/tools/widget
+- Changelly Earn / affiliate terms and payout FAQ: https://changelly.com/business/earn
+- Changelly buy-crypto country/provider availability FAQ: https://changelly.com/faq/changelly/how-to-buy-crypto/
+- Changelly affiliate application: https://changelly.com/earn/statistics
+
+### Alternatives and current screening
+
+| Provider | Public information reviewed | Afghanistan / QAMVIO decision |
+|---|---|---|
+| **Changelly** | Affiliate widget and RevShare program are publicly documented; up to 2% of F2C turnover is advertised on the widget page, while the Earn page describes a share of provider commission. | Best first affiliate inquiry because a widget and payout terms are publicly described. Afghan customer/card eligibility and QAMVIO partner onboarding are unconfirmed; no activation until written approval. |
+| **Transak** | Official partner terms describe a Web Widget/API and allow partners to charge an additional partner fee through the dashboard. | Technically suitable for a hosted widget and a configurable fee, but Afghanistan eligibility and QAMVIO onboarding remain unconfirmed. |
+| **Wert** | Provides an embeddable fiat on-ramp and partner sandbox; its official service-availability page marks Afghanistan unavailable for fiat on-ramp. | Do not use for Afghanistan customers unless its official country policy changes and provider confirms eligibility in writing. |
+| **Banxa** | Hosted checkout/API handles card payment and crypto delivery; its public country FAQ lists Afghanistan as unsupported. | Do not use for Afghanistan customers based on current published FAQ; ask provider only if there is a formal policy update or a documented exception. |
+| **MoonPay** | Changelly's provider FAQ and MoonPay's own unsupported-country list identify Afghanistan as unsupported. | Do not use for Afghanistan customers. |
+
+References:
+- Transak partner terms: https://transak.com/partner-terms-of-service
+- Transak partner fee setup: https://support.transak.com/en/articles/7845961-how-to-set-the-partner-fee
+- Wert service availability: https://docs.wert.io/docs/service-availability
+- Banxa / Changelly country availability: https://changelly.com/faq/changelly/how-to-buy-crypto/
+- MoonPay unsupported countries: https://support.moonpay.com/en/articles/380968-moonpay-s-unsupported-countries
+
+### Flutter / QAMVIO implementation design — disabled until approval
+
+When a provider approves QAMVIO and supplies official integration instructions:
+
+1. Add an optional **Buy USDT** screen, separate from the offline POS workflows. The screen must clearly say that checkout is operated by the named third-party provider.
+2. Use only the provider's official hosted widget URL or SDK and its approved WebView integration method. Do not guess iframe URLs, construct unsupported deep links, or embed an unapproved web page.
+3. Pass only documented non-secret parameters, such as the provider-issued referral/partner ID and customer-selected asset/fiat amount. A destination wallet address may be passed only if the provider supports it and the customer explicitly enters and confirms it.
+4. Before opening checkout, show the provider name, country availability notice, supported network, estimated fees/commission, wallet-address warning, and a clear external-provider disclosure.
+5. Do not request or store seed phrases, private keys, card numbers, CVV, or provider secret keys. Do not treat a WebView success redirect as proof that a purchase settled.
+6. Affiliate reporting and commission reconciliation must use provider dashboard/reports or authenticated server-side callbacks if the provider officially supplies them. Never calculate earned commission from a client-side callback.
+7. If the provider does not support the customer's country, hide/disable checkout and explain that the service is unavailable. Do not use VPNs, false residency, or a different country selection to bypass restrictions.
+8. Keep the feature online-only and optional; all existing offline POS functions must continue working if the widget cannot load or the device has no internet.
+
+### Required written answers before enabling the widget
+
+Ask Changelly (and any alternative) to confirm:
+
+1. Will you onboard QAMVIO as an affiliate/business partner, given its actual legal entity and operating country?
+2. Can residents of Afghanistan use the widget, and can Afghan-issued Visa/Mastercard cards be accepted for USD purchases? Which exact underlying provider processes each eligible transaction?
+3. Which countries, card-issuing countries, fiat currencies, USDT networks and customer types are eligible today?
+4. What is QAMVIO's exact commission rate and basis: gross transaction turnover, provider fee share, net purchase amount, or another basis? Is 1% of gross USD possible in writing?
+5. What are the payout currency, network, minimum, schedule, attribution period, reversal/chargeback rules, and tax/reporting requirements?
+6. Does the widget permit Flutter Android WebView use and what are the approved domain/app package registration, redirect, callback and security requirements?
+7. Does the provider permit QAMVIO to market this service in each target country, and what disclosures, licensing, and app-store restrictions apply?
+
+### Decision
+
+- Changelly is the first affiliate-widget inquiry candidate because its widget and affiliate model are publicly documented.
+- **No affiliate provider is approved for Afghanistan at this time.** Public documentation indicates material Afghanistan restrictions among Changelly's underlying providers; this must be resolved directly with Changelly.
+- A non-custodial affiliate arrangement reduces QAMVIO's direct custody and payment-processing responsibilities, but it does not automatically remove licensing, marketing, consumer-protection, sanctions, tax, privacy, or app-store obligations.
+- Do not add a live Changelly WebView, referral ID, wallet routing, or production button to the release branch until the partner confirms QAMVIO and customer-country eligibility in writing and provides the approved widget specification.
+- Until then, keep this as documented research only; no live funds, no production credentials, and no customer-facing claim that Afghan card purchases are available.

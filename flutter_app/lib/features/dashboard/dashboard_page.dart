@@ -84,8 +84,10 @@ class _DashboardPageState extends State<DashboardPage> {
 
     final cashSales=await scalar('SELECT COALESCE(SUM(paid-oil-other),0) FROM sales');
     final purchaseCash=await scalar('SELECT COALESCE(SUM(paid),0) FROM purchases');
-    // Cash is based only on real cash transactions. Balance/loan ledgers are not cash.
-    final cash=cashSales-purchaseCash-explicitExpenses;
+    final openingCashRows=await db.query('settings',columns:['value'],where:'key=?',whereArgs:['opening_cash'],limit:1);
+    final openingCash=openingCashRows.isEmpty?0:_d(openingCashRows.first['value']);
+    // Opening cash is the real cash available when QAMVIO started; debt ledgers are not cash.
+    final cash=openingCash+cashSales-purchaseCash-explicitExpenses;
     final owedToMe=receivable+salesmanLoans;
     final position=owedToMe+stock+cash-payable-capital;
 
@@ -210,7 +212,7 @@ class _DashboardPageState extends State<DashboardPage> {
     if(other>0) mix.add({'category':'Extra','amount':other});
 
     return {
-      'stock':stock,'cash':cash,'receivable':receivable,
+      'stock':stock,'cash':cash,'openingCash':openingCash,'receivable':receivable,
       'owedToMe':owedToMe,'payable':payable,
       'capital':capital,'position':position,'sales':sales,'discounts':discounts,
       'expenses':explicitExpenses+saleExpenses,'salesmanLoans':salesmanLoans,
@@ -226,6 +228,81 @@ class _DashboardPageState extends State<DashboardPage> {
     setState(()=>future=_load());
     await future;
   }
+
+  Future<void> showDebtBreakdown() async {
+    final db=await AppDatabase.instance.database;
+    final customers=await db.rawQuery(
+      'SELECT name,phone,balance amount FROM customers WHERE balance>0 ORDER BY balance DESC,name COLLATE NOCASE',
+    );
+    final salesmen=await db.rawQuery(
+      "SELECT sm.name,sm.phone,"
+      "COALESCE((SELECT SUM(s.due-s.recovery) FROM sales s WHERE s.salesman_id=sm.id AND s.customer_id IS NULL),0)+"
+      "COALESCE((SELECT SUM(CASE WHEN l.type='payment' THEN -l.amount ELSE l.amount END) "
+      "FROM salesman_loans l WHERE l.salesman_id=sm.id "
+      "AND COALESCE(l.source,'manual') NOT IN ('sale_due','sale_recovery')),0) amount "
+      "FROM salesmen sm "
+      "WHERE COALESCE((SELECT SUM(s.due-s.recovery) FROM sales s WHERE s.salesman_id=sm.id AND s.customer_id IS NULL),0)+"
+      "COALESCE((SELECT SUM(CASE WHEN l.type='payment' THEN -l.amount ELSE l.amount END) "
+      "FROM salesman_loans l WHERE l.salesman_id=sm.id "
+      "AND COALESCE(l.source,'manual') NOT IN ('sale_due','sale_recovery')),0)>0 "
+      "ORDER BY amount DESC,sm.name COLLATE NOCASE",
+    );
+    if(!mounted) return;
+    await showModalBottomSheet<void>(
+      context:context,
+      isScrollControlled:true,
+      builder:(sheetContext)=>SizedBox(
+        height:MediaQuery.sizeOf(sheetContext).height*.82,
+        child:Column(children:[
+          Padding(
+            padding:const EdgeInsets.fromLTRB(18,16,12,12),
+            child:Row(children:[
+              const Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+                Text('Outstanding Debts',style:TextStyle(fontSize:19,fontWeight:FontWeight.w900)),
+                SizedBox(height:3),
+                Text('Separate balances for every customer and salesman.'),
+              ])),
+              IconButton(onPressed:()=>Navigator.pop(sheetContext),icon:const Icon(Icons.close)),
+            ]),
+          ),
+          const Divider(height:1),
+          Expanded(child:ListView(
+            padding:const EdgeInsets.fromLTRB(16,12,16,24),
+            children:[
+              _debtGroup('Customers',Icons.groups_rounded,customers),
+              const SizedBox(height:14),
+              _debtGroup('Salesmen',Icons.badge_rounded,salesmen),
+              if(customers.isEmpty&&salesmen.isEmpty)
+                const Padding(padding:EdgeInsets.all(24),child:Text('No outstanding debts found.',textAlign:TextAlign.center)),
+            ],
+          )),
+        ]),
+      ),
+    );
+  }
+
+  Widget _debtGroup(String title,IconData icon,List<Map<String,Object?>> rows)=>Card(
+    child:Padding(
+      padding:const EdgeInsets.all(14),
+      child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+        Row(children:[Icon(icon,size:19),const SizedBox(width:8),Text(title,style:const TextStyle(fontWeight:FontWeight.w900,fontSize:16))]),
+        const SizedBox(height:8),
+        if(rows.isEmpty)
+          const Text('No outstanding balance.',style:TextStyle(color:Color(0xFF667085)))
+        else
+          for(var i=0;i<rows.length;i++) ...[
+            ListTile(
+              contentPadding:EdgeInsets.zero,
+              dense:true,
+              title:Text(rows[i]['name']?.toString()??'',style:const TextStyle(fontWeight:FontWeight.w800)),
+              subtitle:Text(rows[i]['phone']?.toString()??''),
+              trailing:Text(_m(rows[i]['amount']),style:const TextStyle(fontWeight:FontWeight.w900,color:QamvioUi.danger)),
+            ),
+            if(i<rows.length-1) const Divider(height:1),
+          ],
+      ]),
+    ),
+  );
 
   Future<void> shareBusinessReport() async {
     try {
@@ -643,6 +720,7 @@ class _DashboardPageState extends State<DashboardPage> {
           _OneBar('Supplier Payable',_d(x['payable'])),
           _OneBar('Salesman Outstanding',_d(x['salesmanLoans'])),
         ],
+        onTap:showDebtBreakdown,
       ),
     ],
   );
@@ -793,15 +871,21 @@ class _DashboardPageState extends State<DashboardPage> {
     );
   }
 
-  Widget _singleBarCard(BuildContext context,String title,List<_OneBar> rows) {
+  Widget _singleBarCard(BuildContext context,String title,List<_OneBar> rows,{VoidCallback? onTap}) {
     final max=rows.fold<double>(0,(m,x)=>x.value.abs()>m?x.value.abs():m);
     return Card(
-      child:Padding(
-        padding:const EdgeInsets.all(14),
-        child:Column(
-          crossAxisAlignment:CrossAxisAlignment.start,
-          children:[
-            Text(title,style:const TextStyle(fontWeight:FontWeight.w900)),
+      child:InkWell(
+        onTap:onTap,
+        borderRadius:BorderRadius.circular(18),
+        child:Padding(
+          padding:const EdgeInsets.all(14),
+          child:Column(
+            crossAxisAlignment:CrossAxisAlignment.start,
+            children:[
+              Row(children:[
+                Expanded(child:Text(title,style:const TextStyle(fontWeight:FontWeight.w900))),
+                if(onTap!=null) const Icon(Icons.open_in_new_rounded,size:16,color:Color(0xFF64748B)),
+              ]),
             const SizedBox(height:10),
             if(rows.isEmpty)
               const Text('No data.')
@@ -827,7 +911,8 @@ class _DashboardPageState extends State<DashboardPage> {
                     ],
                   ),
                 ),
-          ],
+            ],
+          ),
         ),
       ),
     );

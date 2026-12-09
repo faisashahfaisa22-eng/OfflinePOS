@@ -536,6 +536,16 @@ class _CashBookPageState extends State<CashBookPage> {
   Future<List<Map<String,Object?>>> _load() async {
     final db=await AppDatabase.instance.database;
     final out=<Map<String,Object?>>[];
+    final openingRows=await db.query('settings',where:'key IN (?,?)',whereArgs:['opening_cash','opening_cash_date']);
+    var openingCash=0.0;
+    var openingDate=DateTime.now().toIso8601String().substring(0,10);
+    for(final setting in openingRows) {
+      if(setting['key']=='opening_cash') openingCash=_n(setting['value']);
+      if(setting['key']=='opening_cash_date'&&setting['value']!=null) openingDate=setting['value'].toString();
+    }
+    if(openingCash>0) {
+      out.add({'date':openingDate,'type':'Opening Cash','ref':'OPENING','in':openingCash,'out':0.0,'note':'Actual cash available when QAMVIO started.'});
+    }
 
     final sales=await db.query('sales');
     for(final x in sales) {

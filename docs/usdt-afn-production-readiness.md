@@ -235,3 +235,56 @@ Each additional country requires its own legal and provider eligibility review, 
 ### Explicitly not enabled
 
 This update is a product requirement and technical planning record only. It does **not** add a live card processor, live USD settlement, USDT wallet, exchange execution, customer deposits, or production credentials. The current mock sandbox stays mock-only. No real-funds route may be enabled until all legal, partner, security, and operational gates are documented and separately approved.
+
+
+## Provider research — USD card to USDT, global with Afghanistan priority (2026-12-09)
+
+This is a public-documentation screen only. It does not establish that any provider will contract with QAMVIO, onboard an Afghanistan-incorporated operator, permit the proposed merchant model, or approve the required settlement split. Country availability for an individual end-user is distinct from merchant/partner onboarding eligibility.
+
+### Findings from provider documentation
+
+| Provider | Publicly documented capabilities | Afghanistan finding | QAMVIO decision |
+|---|---|---|---|
+| **Banxa** | Hosted checkout / API handles card payment, KYC/AML, crypto liquidity and delivery to a customer wallet. Its public supported-country list says 180+ countries; supported fiat list includes USD. Its asset/network table lists USDT buy on multiple networks including TRON, Ethereum, Solana, BSC and others, with geographic restrictions. | Afghanistan does not appear in the published supported-country list reviewed. The list is explicitly non-exhaustive and can change, so ask Banxa to confirm in writing rather than infer permanent exclusion. | **First commercial inquiry for broader international coverage**, but do not select until Banxa confirms Afghanistan operator KYB, Afghanistan customer availability, USD Visa/Mastercard, USDT network, merchant use case, settlement destination, and partner commission. |
+| **Transak** | Whitelabel API supports card / Apple Pay / Google Pay and manages KYC, compliance, liquidity, payment processing and fraud. Partner documentation says 64+ countries in product overview; coverage must be checked per country/payment method. Partners can configure a custom fee up to 5% on top of Transak's baseline fee, settled through partner payout withdrawals. | Afghanistan was not shown as supported in the public coverage material reviewed. Written confirmation required. | **Strongest documented 1% markup mechanism**, but Whitelabel access has a stated $10,000 one-time integration fee or a volume-commitment alternative (example $1M/month). It is not yet a practical selection without commercial negotiation and Afghanistan approval. |
+| **Mercuryo** | Merchant on-ramp documentation says Visa/Mastercard crypto purchases in 61 fiat currencies across 104 countries. | Afghanistan is explicitly listed as unavailable/restricted in its 27 Nov 2026 country table. | **Do not use for Afghanistan customers.** Could only be evaluated for other eligible countries after merchant KYB and QAMVIO entity approval. |
+| **MoonPay** | Supports Visa/Mastercard on-ramp in regions where its service is available. | Afghanistan is explicitly listed as unsupported in its 5 Oct 2026 list. | **Do not use for Afghanistan customers.** Other country use requires country and merchant approval. |
+| **Ramp Network** | Public docs support Visa/Mastercard purchases for supported crypto assets and list country-specific availability. | Afghanistan does not appear in its current buy/sell supported-country list reviewed. | **Not a confirmed Afghanistan option.** Do not build against it until provider confirms QAMVIO and Afghan customer eligibility. |
+
+### Public source links
+
+- Banxa countries: https://support.banxa.com/en/support/solutions/articles/44002216505-what-countries-are-supported-by-banxa-
+- Banxa USD fiat currencies: https://support.banxa.com/en/support/solutions/articles/44002280809-which-fiat-currencies-does-banxa-support-
+- Banxa hosted on-ramp: https://docs.banxa.com/products/hosted-checkout/docs/on-ramp-off-ramp/on-ramp-overview
+- Banxa supported USDT networks: https://docs.banxa.com/reference/supported-cryptocurrencies-and-blockchains
+- Transak coverage: https://transak.com/global-coverage
+- Transak Whitelabel API: https://docs.transak.com/integration/api
+- Transak partner fee and payout: https://docs.transak.com/guides/managing-partner-payouts-and-configuring-partner-fees
+- Transak Whitelabel commercial access: https://docs.transak.com/guides/partner-faqs
+- Mercuryo country availability (27 Nov 2026): https://b2bhelp.mercuryo.io/hc/en-gb/articles/39337440748189-In-which-countries-is-the-on-ramp-solution-available
+- MoonPay unsupported countries (5 Oct 2026): https://support.moonpay.com/en/articles/380968-moonpay-s-unsupported-countries
+- Ramp availability: https://support.rampnetwork.com/en/articles/892048-where-can-i-use-ramp-network
+- Ramp card purchase documentation: https://docs.rampnetwork.com/getting-started
+
+### Important product and settlement distinctions
+
+1. An on-ramp provider normally charges the customer's card and delivers crypto to the customer's wallet. That does **not** mean the gross USD card proceeds can be sent directly to an arbitrary company nominated by QAMVIO.
+2. QAMVIO's desired “USD goes to partner company, QAMVIO receives 1%” arrangement requires a written merchant/marketplace agreement that explicitly supports the legal funds flow, settlement account ownership, revenue share or partner fee, refunds, chargebacks, reserves, and tax/accounting treatment. Do not promise a direct split until the provider confirms it.
+3. Transak's public partner-fee guide documents a configurable percentage markup up to 5% and partner payout withdrawals. This is a possible 1% commission mechanism, but it is not evidence of instant split settlement to a third-party company or approval for QAMVIO's entity/countries.
+4. Banxa documents card collection and crypto delivery but the public pages reviewed do not establish a QAMVIO 1% fee share or arbitrary USD payout split. Ask for its partner commercial schedule.
+5. USD as a supported fiat currency does not guarantee a Visa/Mastercard purchase in every country, nor does it establish that an Afghan company can be the merchant of record.
+6. USDT network selection must be explicit at quote/order time. Never assume TRC20, ERC20 or another network based solely on the token ticker; the provider's current country-specific API response is authoritative.
+
+### Recommended outreach sequence
+
+1. **Banxa — primary global inquiry:** request written KYB pre-assessment for an Afghanistan-incorporated QAMVIO entity; confirm whether Afghan residents and Afghan-issued Visa/Mastercards are accepted; confirm USD card purchases; confirm USDT networks; request partner fee/revenue-share terms and the exact USD settlement/payout model.
+2. **Transak — commission-focused inquiry:** request Afghanistan country/merchant eligibility, Whitelabel eligibility and total cost, whether 1% partner markup can be configured for USDT, payout schedule/currency, and whether the USD settlement can legally be directed to the named partner company. Its published Whitelabel price should be treated as a material cost hurdle.
+3. **Mercuryo, MoonPay and Ramp — no implementation until written exception/eligibility confirmation:** public availability pages reviewed do not support Afghanistan, and Mercuryo/MoonPay explicitly exclude it.
+4. If all providers reject Afghanistan, keep Afghanistan disabled in the app and evaluate only other legally approved customer countries. Do not route Afghan customers through another country, VPN, foreign identity, or false merchant location to bypass restrictions.
+
+### Decision and implementation gate
+
+- No provider is selected, no API key has been issued, and no provider sandbox account has been connected to QAMVIO.
+- **No verified provider among those screened currently confirms the full Afghanistan requirement.** Banxa and Transak are the first two providers worth direct written inquiry; this is a shortlist, not an approval.
+- Do not create a fake live integration or embed guessed endpoints/credentials. Once a provider confirms onboarding and provides its official sandbox specification, implement that adapter in a separate sandbox-only branch with synthetic transactions and tests.
+- The requested 1% fee is technically plausible as a partner markup (Transak documents up to 5%), but the exact settlement and payout mechanism remains unconfirmed.

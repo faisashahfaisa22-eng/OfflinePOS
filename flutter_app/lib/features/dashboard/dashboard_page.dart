@@ -1152,14 +1152,26 @@ class _V15NavigationDrawerState extends State<V15NavigationDrawer> {
         ],
       ),
       (
-        title: 'PEOPLE',
+        title: 'CUSTOMERS',
         pages: [
           AppPage.customers,
-          AppPage.suppliers,
-          AppPage.salesmen,
+          AppPage.customerLoans,
           AppPage.customerStatement,
-          AppPage.supplierStatement,
+        ],
+      ),
+      (
+        title: 'SALESMEN',
+        pages: [
+          AppPage.salesmen,
+          AppPage.salesmanLoans,
           AppPage.salesmanStatement,
+        ],
+      ),
+      (
+        title: 'SUPPLIERS',
+        pages: [
+          AppPage.suppliers,
+          AppPage.supplierStatement,
         ],
       ),
       (
@@ -1168,8 +1180,6 @@ class _V15NavigationDrawerState extends State<V15NavigationDrawer> {
           AppPage.paymentHub,
           AppPage.cashBook,
           AppPage.expenses,
-          AppPage.customerLoans,
-          AppPage.salesmanLoans,
           AppPage.capital,
           AppPage.dailyClosing,
         ],
@@ -1179,13 +1189,13 @@ class _V15NavigationDrawerState extends State<V15NavigationDrawer> {
         pages: [AppPage.reports],
       ),
       (
-        title: 'SYSTEM',
+        title: 'SETTINGS',
         pages: [
-          AppPage.backup,
-          AppPage.userManagement,
           AppPage.safetyCenter,
           AppPage.recycleBin,
           AppPage.deleteEntry,
+          AppPage.userManagement,
+          AppPage.backup,
         ],
       ),
     ];

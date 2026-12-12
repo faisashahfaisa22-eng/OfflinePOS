@@ -225,7 +225,6 @@ class _SalesmanLoansV15PageState extends State<SalesmanLoansV15Page> {
   List<Map<String,Object?>> rows=const [];
   List<Map<String,Object?>> salesmen=const [];
   bool loading=true;
-  bool openingBalance=false;
 
   @override
   void initState() {
@@ -285,7 +284,6 @@ class _SalesmanLoansV15PageState extends State<SalesmanLoansV15Page> {
     final given=TextEditingController(text:existing?['type']=='loan'?_money(existing?['amount']):'0');
     final received=TextEditingController(text:existing?['type']=='payment'?_money(existing?['amount']):'0');
     final note=TextEditingController(text:existing?['note']?.toString()??'');
-    openingBalance=existing?['source']=='opening';
     final ok=await showDialog<bool>(
       context:context,
       builder:(ctx)=>StatefulBuilder(
@@ -320,14 +318,6 @@ class _SalesmanLoansV15PageState extends State<SalesmanLoansV15Page> {
                 TextField(controller:received,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'Loan Received')),
                 const SizedBox(height:10),
                 TextField(controller:note,decoration:const InputDecoration(labelText:'Note')),
-                if(existing==null)
-                  CheckboxListTile(
-                    contentPadding:EdgeInsets.zero,
-                    value:openingBalance,
-                    onChanged:(value)=>setLocal(()=>openingBalance=value??false),
-                    title:const Text('Opening balance (before QAMVIO)'),
-                    subtitle:const Text('This is an old amount owed, not cash paid out today.'),
-                  ),
               ],
             ),
           ),
@@ -341,10 +331,10 @@ class _SalesmanLoansV15PageState extends State<SalesmanLoansV15Page> {
     if(ok==true) {
       final g=double.tryParse(given.text.trim())??0;
       final r=double.tryParse(received.text.trim())??0;
-      if((g>0&&r>0)||(g<=0&&r<=0)||(openingBalance&&g<=0)) {
+      if((g>0&&r>0)||(g<=0&&r<=0)) {
         if(mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content:Text('Use one amount only. Opening balance must be a Loan Given amount.')),
+            const SnackBar(content:Text('Use only one amount: Loan Given OR Loan Received.')),
           );
         }
       } else {
@@ -355,7 +345,7 @@ class _SalesmanLoansV15PageState extends State<SalesmanLoansV15Page> {
           type:g>0?'loan':'payment',
           note:note.text.trim(),
           businessDate:date,
-          source:openingBalance&&g>0?'opening':'manual',
+          source:'manual',
         );
         await load();
       }
@@ -843,7 +833,6 @@ class _StatementShell extends StatelessWidget {
     body:ListView(
       padding:QamvioUi.pagePadding,
       children:[
-        Text(title,style:const TextStyle(fontSize:25,fontWeight:FontWeight.w900)),
         if(notice!=null) ...[
           const SizedBox(height:8),
           Container(

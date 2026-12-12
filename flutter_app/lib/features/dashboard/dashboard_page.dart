@@ -1114,8 +1114,8 @@ class _V15NavigationDrawerState extends State<V15NavigationDrawer> {
       ),
       (
         page: AppPage.safetyCenter,
-        label: 'Safety Center',
-        icon: Icons.shield_rounded,
+        label: 'Settings',
+        icon: Icons.settings_rounded,
         widget: const SafetyCenterPage(),
       ),
       (

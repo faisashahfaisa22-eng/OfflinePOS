@@ -1134,12 +1134,26 @@ class _V15NavigationDrawerState extends State<V15NavigationDrawer> {
 
     final groups = <({String title, List<AppPage> pages})>[
       (
-        title: 'SALES',
+        title: 'SELLING',
         pages: [
           AppPage.quickSearch,
           AppPage.saleInvoice,
           AppPage.fuelPump,
           AppPage.discounts,
+          AppPage.customers,
+          AppPage.customerLoans,
+          AppPage.customerStatement,
+          AppPage.salesmen,
+          AppPage.salesmanLoans,
+          AppPage.salesmanStatement,
+        ],
+      ),
+      (
+        title: 'PURCHASES',
+        pages: [
+          AppPage.purchases,
+          AppPage.suppliers,
+          AppPage.supplierStatement,
         ],
       ),
       (
@@ -1148,30 +1162,6 @@ class _V15NavigationDrawerState extends State<V15NavigationDrawer> {
           AppPage.products,
           AppPage.stock,
           AppPage.stockLedger,
-          AppPage.purchases,
-        ],
-      ),
-      (
-        title: 'CUSTOMERS',
-        pages: [
-          AppPage.customers,
-          AppPage.customerLoans,
-          AppPage.customerStatement,
-        ],
-      ),
-      (
-        title: 'SALESMEN',
-        pages: [
-          AppPage.salesmen,
-          AppPage.salesmanLoans,
-          AppPage.salesmanStatement,
-        ],
-      ),
-      (
-        title: 'SUPPLIERS',
-        pages: [
-          AppPage.suppliers,
-          AppPage.supplierStatement,
         ],
       ),
       (

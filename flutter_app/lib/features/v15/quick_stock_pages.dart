@@ -272,8 +272,6 @@ class _StockPageState extends State<StockPage> {
             physics:const AlwaysScrollableScrollPhysics(),
             padding:QamvioUi.pagePadding,
             children:[
-              const Text('Stock',style:TextStyle(fontSize:26,fontWeight:FontWeight.w900)),
-              const SizedBox(height:8),
               Container(
                 padding:const EdgeInsets.all(12),
                 decoration:BoxDecoration(

@@ -271,7 +271,8 @@ class _SalesmanLoansV15PageState extends State<SalesmanLoansV15Page> {
 
   Future<void> edit([Map<String,Object?>? existing]) async {
     if(!LocalAuthService.instance.canEdit||salesmen.isEmpty) return;
-    if(existing!=null&&(existing['source']?.toString()??'manual')!='manual') {
+    final existingSource=existing?['source']?.toString()??'manual';
+    if(existing!=null&&!['manual','opening'].contains(existingSource)) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content:Text('Automatic invoice Due / Recovery entries are edited from the Sales invoice.')),
       );
@@ -343,7 +344,7 @@ class _SalesmanLoansV15PageState extends State<SalesmanLoansV15Page> {
           type:g>0?'loan':'payment',
           note:note.text.trim(),
           businessDate:date,
-          source:'manual',
+          source:existingSource=='opening'?'opening':'manual',
         );
         await load();
       }

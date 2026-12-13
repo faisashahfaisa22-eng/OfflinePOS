@@ -289,11 +289,6 @@ class _PartyPageState extends State<PartyPage> {
       :ListView(
         padding:QamvioUi.pagePadding,
         children:[
-          Text(
-            customer?'Customers':'Suppliers',
-            style:const TextStyle(fontSize:26,fontWeight:FontWeight.w900),
-          ),
-          const SizedBox(height:10),
           if(canEdit) _masterForm(context),
           const SizedBox(height:10),
           _masterTable(context),

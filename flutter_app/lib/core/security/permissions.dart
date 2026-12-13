@@ -1,10 +1,8 @@
 import 'local_auth_service.dart';
 
-/// v15 page access rules.
-/// Admin -> every section.
-/// Cashier / Salesman -> exactly the six sections exposed by v15:
-/// Sales / Cash Report, Fuel / Oil Pump, Stock, Stock Ledger,
-/// Customer Statement and Salesman Statement.
+/// Role-based page access rules.
+/// Admin -> every section; Cashier -> Sales and Customers;
+/// Salesman -> only their own Sales and Salesman Statement.
 enum AppPage {
   dashboard,
   quickSearch,
@@ -39,12 +37,14 @@ enum AppPage {
 class Permissions {
   Permissions._();
 
-  static const _v15Restricted={
+  static const _cashierPages={
     AppPage.saleInvoice,
-    AppPage.fuelPump,
-    AppPage.stock,
-    AppPage.stockLedger,
+    AppPage.customers,
+    AppPage.customerLoans,
     AppPage.customerStatement,
+  };
+  static const _salesmanPages={
+    AppPage.saleInvoice,
     AppPage.salesmanStatement,
   };
 
@@ -78,8 +78,9 @@ class Permissions {
       case UserRole.viewer:
         return _viewerPages.contains(page);
       case UserRole.cashier:
+        return _cashierPages.contains(page);
       case UserRole.salesman:
-        return _v15Restricted.contains(page);
+        return _salesmanPages.contains(page);
     }
   }
 

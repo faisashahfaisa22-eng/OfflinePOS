@@ -87,9 +87,13 @@ class RoleHomePage extends StatelessWidget {
             case 1: await open(AppPage.saleInvoice,const SalesPage()); break;
             case 2: await open(AppPage.stock,const StockPage()); break;
             case 3:
-              if(Permissions.canOpen(AppPage.customers)) await open(AppPage.customers,const PartyPage(type:PartyType.customer));
-              else if(Permissions.canOpen(AppPage.salesmanStatement)) await open(AppPage.salesmanStatement,const SalesmanStatementPage());
-              else if(Permissions.canOpen(AppPage.customerStatement)) await open(AppPage.customerStatement,const CustomerStatementPage());
+              if(Permissions.canOpen(AppPage.customers)) {
+                await open(AppPage.customers,const PartyPage(type:PartyType.customer));
+              } else if(Permissions.canOpen(AppPage.salesmanStatement)) {
+                await open(AppPage.salesmanStatement,const SalesmanStatementPage());
+              } else if(Permissions.canOpen(AppPage.customerStatement)) {
+                await open(AppPage.customerStatement,const CustomerStatementPage());
+              }
               break;
             case 4:
               await showModalBottomSheet<void>(

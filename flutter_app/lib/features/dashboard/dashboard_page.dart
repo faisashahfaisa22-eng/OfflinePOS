@@ -313,6 +313,29 @@ class _DashboardPageState extends State<DashboardPage> {
     }
   }
 
+  Future<void> _showPeopleMenu() async {
+    final choices=<({AppPage page,String label,IconData icon,Widget widget})>[
+      (page:AppPage.customers,label:'Customers',icon:Icons.groups_rounded,widget:const PartyPage(type:PartyType.customer)),
+      (page:AppPage.salesmen,label:'Salesmen',icon:Icons.badge_rounded,widget:const SalesmenPage()),
+      (page:AppPage.suppliers,label:'Suppliers',icon:Icons.local_shipping_rounded,widget:const PartyPage(type:PartyType.supplier)),
+    ].where((item)=>Permissions.canOpen(item.page)).toList();
+    if(choices.isEmpty) return;
+    await showModalBottomSheet<void>(
+      context:context,showDragHandle:true,
+      builder:(sheetContext)=>SafeArea(child:Column(
+        mainAxisSize:MainAxisSize.min,
+        children:[
+          const ListTile(title:Text('People',style:TextStyle(fontWeight:FontWeight.w900))),
+          for(final item in choices) ListTile(
+            leading:Icon(item.icon),title:Text(item.label),trailing:const Icon(Icons.chevron_right_rounded),
+            onTap:(){Navigator.pop(sheetContext);_go(item.page,item.widget);},
+          ),
+          const SizedBox(height:8),
+        ],
+      )),
+    );
+  }
+
   Future<void> _go(AppPage page,Widget widget) async {
     if(!Permissions.canOpen(page)) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -344,6 +367,7 @@ class _DashboardPageState extends State<DashboardPage> {
           ],
         ),
         actions:[
+          IconButton(tooltip:'Quick Search',onPressed:()=>_go(AppPage.quickSearch,const QuickSearchPage()),icon:const Icon(Icons.search_rounded)),
           IconButton(
             tooltip:'WhatsApp all debts / report',
             onPressed:shareBusinessReport,
@@ -362,6 +386,27 @@ class _DashboardPageState extends State<DashboardPage> {
           ),
           const SizedBox(width:6),
         ],
+      ),
+      bottomNavigationBar:Builder(
+        builder:(navContext)=>NavigationBar(
+          height:68,selectedIndex:0,
+          onDestinationSelected:(index){
+            switch(index){
+              case 0: break;
+              case 1: _go(AppPage.saleInvoice,const SalesPage()); break;
+              case 2: _go(AppPage.stock,const StockPage()); break;
+              case 3: _showPeopleMenu(); break;
+              case 4: Scaffold.of(navContext).openDrawer(); break;
+            }
+          },
+          destinations:const [
+            NavigationDestination(icon:Icon(Icons.home_outlined),selectedIcon:Icon(Icons.home_rounded),label:'Home'),
+            NavigationDestination(icon:Icon(Icons.point_of_sale_outlined),selectedIcon:Icon(Icons.point_of_sale_rounded),label:'Sale'),
+            NavigationDestination(icon:Icon(Icons.inventory_2_outlined),selectedIcon:Icon(Icons.inventory_2_rounded),label:'Stock'),
+            NavigationDestination(icon:Icon(Icons.people_outline_rounded),selectedIcon:Icon(Icons.people_rounded),label:'People'),
+            NavigationDestination(icon:Icon(Icons.more_horiz_rounded),label:'More'),
+          ],
+        ),
       ),
       body:FutureBuilder<Map<String,dynamic>>(
         future:future,
@@ -948,405 +993,144 @@ class _Section extends StatelessWidget {
 }
 
 class V15NavigationDrawer extends StatefulWidget {
-  final Future<void> Function(AppPage, Widget) onNavigate;
+  final Future<void> Function(AppPage,Widget) onNavigate;
   final AppStrings strings;
-
-  const V15NavigationDrawer({
-    required this.onNavigate,
-    required this.strings,
-    super.key,
-  });
-
-  @override
-  State<V15NavigationDrawer> createState() => _V15NavigationDrawerState();
+  const V15NavigationDrawer({required this.onNavigate,required this.strings,super.key});
+  @override State<V15NavigationDrawer> createState()=>_V15NavigationDrawerState();
 }
 
 class _V15NavigationDrawerState extends State<V15NavigationDrawer> {
-  @override
-  Widget build(BuildContext context) {
-    final auth = LocalAuthService.instance;
-    final user = auth.current;
-    final items =
-        <({AppPage page, String label, IconData icon, Widget widget})>[
-      (
-        page: AppPage.quickSearch,
-        label: 'Quick Search',
-        icon: Icons.manage_search_rounded,
-        widget: const QuickSearchPage(),
-      ),
-      (
-        page: AppPage.saleInvoice,
-        label: 'Sales / Cash Report',
-        icon: Icons.point_of_sale_rounded,
-        widget: const SalesPage(),
-      ),
-      (
-        page: AppPage.paymentHub,
-        label: 'QAMVIO Pay & Banking',
-        icon: Icons.account_balance_wallet_rounded,
-        widget: const PaymentHubPage(),
-      ),
-      (
-        page: AppPage.fuelPump,
-        label: 'Fuel / Oil Pump',
-        icon: Icons.local_gas_station_rounded,
-        widget: const FuelPage(),
-      ),
-      (
-        page: AppPage.stock,
-        label: 'Stock',
-        icon: Icons.inventory_2_rounded,
-        widget: const StockPage(),
-      ),
-      (
-        page: AppPage.stockLedger,
-        label: 'Stock Ledger',
-        icon: Icons.format_list_numbered_rounded,
-        widget: const StockLedgerPage(),
-      ),
-      (
-        page: AppPage.products,
-        label: 'Products',
-        icon: Icons.widgets_rounded,
-        widget: const ProductsPage(),
-      ),
-      (
-        page: AppPage.purchases,
-        label: 'Purchases',
-        icon: Icons.shopping_cart_checkout_rounded,
-        widget: const PurchasesPage(),
-      ),
-      (
-        page: AppPage.discounts,
-        label: 'Discount Report',
-        icon: Icons.discount_rounded,
-        widget: const DiscountReportPage(),
-      ),
-      (
-        page: AppPage.salesmen,
-        label: 'Salesmen',
-        icon: Icons.badge_rounded,
-        widget: const SalesmenPage(),
-      ),
-      (
-        page: AppPage.customers,
-        label: 'Customers',
-        icon: Icons.groups_rounded,
-        widget: const PartyPage(type: PartyType.customer),
-      ),
-      (
-        page: AppPage.customerLoans,
-        label: 'Customer Loans',
-        icon: Icons.person_add_alt_1_rounded,
-        widget: const CustomerLoansV15Page(),
-      ),
-      (
-        page: AppPage.customerStatement,
-        label: 'Customer Statement',
-        icon: Icons.receipt_long_rounded,
-        widget: const CustomerStatementPage(),
-      ),
-      (
-        page: AppPage.suppliers,
-        label: 'Suppliers',
-        icon: Icons.local_shipping_rounded,
-        widget: const PartyPage(type: PartyType.supplier),
-      ),
-      (
-        page: AppPage.supplierStatement,
-        label: 'Supplier Statement',
-        icon: Icons.description_rounded,
-        widget: const SupplierStatementPage(),
-      ),
-      (
-        page: AppPage.expenses,
-        label: 'Expenses',
-        icon: Icons.receipt_long_rounded,
-        widget: const ExpensesPage(),
-      ),
-      (
-        page: AppPage.salesmanLoans,
-        label: 'Salesman Loans',
-        icon: Icons.credit_score_rounded,
-        widget: const SalesmanLoansV15Page(),
-      ),
-      (
-        page: AppPage.salesmanStatement,
-        label: 'Salesman Statement',
-        icon: Icons.assignment_ind_rounded,
-        widget: const SalesmanStatementPage(),
-      ),
-      (
-        page: AppPage.capital,
-        label: 'Owner / Partner Money',
-        icon: Icons.account_balance_rounded,
-        widget: const CapitalPage(),
-      ),
-      (
-        page: AppPage.dailyClosing,
-        label: 'Daily Closing',
-        icon: Icons.event_available_rounded,
-        widget: const DailyClosingPage(),
-      ),
-      (
-        page: AppPage.cashBook,
-        label: 'Cash Book',
-        icon: Icons.menu_book_rounded,
-        widget: const CashBookPage(),
-      ),
-      (
-        page: AppPage.reports,
-        label: 'Reports',
-        icon: Icons.analytics_rounded,
-        widget: const ReportsPage(),
-      ),
-      (
-        page: AppPage.recycleBin,
-        label: 'Recycle Bin',
-        icon: Icons.recycling_rounded,
-        widget: const RecycleBinPage(),
-      ),
-      (
-        page: AppPage.deleteEntry,
-        label: 'Delete Entry',
-        icon: Icons.delete_sweep_rounded,
-        widget: const DeleteEntryPage(),
-      ),
-      (
-        page: AppPage.safetyCenter,
-        label: 'Settings',
-        icon: Icons.settings_rounded,
-        widget: const SafetyCenterPage(),
-      ),
-      (
-        page: AppPage.userManagement,
-        label: 'Users / Login',
-        icon: Icons.manage_accounts_rounded,
-        widget: const UsersPage(),
-      ),
-      (
-        page: AppPage.backup,
-        label: 'Backup / Restore',
-        icon: Icons.cloud_sync_rounded,
-        widget: const CloudPage(),
-      ),
-    ];
+  String? expandedGroup;
+  bool isFuelBusiness=false;
+  @override void initState(){super.initState();_loadBusinessType();}
 
-    final groups = <({String title, List<AppPage> pages})>[
-      (
-        title: 'SELLING',
-        pages: [
-          AppPage.quickSearch,
-          AppPage.saleInvoice,
-          AppPage.fuelPump,
-          AppPage.discounts,
-          AppPage.customers,
-          AppPage.customerLoans,
-          AppPage.customerStatement,
-          AppPage.salesmen,
-          AppPage.salesmanLoans,
-          AppPage.salesmanStatement,
-        ],
-      ),
-      (
-        title: 'PURCHASES',
-        pages: [
-          AppPage.purchases,
-          AppPage.suppliers,
-          AppPage.supplierStatement,
-        ],
-      ),
-      (
-        title: 'STOCK',
-        pages: [
-          AppPage.products,
-          AppPage.stock,
-          AppPage.stockLedger,
-        ],
-      ),
-      (
-        title: 'MONEY',
-        pages: [
-          AppPage.paymentHub,
-          AppPage.cashBook,
-          AppPage.expenses,
-          AppPage.capital,
-          AppPage.dailyClosing,
-        ],
-      ),
-      (
-        title: 'REPORTS',
-        pages: [AppPage.reports],
-      ),
-      (
-        title: 'SETTINGS',
-        pages: [
-          AppPage.safetyCenter,
-          AppPage.recycleBin,
-          AppPage.deleteEntry,
-          AppPage.userManagement,
-          AppPage.backup,
-        ],
-      ),
+  Future<void> _loadBusinessType() async {
+    try {
+      final db=await AppDatabase.instance.database;
+      final rows=await db.query('settings',columns:['value'],where:'key=?',whereArgs:['business_type'],limit:1);
+      final value=rows.isEmpty?'':rows.first['value']?.toString().toLowerCase().trim()??'';
+      final fuel=value.contains('fuel')||value.contains('oil')||value.contains('petrol')||value.contains('gas station');
+      if(mounted)setState(()=>isFuelBusiness=fuel);
+    } catch (_) {if(mounted)setState(()=>isFuelBusiness=false);}
+  }
+
+  @override Widget build(BuildContext context) {
+    final user=LocalAuthService.instance.current;
+    final items=<({AppPage page,String label,IconData icon,Widget widget})>[
+      (page:AppPage.saleInvoice,label:'New Sale / Sales Report',icon:Icons.point_of_sale_rounded,widget:const SalesPage()),
+      (page:AppPage.paymentHub,label:'QAMVIO Pay (Test)',icon:Icons.account_balance_wallet_rounded,widget:const PaymentHubPage()),
+      (page:AppPage.fuelPump,label:'Fuel / Oil Pump',icon:Icons.local_gas_station_rounded,widget:const FuelPage()),
+      (page:AppPage.discounts,label:'Discount Report',icon:Icons.discount_rounded,widget:const DiscountReportPage()),
+      (page:AppPage.customers,label:'Customers',icon:Icons.groups_rounded,widget:const PartyPage(type:PartyType.customer)),
+      (page:AppPage.customerLoans,label:'Customer Loans',icon:Icons.person_add_alt_1_rounded,widget:const CustomerLoansV15Page()),
+      (page:AppPage.customerStatement,label:'Customer Statement',icon:Icons.receipt_long_rounded,widget:const CustomerStatementPage()),
+      (page:AppPage.salesmen,label:'Salesmen',icon:Icons.badge_rounded,widget:const SalesmenPage()),
+      (page:AppPage.salesmanLoans,label:'Salesman Loans',icon:Icons.credit_score_rounded,widget:const SalesmanLoansV15Page()),
+      (page:AppPage.salesmanStatement,label:'Salesman Statement',icon:Icons.assignment_ind_rounded,widget:const SalesmanStatementPage()),
+      (page:AppPage.purchases,label:'Purchases',icon:Icons.shopping_cart_checkout_rounded,widget:const PurchasesPage()),
+      (page:AppPage.suppliers,label:'Suppliers',icon:Icons.local_shipping_rounded,widget:const PartyPage(type:PartyType.supplier)),
+      (page:AppPage.supplierStatement,label:'Supplier Statement',icon:Icons.description_rounded,widget:const SupplierStatementPage()),
+      (page:AppPage.stock,label:'Stock',icon:Icons.inventory_2_rounded,widget:const StockPage()),
+      (page:AppPage.stockLedger,label:'Stock Ledger',icon:Icons.format_list_numbered_rounded,widget:const StockLedgerPage()),
+      (page:AppPage.products,label:'Products',icon:Icons.widgets_rounded,widget:const ProductsPage()),
+      (page:AppPage.expenses,label:'Expenses',icon:Icons.receipt_long_rounded,widget:const ExpensesPage()),
+      (page:AppPage.cashBook,label:'Cash Book',icon:Icons.menu_book_rounded,widget:const CashBookPage()),
+      (page:AppPage.dailyClosing,label:'Daily Closing',icon:Icons.event_available_rounded,widget:const DailyClosingPage()),
+      (page:AppPage.capital,label:'Owner / Partner Money',icon:Icons.account_balance_rounded,widget:const CapitalPage()),
+      (page:AppPage.reports,label:'Reports',icon:Icons.analytics_rounded,widget:const ReportsPage()),
+      (page:AppPage.userManagement,label:'Users',icon:Icons.manage_accounts_rounded,widget:const UsersPage()),
+      (page:AppPage.backup,label:'Backup / Restore',icon:Icons.cloud_sync_rounded,widget:const CloudPage()),
+      (page:AppPage.recycleBin,label:'Recycle Bin',icon:Icons.recycling_rounded,widget:const RecycleBinPage()),
+      (page:AppPage.deleteEntry,label:'Delete Entry',icon:Icons.delete_sweep_rounded,widget:const DeleteEntryPage()),
+      (page:AppPage.safetyCenter,label:'Safety Center',icon:Icons.settings_rounded,widget:const SafetyCenterPage()),
     ];
+    final groups=<({String title,List<AppPage> pages})>[
+      (title:'SALES',pages:[AppPage.saleInvoice,AppPage.fuelPump,AppPage.discounts,AppPage.customers,AppPage.customerLoans,AppPage.customerStatement,AppPage.salesmen,AppPage.salesmanLoans,AppPage.salesmanStatement]),
+      (title:'PURCHASES',pages:[AppPage.purchases,AppPage.suppliers,AppPage.supplierStatement,AppPage.stock,AppPage.stockLedger,AppPage.products]),
+      (title:'MONEY',pages:[AppPage.expenses,AppPage.cashBook,AppPage.dailyClosing,AppPage.capital,AppPage.paymentHub]),
+      (title:'REPORTS',pages:[AppPage.reports]),
+      (title:'SETTINGS',pages:[AppPage.userManagement,AppPage.backup,AppPage.recycleBin,AppPage.deleteEntry,AppPage.safetyCenter]),
+    ];
+    bool visible(({AppPage page,String label,IconData icon,Widget widget}) item)=>
+      Permissions.canOpen(item.page)&&(item.page!=AppPage.fuelPump||isFuelBusiness);
 
     return Drawer(
-      backgroundColor: const Color(0xFF111827),
-      child: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(10, 8, 10, 20),
-          children: [
-            const Padding(
-              padding: EdgeInsets.fromLTRB(10, 8, 10, 12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'QAMVIO POS',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 20,
-                      fontWeight: FontWeight.w900,
-                    ),
-                  ),
-                  SizedBox(height: 3),
-                  Text(
-                    'Offline Point of Sale & Business Management',
-                    style: TextStyle(
-                      color: Color(0xFF94A3B8),
-                      fontSize: 10,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            Container(
-              margin: const EdgeInsets.symmetric(horizontal: 4),
-              padding: const EdgeInsets.fromLTRB(12, 6, 4, 6),
-              decoration: BoxDecoration(
-                color: const Color(0xFF1F2937),
-                borderRadius: BorderRadius.circular(9),
-                border: Border.all(color: const Color(0xFF334155)),
-              ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          user?.loginId ?? '—',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 13,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                        Text(
-                          user?.role.label ?? '—',
-                          style: const TextStyle(
-                            color: Color(0xFFCBD5E1),
-                            fontSize: 10,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  IconButton(
-                    tooltip: 'Logout',
-                    icon: const Icon(
-                      Icons.logout_rounded,
-                      color: Color(0xFFCBD5E1),
-                      size: 20,
-                    ),
-                    onPressed: () async {
-                      Navigator.pop(context);
-                      try {
-                        await CloudBackupService.instance.prepareBackupFile();
-                      } catch (_) {}
-                      await LocalAuthService.instance.logout();
-                    },
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 4),
-            _navButton(
-              context,
-              'Dashboard',
-              Icons.dashboard_rounded,
-              true,
-              () => Navigator.pop(context),
-            ),
-            for (final group in groups) ...[
-              if (group.pages.any(Permissions.canOpen))
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 14, 12, 4),
-                  child: Text(
-                    group.title,
-                    style: const TextStyle(
-                      color: Color(0xFF64748B),
-                      fontSize: 10,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 1,
-                    ),
+      backgroundColor:const Color(0xFF111827),
+      child:SafeArea(child:ListView(
+        padding:const EdgeInsets.fromLTRB(10,8,10,20),
+        children:[
+          const Padding(
+            padding:EdgeInsets.fromLTRB(10,8,10,12),
+            child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+              Text('QAMVIO POS',style:TextStyle(color:Colors.white,fontSize:20,fontWeight:FontWeight.w900)),
+              SizedBox(height:3),
+              Text('Offline Point of Sale & Business Management',style:TextStyle(color:Color(0xFF94A3B8),fontSize:10)),
+            ]),
+          ),
+          Container(
+            margin:const EdgeInsets.symmetric(horizontal:4),
+            padding:const EdgeInsets.fromLTRB(12,6,4,6),
+            decoration:BoxDecoration(color:const Color(0xFF1F2937),borderRadius:BorderRadius.circular(9),border:Border.all(color:const Color(0xFF334155))),
+            child:Row(children:[
+              Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+                Text(user?.loginId??'—',maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(color:Colors.white,fontSize:13,fontWeight:FontWeight.w800)),
+                Text(user?.role.label??'—',style:const TextStyle(color:Color(0xFFCBD5E1),fontSize:10)),
+              ])),
+              const Icon(Icons.verified_user_outlined,color:Color(0xFFCBD5E1),size:19),
+              const SizedBox(width:10),
+            ]),
+          ),
+          const SizedBox(height:8),
+          _navButton(context,'Dashboard',Icons.dashboard_rounded,true,()=>Navigator.pop(context)),
+          for(final group in groups) ...[
+            if(group.pages.any((page)=>items.any((item)=>item.page==page&&visible(item))))
+              Padding(
+                padding:const EdgeInsets.only(top:8),
+                child:Material(
+                  color:const Color(0xFF1F2937),borderRadius:BorderRadius.circular(9),
+                  child:ListTile(
+                    dense:true,
+                    leading:Icon(switch(group.title){
+                      'SALES'=>Icons.point_of_sale_rounded,
+                      'PURCHASES'=>Icons.shopping_cart_checkout_rounded,
+                      'MONEY'=>Icons.account_balance_wallet_rounded,
+                      'REPORTS'=>Icons.analytics_rounded,
+                      _=>Icons.settings_rounded,
+                    },color:const Color(0xFFCBD5E1),size:19),
+                    title:Text(group.title,style:const TextStyle(color:Colors.white,fontSize:12,fontWeight:FontWeight.w900,letterSpacing:1)),
+                    trailing:Icon(expandedGroup==group.title?Icons.expand_less_rounded:Icons.expand_more_rounded,color:const Color(0xFFCBD5E1)),
+                    onTap:()=>setState(()=>expandedGroup=expandedGroup==group.title?null:group.title),
                   ),
                 ),
-              for (final item in items)
-                if (group.pages.contains(item.page) &&
-                    Permissions.canOpen(item.page))
-                  _navButton(
-                    context,
-                    item.label,
-                    item.icon,
-                    false,
-                    () {
-                      Navigator.pop(context);
-                      widget.onNavigate(item.page, item.widget);
-                    },
-                  ),
-            ],
+              ),
+            if(expandedGroup==group.title)
+              for(final item in items)
+                if(group.pages.contains(item.page)&&visible(item))
+                  _navButton(context,item.label,item.icon,false,(){
+                    Navigator.pop(context);widget.onNavigate(item.page,item.widget);
+                  }),
           ],
-        ),
-      ),
+          const SizedBox(height:14),
+          const Divider(color:Color(0xFF334155)),
+          _navButton(context,'Login / Logout',Icons.logout_rounded,false,() async {
+            Navigator.pop(context);
+            try {await CloudBackupService.instance.prepareBackupFile();} catch (_) {}
+            await LocalAuthService.instance.logout();
+          }),
+        ],
+      )),
     );
   }
 
-  Widget _navButton(
-    BuildContext context,
-    String label,
-    IconData icon,
-    bool active,
-    VoidCallback onTap,
-  ) =>
-      Padding(
-        padding: const EdgeInsets.only(bottom: 2),
-        child: ListTile(
-          dense: true,
-          minLeadingWidth: 24,
-          selected: active,
-          selectedTileColor: const Color(0xFF1F2937),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(7),
-          ),
-          leading: Icon(
-            icon,
-            size: 18,
-            color: active
-                ? const Color(0xFF818CF8)
-                : const Color(0xFFCBD5E1),
-          ),
-          title: Text(
-            label,
-            style: TextStyle(
-              color: Colors.white,
-              fontSize: 12,
-              fontWeight: active ? FontWeight.w800 : FontWeight.w600,
-            ),
-          ),
-          onTap: onTap,
-        ),
-      );
+  Widget _navButton(BuildContext context,String label,IconData icon,bool active,VoidCallback onTap)=>
+    Padding(
+      padding:const EdgeInsets.only(bottom:2),
+      child:ListTile(
+        dense:true,minLeadingWidth:24,selected:active,selectedTileColor:const Color(0xFF1F2937),
+        shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(7)),
+        leading:Icon(icon,size:18,color:active?const Color(0xFF818CF8):const Color(0xFFCBD5E1)),
+        title:Text(label,style:TextStyle(color:Colors.white,fontSize:12,fontWeight:active?FontWeight.w800:FontWeight.w600)),
+        onTap:onTap,
+      ),
+    );
 }

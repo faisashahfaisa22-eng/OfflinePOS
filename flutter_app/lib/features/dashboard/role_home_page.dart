@@ -3,16 +3,14 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/security/local_auth_service.dart';
 import '../../core/security/permissions.dart';
 import '../../core/ui/qamvio_ui.dart';
-import '../fuel/fuel_page.dart';
+import '../parties/party_page.dart';
 import '../sales/sales_page.dart';
 import '../reports/reports_page.dart';
 import '../v15/quick_stock_pages.dart';
 import '../v15/statement_pages.dart';
 
-/// v15 restricted landing for Cashier / Salesman.
-/// Their visible sections are exactly:
-/// Sales / Cash Report, Fuel / Oil Pump, Stock, Stock Ledger,
-/// Customer Statement and Salesman Statement.
+/// Restricted landing for Cashier, Salesman and Viewer accounts.
+/// Every page is filtered through the same access rules as the main navigation.
 class RoleHomePage extends StatelessWidget {
   const RoleHomePage({super.key});
 
@@ -46,48 +44,14 @@ class RoleHomePage extends StatelessWidget {
     }
 
     final items = <(AppPage, IconData, String, Widget)>[
-      (
-        AppPage.saleInvoice,
-        Icons.point_of_sale_rounded,
-        'Sales / Cash Report',
-        const SalesPage(),
-      ),
-      (
-        AppPage.fuelPump,
-        Icons.local_gas_station_rounded,
-        'Fuel / Oil Pump',
-        const FuelPage(),
-      ),
-      (
-        AppPage.stock,
-        Icons.inventory_2_rounded,
-        'Stock',
-        const StockPage(),
-      ),
-      (
-        AppPage.stockLedger,
-        Icons.format_list_numbered_rounded,
-        'Stock Ledger',
-        const StockLedgerPage(),
-      ),
-      (
-        AppPage.customerStatement,
-        Icons.receipt_long_rounded,
-        'Customer Statement',
-        const CustomerStatementPage(),
-      ),
-      (
-        AppPage.salesmanStatement,
-        Icons.assignment_ind_rounded,
-        'Salesman Statement',
-        const SalesmanStatementPage(),
-      ),
-      (
-        AppPage.reports,
-        Icons.analytics_rounded,
-        'Reports',
-        const ReportsPage(),
-      ),
+      (AppPage.saleInvoice,Icons.point_of_sale_rounded,'Sales / Cash Report',const SalesPage()),
+      (AppPage.customers,Icons.groups_rounded,'Customers',const PartyPage(type:PartyType.customer)),
+      (AppPage.customerLoans,Icons.credit_score_rounded,'Customer Loans',const CustomerLoansV15Page()),
+      (AppPage.customerStatement,Icons.receipt_long_rounded,'Customer Statement',const CustomerStatementPage()),
+      (AppPage.salesmanStatement,Icons.assignment_ind_rounded,'Salesman Statement',const SalesmanStatementPage()),
+      (AppPage.stock,Icons.inventory_2_rounded,'Stock',const StockPage()),
+      (AppPage.stockLedger,Icons.format_list_numbered_rounded,'Stock Ledger',const StockLedgerPage()),
+      (AppPage.reports,Icons.analytics_rounded,'Reports',const ReportsPage()),
     ];
 
     return Scaffold(
@@ -95,11 +59,62 @@ class RoleHomePage extends StatelessWidget {
       appBar: AppBar(
         title: Text('QAMVIO • ${user?.role.label ?? ''}'),
         actions: [
+          if(Permissions.canOpen(AppPage.quickSearch))
+            IconButton(
+              tooltip:'Quick Search',
+              onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const QuickSearchPage())),
+              icon:const Icon(Icons.search_rounded),
+            ),
           IconButton(
             tooltip: 'Lock / Logout',
             onPressed: () => LocalAuthService.instance.logout(),
             icon: const Icon(Icons.lock_outline_rounded),
           ),
+        ],
+      ),
+      bottomNavigationBar:NavigationBar(
+        height:68,selectedIndex:0,
+        onDestinationSelected:(index) async {
+          Future<void> open(AppPage page,Widget widget) async {
+            if(!Permissions.canOpen(page)){
+              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('This page is not available for your login role.')));
+              return;
+            }
+            await Navigator.push(context,MaterialPageRoute(builder:(_)=>widget));
+          }
+          switch(index){
+            case 0: break;
+            case 1: await open(AppPage.saleInvoice,const SalesPage()); break;
+            case 2: await open(AppPage.stock,const StockPage()); break;
+            case 3:
+              if(Permissions.canOpen(AppPage.customers)) await open(AppPage.customers,const PartyPage(type:PartyType.customer));
+              else if(Permissions.canOpen(AppPage.salesmanStatement)) await open(AppPage.salesmanStatement,const SalesmanStatementPage());
+              else if(Permissions.canOpen(AppPage.customerStatement)) await open(AppPage.customerStatement,const CustomerStatementPage());
+              break;
+            case 4:
+              await showModalBottomSheet<void>(
+                context:context,showDragHandle:true,
+                builder:(sheetContext)=>SafeArea(child:Wrap(children:[
+                  const ListTile(title:Text('More',style:TextStyle(fontWeight:FontWeight.w900))),
+                  for(final item in items.where((e)=>Permissions.canOpen(e.$1)))
+                    ListTile(leading:Icon(item.$2),title:Text(item.$3),onTap:(){
+                      Navigator.pop(sheetContext);
+                      Navigator.push(context,MaterialPageRoute(builder:(_)=>item.$4));
+                    }),
+                  ListTile(leading:const Icon(Icons.logout_rounded),title:const Text('Login / Logout'),onTap:(){
+                    Navigator.pop(sheetContext);LocalAuthService.instance.logout();
+                  }),
+                ])),
+              );
+              break;
+          }
+        },
+        destinations:const [
+          NavigationDestination(icon:Icon(Icons.home_outlined),selectedIcon:Icon(Icons.home_rounded),label:'Home'),
+          NavigationDestination(icon:Icon(Icons.point_of_sale_outlined),selectedIcon:Icon(Icons.point_of_sale_rounded),label:'Sale'),
+          NavigationDestination(icon:Icon(Icons.inventory_2_outlined),selectedIcon:Icon(Icons.inventory_2_rounded),label:'Stock'),
+          NavigationDestination(icon:Icon(Icons.people_outline_rounded),selectedIcon:Icon(Icons.people_rounded),label:'People'),
+          NavigationDestination(icon:Icon(Icons.more_horiz_rounded),label:'More'),
         ],
       ),
       body: ListView(

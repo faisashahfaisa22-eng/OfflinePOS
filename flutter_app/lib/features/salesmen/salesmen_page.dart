@@ -156,7 +156,6 @@ class _SalesmenPageState extends State<SalesmenPage> {
       :ListView(
         padding:QamvioUi.pagePadding,
         children:[
-          const Text('Salesmen',style:TextStyle(fontSize:26,fontWeight:FontWeight.w900)),
           const SizedBox(height:8),
           Container(
             padding:const EdgeInsets.all(12),

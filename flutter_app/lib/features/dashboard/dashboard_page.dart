@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart' show Clipboard;
 import 'package:intl/intl.dart';
 
 import '../../core/cloud/cloud_backup_service.dart';
@@ -296,7 +297,32 @@ class _DashboardPageState extends State<DashboardPage> {
               dense:true,
               title:Text(rows[i]['name']?.toString()??'',style:const TextStyle(fontWeight:FontWeight.w800)),
               subtitle:Text(rows[i]['phone']?.toString()??''),
-              trailing:Text(_m(rows[i]['amount']),style:const TextStyle(fontWeight:FontWeight.w900,color:QamvioUi.danger)),
+              trailing:Row(
+                mainAxisSize:MainAxisSize.min,
+                children:[
+                  Text(_m(rows[i]['amount']),style:const TextStyle(fontWeight:FontWeight.w900,color:QamvioUi.danger)),
+                  const SizedBox(width:4),
+                  IconButton(
+                    tooltip:'Copy name and amount',
+                    visualDensity:VisualDensity.compact,
+                    constraints:const BoxConstraints(minWidth:36,minHeight:36),
+                    padding:EdgeInsets.zero,
+                    icon:const Icon(Icons.copy_rounded,size:18),
+                    onPressed:() async {
+                      final name=rows[i]['name']?.toString()??'';
+                      final amount=_m(rows[i]['amount']);
+                      await Clipboard.setData(ClipboardData(text:'$name  $amount'));
+                      if(!mounted) return;
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content:Text('Copied: $name  $amount'),
+                          duration:const Duration(seconds:1),
+                        ),
+                      );
+                    },
+                  ),
+                ],
+              ),
             ),
             if(i<rows.length-1) const Divider(height:1),
           ],

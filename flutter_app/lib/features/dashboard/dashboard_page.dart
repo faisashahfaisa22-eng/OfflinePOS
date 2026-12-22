@@ -11,6 +11,7 @@ import '../../core/security/local_auth_service.dart';
 import '../../core/security/permissions.dart';
 import '../../core/share/whatsapp_share.dart';
 import '../../core/ui/qamvio_ui.dart';
+import '../about_pos.dart';
 import '../cloud/cloud_page.dart';
 import '../expenses/expenses_page.dart';
 import '../fuel/fuel_page.dart';
@@ -1112,6 +1113,10 @@ class _V15NavigationDrawerState extends State<V15NavigationDrawer> {
           ],
           const SizedBox(height:14),
           const Divider(color:Color(0xFF334155)),
+          _navButton(context,'About QAMVIO POS',Icons.info_outline_rounded,false,(){
+            Navigator.pop(context);
+            showPosAbout(context);
+          }),
           _navButton(context,'Login / Logout',Icons.logout_rounded,false,() async {
             Navigator.pop(context);
             try {await CloudBackupService.instance.prepareBackupFile();} catch (_) {}

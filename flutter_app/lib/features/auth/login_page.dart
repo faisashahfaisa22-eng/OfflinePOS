@@ -7,6 +7,7 @@ import '../../core/cloud/cloud_account.dart';
 import '../../core/cloud/cloud_backup_service.dart';
 import '../../core/security/local_auth_service.dart';
 import '../../core/ui/qamvio_ui.dart';
+import '../about_pos.dart';
 
 enum _Mode { login, create, recover, restore }
 
@@ -329,26 +330,11 @@ class _LoginPageState extends State<LoginPage> {
                       ),
                     ),
                   ),
-                  const SizedBox(height:24),
-                  Center(
-                    child: ClipOval(
-                      child: Image.asset(
-                        'assets/shah_faisal_safi.webp',
-                        width: 88,
-                        height: 88,
-                        fit: BoxFit.cover,
-                        excludeFromSemantics: true,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height:10),
-                  Text(
-                    'Owner of the application is Shah Faisal Safi.',
-                    textAlign: TextAlign.center,
-                    textDirection: TextDirection.ltr,
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      fontWeight: FontWeight.w600,
-                    ),
+                  const SizedBox(height: 8),
+                  TextButton.icon(
+                    onPressed: () => showPosAbout(context),
+                    icon: const Icon(Icons.info_outline_rounded, size: 18),
+                    label: const Text('About QAMVIO POS'),
                   ),
                 ],
               ),

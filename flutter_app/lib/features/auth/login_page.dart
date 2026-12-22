@@ -329,6 +329,27 @@ class _LoginPageState extends State<LoginPage> {
                       ),
                     ),
                   ),
+                  const SizedBox(height:24),
+                  Center(
+                    child: ClipOval(
+                      child: Image.asset(
+                        'assets/shah_faisal_safi.webp',
+                        width: 88,
+                        height: 88,
+                        fit: BoxFit.cover,
+                        excludeFromSemantics: true,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height:10),
+                  Text(
+                    'Owner of the application is Shah Faisal Safi.',
+                    textAlign: TextAlign.center,
+                    textDirection: TextDirection.ltr,
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
                 ],
               ),
             ),

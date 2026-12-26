@@ -7,7 +7,6 @@ on:
     paths:
       - "flutter_app/**"
       - "app/src/main/res/drawable/qamvio_icon.png"
-      - ".github/workflows/build-flutter-play-aab.yml"
   workflow_dispatch:
 
 permissions:

@@ -7,6 +7,7 @@ import '../../core/database/app_database.dart';
 import '../../core/security/crypto_utils.dart';
 import '../../core/security/local_auth_service.dart';
 import '../../core/ui/qamvio_ui.dart';
+import '../about_pos.dart';
 
 class RecycleBinPage extends StatefulWidget {
   const RecycleBinPage({super.key});
@@ -713,6 +714,21 @@ class _SafetyCenterPageState extends State<SafetyCenterPage> {
                   ),
                 ],
               ),
+            ),
+          ),
+          const SizedBox(height:12),
+          Card(
+            child:ListTile(
+              contentPadding:const EdgeInsets.symmetric(horizontal:16,vertical:8),
+              leading:const CircleAvatar(
+                radius:26,
+                backgroundImage:AssetImage('assets/shah_faisal_safi.webp'),
+              ),
+              title:const Text('About QAMVIO POS',
+                style:TextStyle(fontWeight:FontWeight.w800)),
+              subtitle:const Text('Founder, developer and contact details'),
+              trailing:const Icon(Icons.arrow_forward_ios_rounded,size:16),
+              onTap:()=>showPosAbout(context),
             ),
           ),
         ],

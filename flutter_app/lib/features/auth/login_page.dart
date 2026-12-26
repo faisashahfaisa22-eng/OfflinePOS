@@ -7,6 +7,7 @@ import '../../core/cloud/cloud_account.dart';
 import '../../core/cloud/cloud_backup_service.dart';
 import '../../core/security/local_auth_service.dart';
 import '../../core/ui/qamvio_ui.dart';
+import '../about_pos.dart';
 
 enum _Mode { login, create, recover, restore }
 
@@ -328,6 +329,12 @@ class _LoginPageState extends State<LoginPage> {
                         ],
                       ),
                     ),
+                  ),
+                  const SizedBox(height: 8),
+                  TextButton.icon(
+                    onPressed: () => showPosAbout(context),
+                    icon: const Icon(Icons.info_outline_rounded, size: 18),
+                    label: const Text('About QAMVIO POS'),
                   ),
                 ],
               ),

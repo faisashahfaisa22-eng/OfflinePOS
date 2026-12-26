@@ -1,8 +1,8 @@
 name: Verify QAMVIO POS Android
 
 on:
-  pull_request:
-    branches: [ "main" ]
+  push:
+    branches: [ "feature/qamvio-founder-contact" ]
     paths:
       - "app/**"
       - "gradle/**"

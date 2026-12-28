@@ -157,19 +157,6 @@ class _SalesmenPageState extends State<SalesmenPage> {
         padding:QamvioUi.pagePadding,
         children:[
           const SizedBox(height:8),
-          Container(
-            padding:const EdgeInsets.all(12),
-            decoration:BoxDecoration(
-              color:const Color(0xFFEFF6FF),
-              borderRadius:BorderRadius.circular(10),
-              border:Border.all(color:const Color(0xFFBFDBFE)),
-            ),
-            child:const Text(
-              'Create a Salesman first. The same Salesman list is used in Customers, '
-              'Sales Invoice, and Salesman Loans. One Salesman can have multiple Customers.',
-            ),
-          ),
-          const SizedBox(height:10),
           if(canEdit)
             Card(
               child:Padding(

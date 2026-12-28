@@ -314,29 +314,6 @@ class _DashboardPageState extends State<DashboardPage> {
     }
   }
 
-  Future<void> _showPeopleMenu() async {
-    final choices=<({AppPage page,String label,IconData icon,Widget widget})>[
-      (page:AppPage.customers,label:'Customers',icon:Icons.groups_rounded,widget:const PartyPage(type:PartyType.customer)),
-      (page:AppPage.salesmen,label:'Salesmen',icon:Icons.badge_rounded,widget:const SalesmenPage()),
-      (page:AppPage.suppliers,label:'Suppliers',icon:Icons.local_shipping_rounded,widget:const PartyPage(type:PartyType.supplier)),
-    ].where((item)=>Permissions.canOpen(item.page)).toList();
-    if(choices.isEmpty) return;
-    await showModalBottomSheet<void>(
-      context:context,showDragHandle:true,
-      builder:(sheetContext)=>SafeArea(child:Column(
-        mainAxisSize:MainAxisSize.min,
-        children:[
-          const ListTile(title:Text('People',style:TextStyle(fontWeight:FontWeight.w900))),
-          for(final item in choices) ListTile(
-            leading:Icon(item.icon),title:Text(item.label),trailing:const Icon(Icons.chevron_right_rounded),
-            onTap:(){Navigator.pop(sheetContext);_go(item.page,item.widget);},
-          ),
-          const SizedBox(height:8),
-        ],
-      )),
-    );
-  }
-
   Future<void> _go(AppPage page,Widget widget) async {
     if(!Permissions.canOpen(page)) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -356,7 +333,10 @@ class _DashboardPageState extends State<DashboardPage> {
       appBar:AppBar(
         toolbarHeight:72,
         titleSpacing:4,
-        title:Column(
+        title:Row(children:[
+          Image.asset('assets/qamvio.png',width:34,height:34),
+          const SizedBox(width:8),
+          Flexible(child:FittedBox(fit:BoxFit.scaleDown,child:Column(
           crossAxisAlignment:CrossAxisAlignment.start,
           mainAxisSize:MainAxisSize.min,
           children:[
@@ -366,7 +346,7 @@ class _DashboardPageState extends State<DashboardPage> {
               color:Theme.of(context).colorScheme.onSurfaceVariant,
             )),
           ],
-        ),
+        ))),]),
         actions:[
           IconButton(tooltip:'Quick Search',onPressed:()=>_go(AppPage.quickSearch,const QuickSearchPage()),icon:const Icon(Icons.search_rounded)),
           IconButton(
@@ -396,15 +376,13 @@ class _DashboardPageState extends State<DashboardPage> {
               case 0: break;
               case 1: _go(AppPage.saleInvoice,const SalesPage()); break;
               case 2: _go(AppPage.stock,const StockPage()); break;
-              case 3: _showPeopleMenu(); break;
-              case 4: Scaffold.of(navContext).openDrawer(); break;
+              case 3: Scaffold.of(navContext).openDrawer(); break;
             }
           },
           destinations:const [
             NavigationDestination(icon:Icon(Icons.home_outlined),selectedIcon:Icon(Icons.home_rounded),label:'Home'),
             NavigationDestination(icon:Icon(Icons.point_of_sale_outlined),selectedIcon:Icon(Icons.point_of_sale_rounded),label:'Sale'),
             NavigationDestination(icon:Icon(Icons.inventory_2_outlined),selectedIcon:Icon(Icons.inventory_2_rounded),label:'Stock'),
-            NavigationDestination(icon:Icon(Icons.people_outline_rounded),selectedIcon:Icon(Icons.people_rounded),label:'People'),
             NavigationDestination(icon:Icon(Icons.more_horiz_rounded),label:'More'),
           ],
         ),
@@ -493,15 +471,6 @@ class _DashboardPageState extends State<DashboardPage> {
         const Expanded(child:Text('TODAY AT A GLANCE',style:TextStyle(
           color:Color(0xFFB8C8DD),fontSize:10,fontWeight:FontWeight.w900,letterSpacing:1.5,
         ))),
-        Container(
-          padding:const EdgeInsets.symmetric(horizontal:10,vertical:6),
-          decoration:BoxDecoration(color:Colors.white.withValues(alpha:.10),borderRadius:BorderRadius.circular(30)),
-          child:const Row(mainAxisSize:MainAxisSize.min,children:[
-            Icon(Icons.circle,size:7,color:Color(0xFF55D6A5)),
-            SizedBox(width:6),
-            Text('OFFLINE READY',style:TextStyle(color:Colors.white,fontSize:9,fontWeight:FontWeight.w800,letterSpacing:.6)),
-          ]),
-        ),
       ]),
       const SizedBox(height:16),
       Text(DateFormat('EEEE, d MMMM yyyy').format(now),style:const TextStyle(
@@ -1065,7 +1034,7 @@ class _V15NavigationDrawerState extends State<V15NavigationDrawer> {
             child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
               Text('QAMVIO POS',style:TextStyle(color:Colors.white,fontSize:20,fontWeight:FontWeight.w900)),
               SizedBox(height:3),
-              Text('Offline Point of Sale & Business Management',style:TextStyle(color:Color(0xFF94A3B8),fontSize:10)),
+              Text('Point of Sale & Business Management',style:TextStyle(color:Color(0xFF94A3B8),fontSize:10)),
             ]),
           ),
           Container(

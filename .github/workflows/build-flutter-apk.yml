@@ -2,7 +2,7 @@ name: Build QAMVIO Flutter APK
 
 on:
   push:
-    branches: [ "flutter/qamvio-core", "release/flutter-web-v16" ]
+    branches: [ "fix/pos-compact-login-v17", "flutter/qamvio-core", "release/flutter-web-v16" ]
     paths:
       - "flutter_app/**"
       - ".github/workflows/build-flutter-apk.yml"
@@ -25,6 +25,14 @@ jobs:
           cache: true
       - name: Create Android platform
         run: flutter create --platforms=android --org com.qamvio --project-name qamvio_pos .
+      - name: Configure POS Android
+        run: |
+          cp android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png assets/qamvio.png
+          cp platform/android/MainActivity.kt android/app/src/main/kotlin/com/qamvio/qamvio_pos/MainActivity.kt
+          sed -i 's/android:label="qamvio_pos"/android:label="QAMVIO POS"/' android/app/src/main/AndroidManifest.xml
+          if ! grep -q android.permission.INTERNET android/app/src/main/AndroidManifest.xml; then
+            sed -i '/<application/i\    <uses-permission android:name="android.permission.INTERNET"/>' android/app/src/main/AndroidManifest.xml
+          fi
       - name: Harden Android security
         run: |
           python - <<'PY'
@@ -68,9 +76,25 @@ jobs:
         run: flutter analyze
       - name: Test
         run: flutter test
-      - name: Build release APK
-        run: flutter build apk --release
+      - name: Build per-ABI APKs
+        run: flutter build apk --release --split-per-abi
+      - name: Verify APKs
+        run: |
+          set -eu
+          verifier=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          for apk in build/app/outputs/flutter-apk/app-*-release.apk; do
+            "$verifier" verify --print-certs "$apk"
+            stat -c '%s %n' "$apk"
+          done
       - uses: actions/upload-artifact@v4
         with:
-          name: QAMVIO-Android-APK-v16-test
-          path: flutter_app/build/app/outputs/flutter-apk/app-release.apk
+          name: QAMVIO-POS-arm64
+          path: flutter_app/build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
+          if-no-files-found: error
+          compression-level: 0
+      - uses: actions/upload-artifact@v4
+        with:
+          name: QAMVIO-POS-arm32
+          path: flutter_app/build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk
+          if-no-files-found: error
+          compression-level: 0

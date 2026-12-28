@@ -218,17 +218,29 @@ class _LoginPageState extends State<LoginPage> {
               child:Column(
                 crossAxisAlignment:CrossAxisAlignment.stretch,
                 children:[
-                  QamvioPageIntro(
-                    title:'QAMVIO POS',
-                    subtitle:mode==_Mode.create
-                      ?'Your business data is encrypted on this device with your password.'
-                      :mode==_Mode.restore
-                        ?'Already used QAMVIO before? Enter your email and password to bring your account and data back.'
-                        :'Works fully offline. Enter your email or mobile and password.',
-                    icon:Icons.lock_rounded,
-                  ),
+                  Center(child:Container(
+                    padding:const EdgeInsets.all(8),
+                    decoration:BoxDecoration(
+                      color:Colors.white,borderRadius:BorderRadius.circular(24),
+                      boxShadow:const [BoxShadow(color:Color(0x16113280),blurRadius:24,offset:Offset(0,8))],
+                    ),
+                    child:ClipRRect(borderRadius:BorderRadius.circular(18),
+                      child:Image.asset('assets/qamvio.png',width:76,height:76)),
+                  )),
+                  const SizedBox(height:14),
+                  const Text('QAMVIO POS',textAlign:TextAlign.center,
+                    style:TextStyle(fontSize:26,fontWeight:FontWeight.w900,letterSpacing:.6)),
+                  if(mode==_Mode.create||mode==_Mode.restore)
+                    Padding(padding:const EdgeInsets.only(top:8),child:Text(
+                      mode==_Mode.create
+                        ?'Your business data is encrypted on this device with your password.'
+                        :'Enter your email and password to restore your account and data.',
+                      textAlign:TextAlign.center,
+                    )),
                   const SizedBox(height:18),
                   Card(
+                    elevation:3,shadowColor:const Color(0x33102D82),
+                    shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(24)),
                     child:Padding(
                       padding:const EdgeInsets.all(18),
                       child:Column(
@@ -241,7 +253,7 @@ class _LoginPageState extends State<LoginPage> {
                             enabled:!busy,
                             keyboardType:TextInputType.emailAddress,
                             autocorrect:false,
-                            decoration:const InputDecoration(labelText:'Email or mobile (+93...)',prefixIcon:Icon(Icons.person_outline_rounded)),
+                            decoration:const InputDecoration(filled:true,labelText:'Email or mobile (+93...)',prefixIcon:Icon(Icons.person_outline_rounded)),
                           ),
                           if(mode==_Mode.recover) ...[
                             const SizedBox(height:12),
@@ -250,7 +262,7 @@ class _LoginPageState extends State<LoginPage> {
                               enabled:!busy,
                               autocorrect:false,
                               textCapitalization:TextCapitalization.characters,
-                              decoration:const InputDecoration(labelText:'Recovery code',prefixIcon:Icon(Icons.key_rounded)),
+                              decoration:const InputDecoration(filled:true,labelText:'Recovery code',prefixIcon:Icon(Icons.key_rounded)),
                             ),
                           ],
                           const SizedBox(height:12),
@@ -258,7 +270,7 @@ class _LoginPageState extends State<LoginPage> {
                             controller:password,
                             enabled:!busy,
                             obscureText:obscure,
-                            decoration:InputDecoration(
+                            decoration:InputDecoration(filled:true,
                               labelText:mode==_Mode.recover?'New password':'Password',
                               prefixIcon:const Icon(Icons.lock_outline_rounded),
                               suffixIcon:IconButton(
@@ -275,7 +287,7 @@ class _LoginPageState extends State<LoginPage> {
                               controller:confirm,
                               enabled:!busy,
                               obscureText:obscure,
-                              decoration:const InputDecoration(labelText:'Confirm password',prefixIcon:Icon(Icons.lock_outline_rounded)),
+                              decoration:const InputDecoration(filled:true,labelText:'Confirm password',prefixIcon:Icon(Icons.lock_outline_rounded)),
                             ),
                           ],
                           if(message.isNotEmpty) ...[
@@ -284,14 +296,16 @@ class _LoginPageState extends State<LoginPage> {
                           ],
                           const SizedBox(height:16),
                           FilledButton(
+                            style:FilledButton.styleFrom(
+                              minimumSize:const Size(0,52),backgroundColor:const Color(0xFF133BDA),
+                              foregroundColor:Colors.white,disabledBackgroundColor:const Color(0xFF2846AD),
+                              shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(16)),
+                            ),
                             onPressed:busy?null:submit,
                             child:busy
-                              ?const SizedBox(width:20,height:20,child:CircularProgressIndicator(strokeWidth:2))
+                              ?SizedBox(width:20,height:20,child:CircularProgressIndicator(
+                                color:Colors.white,strokeWidth:2,semanticsLabel:title))
                               :Text(title),
-                          ),
-                          if(busy) const Padding(
-                            padding:EdgeInsets.only(top:8),
-                            child:Text('Deriving your encryption key... this takes a few seconds.',textAlign:TextAlign.center),
                           ),
                           const SizedBox(height:12),
                           if(mode==_Mode.create) ...[

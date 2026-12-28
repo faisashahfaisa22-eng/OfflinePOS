@@ -395,16 +395,6 @@ class _SalesmanLoansV15PageState extends State<SalesmanLoansV15Page> {
         padding:QamvioUi.pagePadding,
         children:[
           const SizedBox(height:8),
-          Container(
-            padding:const EdgeInsets.all(12),
-            decoration:BoxDecoration(
-              color:const Color(0xFFEFF6FF),
-              borderRadius:BorderRadius.circular(10),
-              border:Border.all(color:const Color(0xFFBFDBFE)),
-            ),
-            child:const Text('Select the Salesman from the Salesmen page list. Opening balances and automatic Invoice Due / Recovery entries are included.'),
-          ),
-          const SizedBox(height:10),
           Card(
             child:SingleChildScrollView(
               scrollDirection:Axis.horizontal,

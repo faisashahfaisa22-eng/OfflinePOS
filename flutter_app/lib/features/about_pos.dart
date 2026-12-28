@@ -18,12 +18,12 @@ Future<void> showPosAbout(BuildContext context) => showDialog<void>(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Image.asset('assets/qamvio.png', width: 44, height: 44),
+            Image.asset('assets/qamvio.png', width: 66, height: 66),
             const SizedBox(height: 6),
             Text('QAMVIO POS', style: theme.textTheme.titleLarge?.copyWith(
               color: theme.colorScheme.primary, fontWeight: FontWeight.w800,
             )),
-            const Text('Version 16.0.0'),
+            const Text('Version 16.0.1'),
             const SizedBox(height: 20),
             const CircleAvatar(
               radius: 50,

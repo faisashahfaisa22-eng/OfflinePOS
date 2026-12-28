@@ -3,7 +3,8 @@ import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:cryptography/cryptography.dart';
-import 'package:flutter/foundation.dart' show compute;
+import 'package:flutter/foundation.dart' show compute, defaultTargetPlatform, TargetPlatform, kIsWeb;
+import 'package:flutter/services.dart' show MethodChannel, MissingPluginException, PlatformException;
 
 /// Cryptographic helpers. Formats are intentionally compatible with QAMVIO v15:
 ///  - KDF: PBKDF2-HMAC-SHA256, 600,000 iterations, salt = UTF-8 bytes of the hex salt string
@@ -39,9 +40,24 @@ class CryptoUtils {
     return diff==0;
   }
 
-  /// Derives a 32-byte key from [secret] (password or recovery code). Runs in a
-  /// background isolate because 600k PBKDF2 rounds would freeze the UI.
-  static Future<Uint8List> deriveKey(String secret,String saltHex,{int iterations=kdfIterations}) {
+  static const _android = MethodChannel('com.qamvio.qamvio_pos/kdf');
+
+  /// Same PBKDF2 parameters and byte format on both implementations.
+  static Future<Uint8List> deriveKey(String secret,String saltHex,{int iterations=kdfIterations}) async {
+    if(!kIsWeb && defaultTargetPlatform==TargetPlatform.android &&
+        iterations==kdfIterations && secret.isNotEmpty && saltHex.isNotEmpty) {
+      try {
+        final key=await _android.invokeMethod<Uint8List>('derive',<String,Object>{
+          'password':secret,'salt':Uint8List.fromList(utf8.encode(saltHex)),
+          'iterations':iterations,
+        });
+        if(key!=null && key.length==keyBytes) return key;
+      } on MissingPluginException {
+        // Background engines and older builds may lack the native handler.
+      } on PlatformException {
+        // Older Android providers may lack PBKDF2WithHmacSHA256.
+      }
+    }
     return compute(_pbkdf2Isolate,_KdfArgs(secret,saltHex,iterations));
   }
 

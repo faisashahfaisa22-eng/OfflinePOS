@@ -1,8 +1,11 @@
 name: Build QAMVIO Flutter APK
 
 on:
+  pull_request:
+    branches: [ "release/flutter-web-v16" ]
+    paths: [ "flutter_app/**", ".github/workflows/build-flutter-apk.yml" ]
   push:
-    branches: [ "fix/pos-compact-login-v17", "flutter/qamvio-core", "release/flutter-web-v16" ]
+    branches: [ "flutter/qamvio-core", "release/flutter-web-v16" ]
     paths:
       - "flutter_app/**"
       - ".github/workflows/build-flutter-apk.yml"

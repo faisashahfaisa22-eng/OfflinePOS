@@ -12,7 +12,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -101,3 +101,15 @@ jobs:
           path: flutter_app/build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk
           if-no-files-found: error
           compression-level: 0
+
+      - name: Publish direct APK downloads to GitHub Releases
+        if: github.event_name == 'push' && github.ref == 'refs/heads/release/flutter-web-v16'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v16.0.1 \
+            flutter_app/build/app/outputs/flutter-apk/app-arm64-v8a-release.apk#QAMVIO-POS-arm64-v16.0.1.apk \
+            flutter_app/build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk#QAMVIO-POS-arm32-v16.0.1.apk \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "QAMVIO POS v16.0.1" \
+            --notes "Direct APK downloads for ARM64 and ARM32 Android devices. Built and signature-verified by GitHub Actions."

@@ -1,0 +1,151 @@
+name: Build signed QAMVIO POS APK
+
+on:
+  push:
+    branches: [ "fix/pos-signed-apk-v16-0-2" ]
+    paths: [ ".github/workflows/build-pos-signed-v16-0-2.yml" ]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      SIGNING_KEYSTORE_BASE64: ${{ secrets.OFFLINEPOS_KEYSTORE_BASE64 || secrets.ANDROID_KEYSTORE_BASE64 }}
+      SIGNING_STORE_PASSWORD: ${{ secrets.OFFLINEPOS_KEYSTORE_PASSWORD || secrets.ANDROID_KEYSTORE_PASSWORD }}
+      SIGNING_KEY_ALIAS: ${{ secrets.OFFLINEPOS_KEY_ALIAS || 'offlinepos' }}
+      SIGNING_KEY_PASSWORD: ${{ secrets.OFFLINEPOS_KEY_PASSWORD || secrets.OFFLINEPOS_KEYSTORE_PASSWORD || secrets.ANDROID_KEYSTORE_PASSWORD }}
+    defaults:
+      run:
+        working-directory: flutter_app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Create Android platform
+        run: flutter create --platforms=android --org com.qamvio --project-name qamvio_pos .
+      - name: Configure POS Android
+        run: |
+          cp android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png assets/qamvio.png
+          cp platform/android/MainActivity.kt android/app/src/main/kotlin/com/qamvio/qamvio_pos/MainActivity.kt
+          sed -i 's/android:label="qamvio_pos"/android:label="QAMVIO POS"/' android/app/src/main/AndroidManifest.xml
+          if ! grep -q android.permission.INTERNET android/app/src/main/AndroidManifest.xml; then
+            sed -i '/<application/i\    <uses-permission android:name="android.permission.INTERNET"/>' android/app/src/main/AndroidManifest.xml
+          fi
+      - name: Harden Android security
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          text = manifest.read_text()
+          attrs = []
+          if 'android:allowBackup=' not in text:
+              attrs.append('android:allowBackup="false"')
+          if 'android:fullBackupContent=' not in text:
+              attrs.append('android:fullBackupContent="false"')
+          if 'android:usesCleartextTraffic=' not in text:
+              attrs.append('android:usesCleartextTraffic="false"')
+          if attrs:
+              text = text.replace(
+                  '<application',
+                  '<application\n        ' + '\n        '.join(attrs),
+                  1,
+              )
+              manifest.write_text(text)
+
+          for name in ("android/app/build.gradle.kts", "android/app/build.gradle"):
+              p = Path(name)
+              if not p.exists():
+                  continue
+              s = p.read_text()
+              s = s.replace('minSdk = flutter.minSdkVersion', 'minSdk = 24')
+              s = s.replace('minSdkVersion flutter.minSdkVersion', 'minSdkVersion 24')
+              p.write_text(s)
+          PY
+          grep -q 'android:allowBackup="false"' android/app/src/main/AndroidManifest.xml
+          grep -q 'android:usesCleartextTraffic="false"' android/app/src/main/AndroidManifest.xml
+          grep -R -q 'com.qamvio.qamvio_pos' android/app
+
+      - name: Configure permanent release signing
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$SIGNING_KEYSTORE_BASE64"
+          test -n "$SIGNING_STORE_PASSWORD"
+          test -n "$SIGNING_KEY_ALIAS"
+          test -n "$SIGNING_KEY_PASSWORD"
+          printf '%s' "$SIGNING_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/pos-release.jks"
+          chmod 600 "$RUNNER_TEMP/pos-release.jks"
+          keytool -list -keystore "$RUNNER_TEMP/pos-release.jks" -storepass "$SIGNING_STORE_PASSWORD" -alias "$SIGNING_KEY_ALIAS" >/dev/null
+          python - <<'PY'
+          from pathlib import Path
+          p = Path("android/app/build.gradle.kts")
+          if not p.exists():
+              raise SystemExit("Android Kotlin build configuration is missing")
+          s = p.read_text()
+          marker = "    buildTypes {"
+          old = 'signingConfig = signingConfigs.getByName("debug")'
+          if marker not in s or old not in s or 'create("release")' in s:
+              raise SystemExit("Unexpected Gradle signing configuration")
+          config = """    signingConfigs {
+                  create("release") {
+                      storeFile = file(System.getenv("RUNNER_TEMP") + "/pos-release.jks")
+                      storePassword = System.getenv("SIGNING_STORE_PASSWORD")
+                      keyAlias = System.getenv("SIGNING_KEY_ALIAS")
+                      keyPassword = System.getenv("SIGNING_KEY_PASSWORD")
+                  }
+              }
+
+          """
+          s = s.replace(marker, config + marker, 1)
+          s = s.replace(old, 'signingConfig = signingConfigs.getByName("release")', 1)
+          p.write_text(s)
+          PY
+
+      - name: Clean Flutter build
+        run: flutter clean
+      - name: Get dependencies
+        run: flutter pub get
+      - name: Analyze
+        run: flutter analyze
+      - name: Test
+        run: flutter test
+      - name: Build per-ABI APKs
+        run: flutter build apk --release --split-per-abi --build-name=16.0.2 --build-number=18
+      - name: Verify APKs
+        run: |
+          set -eu
+          verifier=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          for apk in build/app/outputs/flutter-apk/app-*-release.apk; do
+            "$verifier" verify --print-certs "$apk"
+            stat -c '%s %n' "$apk"
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: QAMVIO-POS-arm64
+          path: flutter_app/build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
+          if-no-files-found: error
+          compression-level: 0
+      - uses: actions/upload-artifact@v4
+        with:
+          name: QAMVIO-POS-arm32
+          path: flutter_app/build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk
+          if-no-files-found: error
+          compression-level: 0
+
+      - name: Publish direct APK downloads
+        if: github.ref == 'refs/heads/fix/pos-signed-apk-v16-0-2'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v16.0.2 \
+            build/app/outputs/flutter-apk/app-arm64-v8a-release.apk \
+            build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "QAMVIO POS v16.0.2" \
+            --notes "Android APKs signed with the configured release key."

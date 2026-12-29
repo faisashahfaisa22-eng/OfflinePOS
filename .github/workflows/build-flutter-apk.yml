@@ -17,6 +17,11 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      SIGNING_KEYSTORE_BASE64: ${{ secrets.OFFLINEPOS_KEYSTORE_BASE64 || secrets.ANDROID_KEYSTORE_BASE64 }}
+      SIGNING_STORE_PASSWORD: ${{ secrets.OFFLINEPOS_KEYSTORE_PASSWORD || secrets.ANDROID_KEYSTORE_PASSWORD }}
+      SIGNING_KEY_ALIAS: ${{ secrets.OFFLINEPOS_KEY_ALIAS || 'offlinepos' }}
+      SIGNING_KEY_PASSWORD: ${{ secrets.OFFLINEPOS_KEY_PASSWORD || secrets.OFFLINEPOS_KEYSTORE_PASSWORD || secrets.ANDROID_KEYSTORE_PASSWORD }}
     defaults:
       run:
         working-directory: flutter_app
@@ -71,6 +76,42 @@ jobs:
           grep -q 'android:usesCleartextTraffic="false"' android/app/src/main/AndroidManifest.xml
           grep -R -q 'com.qamvio.qamvio_pos' android/app
 
+      - name: Configure permanent release signing
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$SIGNING_KEYSTORE_BASE64"
+          test -n "$SIGNING_STORE_PASSWORD"
+          test -n "$SIGNING_KEY_ALIAS"
+          test -n "$SIGNING_KEY_PASSWORD"
+          printf '%s' "$SIGNING_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/pos-release.jks"
+          chmod 600 "$RUNNER_TEMP/pos-release.jks"
+          keytool -list -keystore "$RUNNER_TEMP/pos-release.jks" -storepass "$SIGNING_STORE_PASSWORD" -alias "$SIGNING_KEY_ALIAS" >/dev/null
+          python - <<'PY'
+          from pathlib import Path
+          p = Path("android/app/build.gradle.kts")
+          if not p.exists():
+              raise SystemExit("Android Kotlin build configuration is missing")
+          s = p.read_text()
+          marker = "    buildTypes {"
+          old = 'signingConfig = signingConfigs.getByName("debug")'
+          if marker not in s or old not in s or 'create("release")' in s:
+              raise SystemExit("Unexpected Gradle signing configuration")
+          config = """    signingConfigs {
+                  create("release") {
+                      storeFile = file(System.getenv("RUNNER_TEMP") + "/pos-release.jks")
+                      storePassword = System.getenv("SIGNING_STORE_PASSWORD")
+                      keyAlias = System.getenv("SIGNING_KEY_ALIAS")
+                      keyPassword = System.getenv("SIGNING_KEY_PASSWORD")
+                  }
+              }
+
+          """
+          s = s.replace(marker, config + marker, 1)
+          s = s.replace(old, 'signingConfig = signingConfigs.getByName("release")', 1)
+          p.write_text(s)
+          PY
+
       - name: Clean Flutter build
         run: flutter clean
       - name: Get dependencies
@@ -107,9 +148,18 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create v16.0.1 \
-            build/app/outputs/flutter-apk/app-arm64-v8a-release.apk#QAMVIO-POS-arm64-v16.0.1.apk \
-            build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk#QAMVIO-POS-arm32-v16.0.1.apk \
-            --repo "$GITHUB_REPOSITORY" \
-            --title "QAMVIO POS v16.0.1" \
-            --notes "Direct APK downloads for ARM64 and ARM32 Android devices. Built and signature-verified by GitHub Actions."
+          set -euo pipefail
+          tag="v$(awk '/^version:/ {split($2,a,"[+]"); print a[1]; exit}' pubspec.yaml)"
+          if ! [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Invalid version in pubspec.yaml"; exit 1
+          fi
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release $tag already exists; leaving its assets unchanged."
+            exit 0
+          fi
+          gh release create "$tag" \
+            build/app/outputs/flutter-apk/app-arm64-v8a-release.apk \
+            build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "QAMVIO POS $tag" \
+            --notes "Android APKs signed with the configured release key."

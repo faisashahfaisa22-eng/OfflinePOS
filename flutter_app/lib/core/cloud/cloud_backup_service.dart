@@ -130,6 +130,7 @@ class CloudBackupService {
     }
 
     final key = await auth.backupKey();
+    final started = DateTime.now().toUtc().toIso8601String();
     final plain = utf8.encode(jsonEncode(await snapshot()));
     final box = await CryptoUtils.encryptBox(plain, key);
 
@@ -137,7 +138,7 @@ class CloudBackupService {
       'format': 2,
       'app': 'QAMVIO POS Flutter',
       'enc': 'aes-gcm-256',
-      'created_at': DateTime.now().toUtc().toIso8601String(),
+      'created_at': started,
       'auth_users': [
         for (final u in auth.users)
           {
@@ -163,7 +164,10 @@ class CloudBackupService {
   Future<void> prepareBackupFile() async {
     if (!LocalAuthService.instance.unlocked) return;
 
+    final owner = Supabase.instance.client.auth.currentUser?.id;
+    if (owner == null) return;
     final env = await encryptedEnvelope();
+    env['pending_owner'] = owner;
     await pending_store.writePendingBackup(jsonEncode(env));
   }
 
@@ -181,12 +185,15 @@ class CloudBackupService {
     }
 
     final payload = Map<String, dynamic>.from(raw);
+    if (payload.remove('pending_owner') != user.id) return false;
     _validateEnvelopeForUpload(payload);
 
     await _upload(client, user.id, payload);
 
     // This is a pending queue item, not a long-term local archive.
-    await pending_store.deletePendingBackup();
+    if (await pending_store.readPendingBackup() == stored) {
+      await pending_store.deletePendingBackup();
+    }
     return true;
   }
 
@@ -206,14 +213,27 @@ class CloudBackupService {
     String userId,
     Map<String, dynamic> payload,
   ) async {
-    await client.from('qamvio_flutter_backups').upsert(
-      {
-        'user_id': userId,
-        'payload': payload,
-        'updated_at': DateTime.now().toUtc().toIso8601String(),
-      },
-      onConflict: 'user_id',
-    );
+    final table = client.from('qamvio_flutter_backups');
+    final current = await table.select('updated_at,payload->>created_at')
+        .eq('user_id', userId).maybeSingle();
+    final values = {
+      'payload': payload,
+      'updated_at': DateTime.now().toUtc().toIso8601String(),
+    };
+    if (current == null) {
+      await table.insert({'user_id': userId, ...values});
+      return;
+    }
+    final previous = DateTime.tryParse(current['created_at']?.toString() ?? '');
+    final incoming = DateTime.parse(payload['created_at'] as String);
+    if (previous == null || !incoming.isAfter(previous)) {
+      throw StateError('Cloud backup is newer or undated. Check before replacing it.');
+    }
+    // Another device may have uploaded while we were reading.
+    final changed = await table.update(values).eq('user_id', userId)
+        .eq('updated_at', current['updated_at'] as String).select('user_id');
+    if (changed.isEmpty) throw StateError('Cloud backup changed. Retry.');
+
   }
 
   Future<void> backupNow() async {

@@ -296,6 +296,7 @@ class _FuelPageState extends State<FuelPage> {
       final l=double.tryParse(liters.text.trim())??0;
       final co=double.tryParse(cost.text.trim())??0;
       if(l>0) {
+        try {
         await AppDatabase.instance.createFuelDelivery(
           id:DateTime.now().microsecondsSinceEpoch.toString(),
           supplierId:supplierId,
@@ -308,6 +309,9 @@ class _FuelPageState extends State<FuelPage> {
           businessDate:date,
         );
         await load();
+        } catch(e) {
+          if(mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Fuel entry failed: $e')));
+        }
       }
     }
     invoice.dispose();
@@ -467,6 +471,7 @@ class _FuelPageState extends State<FuelPage> {
           );
         }
       } else {
+        try {
         await AppDatabase.instance.createFuelShift(
           id:DateTime.now().microsecondsSinceEpoch.toString(),
           nozzleId:nozzleId,
@@ -482,6 +487,9 @@ class _FuelPageState extends State<FuelPage> {
           businessDate:date,
         );
         await load();
+        } catch(e) {
+          if(mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Fuel entry failed: $e')));
+        }
       }
     }
     shift.dispose();

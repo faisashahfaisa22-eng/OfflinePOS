@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../core/database/business_balances.dart';
 import '../../core/database/app_database.dart';
 import '../../core/share/whatsapp_share.dart';
 import '../../core/ui/qamvio_ui.dart';
@@ -87,31 +88,14 @@ class _ReportsPageState extends State<ReportsPage> {
     final allExtra=await scalar(
       "SELECT COALESCE(SUM(amount),0) FROM expenses WHERE COALESCE(category,'Other') NOT IN ('Salary','Oil')",
     )+await scalar('SELECT COALESCE(SUM(other),0) FROM sales');
-    final salesmanLoans=await scalar(
-      "SELECT COALESCE(SUM(CASE WHEN type='payment' THEN -amount ELSE amount END),0) "
-      "FROM salesman_loans WHERE COALESCE(source,'manual') NOT IN ('sale_due','sale_recovery')",
-    );
+    final balances=await readBalances(db);
+    final salesmanLoans=balances.salesman;
     final receivable=await scalar('SELECT COALESCE(SUM(balance),0) FROM customers');
     final payable=await scalar('SELECT COALESCE(SUM(balance),0) FROM suppliers');
     final stock=await scalar('SELECT COALESCE(SUM(stock*cost),0) FROM products');
     final capital=await scalar('SELECT COALESCE(SUM(amount),0) FROM capital');
 
-    final cashSales=await scalar('SELECT COALESCE(SUM(paid-oil-other),0) FROM sales');
-    final purchaseCash=await scalar('SELECT COALESCE(SUM(paid),0) FROM purchases');
-    final supplierCash=await scalar(
-      "SELECT COALESCE(SUM(CASE WHEN type='received' THEN amount ELSE -amount END),0) "
-      "FROM supplier_transactions",
-    );
-    final customerLoanCash=await scalar(
-      "SELECT COALESCE(SUM(CASE WHEN type='payment' THEN amount ELSE -amount END),0) "
-      "FROM customer_loans",
-    );
-    final salesmanLoanCash=await scalar(
-      "SELECT COALESCE(SUM(CASE WHEN type='payment' THEN amount ELSE -amount END),0) "
-      "FROM salesman_loans WHERE COALESCE(source,'manual') NOT IN ('sale_due','sale_recovery','opening')",
-    );
-    final explicitExpenses=await scalar('SELECT COALESCE(SUM(amount),0) FROM expenses');
-    final cash=cashSales-purchaseCash+supplierCash+customerLoanCash+salesmanLoanCash-explicitExpenses;
+    final cash=balances.cash;
     final owedToMe=receivable+salesmanLoans;
     final position=owedToMe+stock+cash-payable-capital;
 

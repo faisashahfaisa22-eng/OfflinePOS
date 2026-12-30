@@ -416,56 +416,6 @@ class _V15InvoicePageState extends State<V15InvoicePage> {
       );
       return false;
     }
-    for(final line in cart.values) {
-      final amount=_n(line['price'])*_n(line['qty']);
-      if(_n(line['discount'])>amount) {
-        if(!await _confirm(
-          'Large Discount',
-          '${line['product_name']}: Discount (${_money(line['discount'])}) exceeds Amount (${_money(amount)}). Save anyway?',
-        )) {
-          return false;
-        }
-      }
-    }
-    final inv=invoiceNo.text.trim();
-    if(inv.isNotEmpty) {
-      final db=await AppDatabase.instance.database;
-      final duplicate=await db.rawQuery(
-        'SELECT id FROM sales WHERE lower(invoice_no)=lower(?) AND id<>? LIMIT 1',
-        [inv,widget.existingSale?['id']?.toString()??''],
-      );
-      if(duplicate.isNotEmpty) {
-        if(!await _confirm('Duplicate Invoice No','Another Sales record already uses this Invoice No. Save anyway?')) {
-          return false;
-        }
-      }
-    }
-    for(final line in cart.values) {
-      final pid=line['product_id']?.toString();
-      if(pid==null) continue;
-      final p=products.where((x)=>x['id'].toString()==pid);
-      if(p.isEmpty) continue;
-      var available=_n(p.first['stock']);
-      if(editing) {
-        final db=await AppDatabase.instance.database;
-        final old=await db.query(
-          'sale_items',
-          columns:['qty'],
-          where:'sale_id=? AND product_id=?',
-          whereArgs:[widget.existingSale!['id'],pid],
-          limit:1,
-        );
-        if(old.isNotEmpty) available+=_n(old.first['qty']);
-      }
-      if(_n(line['qty'])>available&&available>=0) {
-        if(!await _confirm(
-          'Low Stock',
-          '${line['product_name']} stock is low. Available ${_money(available)}. Save anyway?',
-        )) {
-          return false;
-        }
-      }
-    }
     if((due>0||recovery>0)&&customerId.isEmpty&&salesmanId.isEmpty) {
       if(!mounted) return false;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -494,8 +444,12 @@ class _V15InvoicePageState extends State<V15InvoicePage> {
   }
 
   Future<void> save() async {
-    if(saving||!await _validate()) return;
+    if(saving) return;
     setState(()=>saving=true);
+    if(!await _validate()||!mounted) {
+      if(mounted) setState(()=>saving=false);
+      return;
+    }
     try {
       final id=widget.existingSale?['id']?.toString()??DateTime.now().microsecondsSinceEpoch.toString();
       await AppDatabase.instance.createSale(

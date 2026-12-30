@@ -105,7 +105,6 @@ class _ProductsPageState extends State<ProductsPage> {
       stock:currentStock,
       openingQty:opening,
       reorderLevel:double.tryParse(reorderLevel.text.trim())??0,
-      unit:'pcs',
     );
     resetForm();
     await load();

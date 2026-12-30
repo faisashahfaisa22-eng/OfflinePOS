@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
+
 import 'package:sqflite_common/sqlite_api.dart';
 import 'package:sqflite_common/utils/utils.dart';
 
@@ -13,6 +15,17 @@ import 'database_driver.dart' as database_driver;
 class AppDatabase {
   AppDatabase._();
   static final AppDatabase instance = AppDatabase._();
+  @visibleForTesting
+  static Future<AppDatabase> forTests(Database memory) async {
+    if (memory.path != ':memory:') throw ArgumentError('Expected an in-memory database.');
+    final app = AppDatabase._();
+    await memory.execute('PRAGMA foreign_keys = ON');
+    await app._createSchema(memory);
+    app._db = memory;
+    app._keyHex = 'test';
+    return app;
+  }
+
   Database? _db;
   String? _keyHex;
 
@@ -201,21 +214,31 @@ class AppDatabase {
     double stock=0,
     double? openingQty,
     double reorderLevel=0,
-    String unit='pcs',
+    String? unit,
   }) async {
     final db = await database;
     final now = DateTime.now().toUtc().toIso8601String();
-    await db.insert('products', {
-      'id': id, 'name': name.trim(), 'barcode': barcode, 'category': category,
+    await db.transaction((txn) async {
+      final existing=await txn.query('products',columns:['id'],where:'id=?',whereArgs:[id]);
+      final values=<String,Object?>{
+      'name':name.trim(),
+      if(barcode!=null) 'barcode':barcode,
+      if(category!=null) 'category':category,
       'cost':cost,
       'price':price,
       'stock':stock,
       'opening_qty':openingQty??stock,
       'reorder_level':reorderLevel,
-      'unit':unit,
+      if(unit!=null||existing.isEmpty) 'unit':unit??'pcs',
       'updated_at':now,
       'sync_state':0,
-    }, conflictAlgorithm: ConflictAlgorithm.replace);
+      };
+      if(existing.isEmpty) {
+        await txn.insert('products',{'id':id,...values});
+      } else {
+        await txn.update('products',values,where:'id=?',whereArgs:[id]);
+      }
+    });
   }
 
 
@@ -376,7 +399,26 @@ class AppDatabase {
     DateTime? businessDate,
   }) async {
     final db=await database;
-    await db.transaction((txn) async {
+    await db.transaction((txn) => _writeSale(txn,
+      id:id, invoiceNo:invoiceNo, customerId:customerId, salesmanId:salesmanId, vehicle:vehicle, items:items, discount:discount, paid:paid, oil:oil, other:other, note:note, businessDate:businessDate,
+    ));
+  }
+
+  Future<void> _writeSale(Transaction txn, {
+    required String id,
+    required String invoiceNo,
+    String? customerId,
+    String? salesmanId,
+    String? vehicle,
+    required List<Map<String,Object?>> items,
+    double discount=0,
+    double paid=0,
+    double oil=0,
+    double other=0,
+    String? note,
+    DateTime? businessDate,
+  }) async {
+      if(items.isEmpty) throw StateError('Invoice is empty.');
       final now=DateTime.now().toUtc().toIso8601String();
 
       // v15 edit semantics: reverse the existing invoice first, then write the
@@ -406,6 +448,15 @@ class AppDatabase {
         await txn.delete('sales',where:'id=?',whereArgs:[id]);
       }
 
+      final number=invoiceNo.trim();
+      if(number.isNotEmpty && (await txn.rawQuery(
+        'SELECT 1 FROM sales WHERE lower(trim(invoice_no))=lower(?) LIMIT 1',[number],
+      )).isNotEmpty) {
+        throw StateError('Duplicate invoice number.');
+      }
+      if([paid,discount,oil,other].any((v)=>!v.isFinite||v<0)) {
+        throw StateError('Enter valid non-negative amounts.');
+      }
       final day=(businessDate??DateTime.now()).toIso8601String().split('T').first;
       double subtotal=0;
       double lineDiscount=0;
@@ -413,8 +464,14 @@ class AppDatabase {
         final qty=(item['qty'] as num?)?.toDouble()??0;
         final price=(item['price'] as num?)?.toDouble()??0;
         final disc=(item['discount'] as num?)?.toDouble()??0;
+        if(!qty.isFinite||qty<=0||!price.isFinite||price<0||!disc.isFinite||disc<0||disc>qty*price+1e-8) {
+          throw StateError('Check quantity, price and discount.');
+        }
         subtotal+=qty*price;
         lineDiscount+=disc;
+      }
+      if(!subtotal.isFinite||!lineDiscount.isFinite||lineDiscount+discount>subtotal+1e-8) {
+        throw StateError('Invalid invoice total or discount.');
       }
       final totalDiscount=(lineDiscount+discount).clamp(0,double.infinity).toDouble();
       final total=(subtotal-totalDiscount).clamp(0,double.infinity).toDouble();
@@ -424,7 +481,7 @@ class AppDatabase {
 
       await txn.insert('sales',{
         'id':id,
-        'invoice_no':invoiceNo,
+        'invoice_no':number,
         'business_date':day,
         'vehicle':vehicle?.trim(),
         'customer_id':customerId,
@@ -468,10 +525,11 @@ class AppDatabase {
           'total':(qty*price-disc).clamp(0,double.infinity).toDouble(),
         });
         if(productId!=null) {
-          await txn.rawUpdate(
-            'UPDATE products SET stock=stock-?,updated_at=?,sync_state=0 WHERE id=?',
-            [qty,now,productId],
+          final changed=await txn.rawUpdate(
+            'UPDATE products SET stock=MAX(0,stock-?),updated_at=?,sync_state=0 WHERE id=? AND stock+1e-8>=?',
+            [qty,now,productId,qty],
           );
+          if(changed!=1) throw StateError('Insufficient stock for ${item["product_name"]}.');
         }
       }
 
@@ -508,7 +566,6 @@ class AppDatabase {
           });
         }
       }
-    });
   }
 
   Future<void> createPurchase({
@@ -523,12 +580,29 @@ class AppDatabase {
     DateTime? businessDate,
   }) async {
     final db=await database;
-    await db.transaction((txn) async {
+    await db.transaction((txn) => _writePurchase(txn,
+      id:id, supplierId:supplierId, items:items, paid:paid, invoiceNo:invoiceNo, note:note, source:source, fuelTankId:fuelTankId, businessDate:businessDate,
+    ));
+  }
+
+  Future<void> _writePurchase(Transaction txn, {
+    required String id,
+    required String supplierId,
+    required List<Map<String,Object?>> items,
+    double paid=0,
+    String? invoiceNo,
+    String? note,
+    String? source,
+    String? fuelTankId,
+    DateTime? businessDate,
+  }) async {
+      if(items.isEmpty) throw StateError('Invoice is empty.');
       final now=DateTime.now().toUtc().toIso8601String();
 
       final existing=await txn.query('purchases',where:'id=?',whereArgs:[id],limit:1);
       if(existing.isNotEmpty) {
         final old=existing.first;
+        if(old['fuel_tank_id']!=null) throw StateError('Cannot edit a linked fuel delivery here.');
         final oldItems=await txn.query('purchase_items',where:'purchase_id=?',whereArgs:[id]);
         for(final item in oldItems) {
           final pid=item['product_id']?.toString();
@@ -555,7 +629,11 @@ class AppDatabase {
       for(final item in items) {
         final qty=(item['qty'] as num?)?.toDouble()??0;
         final cost=(item['cost'] as num?)?.toDouble()??0;
+        if(!qty.isFinite||qty<=0||!cost.isFinite||cost<0) throw StateError('Check purchase quantity and cost.');
         total+=qty*cost;
+      }
+      if(!total.isFinite||!paid.isFinite||paid<0||paid>total+1e-8) {
+        throw StateError('Check amount paid. Record supplier advances separately.');
       }
       final due=(total-paid).clamp(0,double.infinity).toDouble();
       await txn.insert('purchases',{
@@ -603,7 +681,6 @@ class AppDatabase {
         'UPDATE suppliers SET balance=balance+?,updated_at=?,sync_state=0 WHERE id=?',
         [due,now,supplierId],
       );
-    });
   }
 
   Future<void> saveCustomerLoan({
@@ -928,11 +1005,12 @@ class AppDatabase {
     DateTime? businessDate,
   }) async {
     final db=await database;
-    final tank=await db.query('fuel_tanks',where:'id=?',whereArgs:[tankId],limit:1);
+    await db.transaction((txn) async {
+    final tank=await txn.query('fuel_tanks',where:'id=?',whereArgs:[tankId],limit:1);
     if(tank.isEmpty) throw StateError('Fuel tank not found.');
     final productId=tank.first['product_id']?.toString();
     if(productId==null||productId.isEmpty) throw StateError('Fuel tank is not linked to a product.');
-    await createPurchase(
+    await _writePurchase(txn,
       id:id,
       supplierId:supplierId,
       items:[{'product_id':productId,'qty':liters,'cost':costPerLiter}],
@@ -944,10 +1022,11 @@ class AppDatabase {
       businessDate:businessDate,
     );
     final now=DateTime.now().toUtc().toIso8601String();
-    await db.rawUpdate(
+    await txn.rawUpdate(
       'UPDATE fuel_tanks SET current_stock=current_stock+?,updated_at=?,sync_state=0 WHERE id=?',
       [liters,now,tankId],
     );
+    });
   }
 
   Future<void> createFuelShift({
@@ -968,8 +1047,9 @@ class AppDatabase {
       throw ArgumentError('Closing meter cannot be below opening meter.');
     }
     final db=await database;
-    final nozzle=await db.rawQuery(
-      'SELECT n.*,t.id tank_id,t.product_id,p.name product_name,p.cost '
+    await db.transaction((txn) async {
+    final nozzle=await txn.rawQuery(
+      'SELECT n.*,t.id tank_id,t.product_id,t.current_stock,p.name product_name,p.cost '
       'FROM fuel_nozzles n JOIN fuel_tanks t ON t.id=n.tank_id '
       'LEFT JOIN products p ON p.id=t.product_id WHERE n.id=? LIMIT 1',
       [nozzleId],
@@ -983,7 +1063,10 @@ class AppDatabase {
     final inv=(invoiceNo??'').trim().isEmpty
       ?'FUEL-${DateTime.now().millisecondsSinceEpoch}'
       :invoiceNo!.trim();
-    await createSale(
+    if(!liters.isFinite||liters<=0||liters>_nDb(row['current_stock'])+1e-8) {
+      throw StateError('Check meter readings and available tank stock.');
+    }
+    await _writeSale(txn,
       id:saleId,
       invoiceNo:inv,
       customerId:customerId,
@@ -1002,7 +1085,6 @@ class AppDatabase {
     );
     final now=DateTime.now().toUtc().toIso8601String();
     final day=(businessDate??DateTime.now()).toIso8601String().split('T').first;
-    await db.transaction((txn) async {
       await txn.rawUpdate(
         'UPDATE fuel_tanks SET current_stock=current_stock-?,updated_at=?,sync_state=0 WHERE id=?',
         [liters,now,row['tank_id']],
@@ -1095,6 +1177,7 @@ class AppDatabase {
         await txn.delete('salesman_loans',where:'linked_sale_id=?',whereArgs:[id]);
         await txn.delete('sale_items',where:'sale_id=?',whereArgs:[id]);
       } else if(section=='purchases') {
+        if(row['fuel_tank_id']!=null) throw StateError('Cannot remove a linked fuel delivery here.');
         final items=await txn.query('purchase_items',where:'purchase_id=?',whereArgs:[id]);
         linked['purchase_items']=items;
         for(final item in items) {

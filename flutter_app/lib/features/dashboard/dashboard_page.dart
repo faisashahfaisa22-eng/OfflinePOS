@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 
+import '../../core/database/business_balances.dart';
 import '../../core/cloud/cloud_backup_service.dart';
 import '../../core/database/app_database.dart';
 import '../../core/localization/app_strings.dart';
@@ -78,17 +79,10 @@ class _DashboardPageState extends State<DashboardPage> {
     final discounts=await scalar('SELECT COALESCE(SUM(discount),0) FROM sales');
     final explicitExpenses=await scalar('SELECT COALESCE(SUM(amount),0) FROM expenses');
     final saleExpenses=await scalar('SELECT COALESCE(SUM(oil+other),0) FROM sales');
-    final salesmanLoans=await scalar(
-      "SELECT COALESCE(SUM(CASE WHEN type='payment' THEN -amount ELSE amount END),0) "
-      "FROM salesman_loans WHERE COALESCE(source,'manual') NOT IN ('sale_due','sale_recovery')",
-    );
-
-    final cashSales=await scalar('SELECT COALESCE(SUM(paid-oil-other),0) FROM sales');
-    final purchaseCash=await scalar('SELECT COALESCE(SUM(paid),0) FROM purchases');
-    final openingCashRows=await db.query('settings',columns:['value'],where:'key=?',whereArgs:['opening_cash'],limit:1);
-    final openingCash=openingCashRows.isEmpty?0:_d(openingCashRows.first['value']);
-    // Opening cash is the real cash available when QAMVIO started; debt ledgers are not cash.
-    final cash=openingCash+cashSales-purchaseCash-explicitExpenses;
+    final balances=await readBalances(db);
+    final salesmanLoans=balances.salesman;
+    final cash=balances.cash;
+    final openingCash=balances.opening;
     final owedToMe=receivable+salesmanLoans;
     final position=owedToMe+stock+cash-payable-capital;
 
@@ -96,11 +90,11 @@ class _DashboardPageState extends State<DashboardPage> {
     final todayCash=await scalar('SELECT COALESCE(SUM(paid),0) FROM sales WHERE business_date=?',[today]);
     final todaySaleExp=await scalar('SELECT COALESCE(SUM(oil+other),0) FROM sales WHERE business_date=?',[today]);
     final todayExp=await scalar(
-      "SELECT COALESCE(SUM(amount),0) FROM expenses WHERE substr(created_at,1,10)=?",
+      "SELECT COALESCE(SUM(amount),0) FROM expenses WHERE COALESCE(business_date,substr(created_at,1,10))=?",
       [today],
     );
     final todayCogs=await scalar(
-      'SELECT COALESCE(SUM(si.qty*COALESCE(si.cost,0)),0) '
+      'SELECT COALESCE(SUM(si.qty*COALESCE(si.cost,(SELECT cost FROM products WHERE id=si.product_id),0)),0) '
       'FROM sale_items si JOIN sales s ON s.id=si.sale_id WHERE s.business_date=?',
       [today],
     );
@@ -119,14 +113,14 @@ class _DashboardPageState extends State<DashboardPage> {
       final args=to==null?<Object?>[from]:<Object?>[from,to];
       final periodSales=await scalar('SELECT COALESCE(SUM(s.total),0) FROM sales s WHERE $where',args);
       final cogs=await scalar(
-        'SELECT COALESCE(SUM(si.qty*COALESCE(si.cost,0)),0) '
+        'SELECT COALESCE(SUM(si.qty*COALESCE(si.cost,(SELECT cost FROM products WHERE id=si.product_id),0)),0) '
         'FROM sale_items si JOIN sales s ON s.id=si.sale_id WHERE $where',
         args,
       );
       final saleExp=await scalar('SELECT COALESCE(SUM(s.oil+s.other),0) FROM sales s WHERE $where',args);
       final expWhere=to==null
-        ?'substr(created_at,1,10)>=?'
-        :'substr(created_at,1,10) BETWEEN ? AND ?';
+        ?'COALESCE(business_date,substr(created_at,1,10))>=?'
+        :'COALESCE(business_date,substr(created_at,1,10)) BETWEEN ? AND ?';
       final exp=await scalar('SELECT COALESCE(SUM(amount),0) FROM expenses WHERE $expWhere',args);
       return periodSales-cogs-saleExp-exp;
     }
@@ -190,12 +184,12 @@ class _DashboardPageState extends State<DashboardPage> {
       final key=DateFormat('yyyy-MM-dd').format(day);
       final s=await scalar('SELECT COALESCE(SUM(total),0) FROM sales WHERE business_date=?',[key]);
       final cogs=await scalar(
-        'SELECT COALESCE(SUM(si.qty*COALESCE(si.cost,0)),0) '
+        'SELECT COALESCE(SUM(si.qty*COALESCE(si.cost,(SELECT cost FROM products WHERE id=si.product_id),0)),0) '
         'FROM sale_items si JOIN sales x ON x.id=si.sale_id WHERE x.business_date=?',
         [key],
       );
       final ex=await scalar(
-        "SELECT COALESCE(SUM(amount),0) FROM expenses WHERE substr(created_at,1,10)=?",
+        "SELECT COALESCE(SUM(amount),0) FROM expenses WHERE COALESCE(business_date,substr(created_at,1,10))=?",
         [key],
       );
       final se=await scalar('SELECT COALESCE(SUM(oil+other),0) FROM sales WHERE business_date=?',[key]);

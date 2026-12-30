@@ -451,7 +451,9 @@ class AppDatabase {
       final number=invoiceNo.trim();
       if(number.isNotEmpty && (await txn.rawQuery(
         'SELECT 1 FROM sales WHERE lower(trim(invoice_no))=lower(?) LIMIT 1',[number],
-      )).isNotEmpty) throw StateError('Duplicate invoice number.');
+      )).isNotEmpty) {
+        throw StateError('Duplicate invoice number.');
+      }
       if([paid,discount,oil,other].any((v)=>!v.isFinite||v<0)) {
         throw StateError('Enter valid non-negative amounts.');
       }

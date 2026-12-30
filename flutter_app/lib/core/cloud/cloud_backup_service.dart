@@ -225,7 +225,29 @@ class CloudBackupService {
       );
     }
 
-    await _upload(client, user.id, await encryptedEnvelope());
+    final envelope = await encryptedEnvelope();
+    await _upload(client, user.id, envelope);
+
+    // Remove only a pending snapshot that is not newer than this successful
+    // manual backup. A newer snapshot prepared while the upload was running
+    // must remain queued for the background worker.
+    final pending = await pending_store.readPendingBackup();
+    if (pending != null && pending.isNotEmpty) {
+      try {
+        final decoded = jsonDecode(pending);
+        if (decoded is Map &&
+            decoded['created_at'] is String &&
+            envelope['created_at'] is String) {
+          final pendingAt = DateTime.parse(decoded['created_at'] as String);
+          final uploadedAt = DateTime.parse(envelope['created_at'] as String);
+          if (!pendingAt.isAfter(uploadedAt)) {
+            await pending_store.deletePendingBackup();
+          }
+        }
+      } on FormatException {
+        // Leave an unreadable pending file for explicit diagnosis/recovery.
+      }
+    }
   }
 
   /// Restores the latest cloud backup transactionally.
@@ -269,9 +291,12 @@ class CloudBackupService {
         secret,
         secretIsRecoveryCode,
       );
-    } else if (payload['format'] != 1) {
+    } else {
+      // Legacy format-1 backups contain plaintext business data. Do not
+      // silently restore them; a separate, explicit offline migration flow
+      // is required before they can be trusted.
       throw const FormatException(
-        'Unsupported QAMVIO Flutter backup format.',
+        'Unencrypted legacy backups are blocked. Use an approved local migration first.',
       );
     }
 

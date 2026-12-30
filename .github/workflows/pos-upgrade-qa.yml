@@ -1,0 +1,56 @@
+name: POS isolated Android upgrade and backup
+on:
+  push:
+    branches: [qa/pos-v16-0-3-upgrade]
+permissions:
+  contents: read
+jobs:
+  upgrade:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Start disposable Supabase
+        run: |
+          mkdir -p /tmp/pos-ci
+          cd /tmp/pos-ci
+          supabase init
+          supabase start -x studio,imgproxy,inbucket,storage-api,realtime,edge-runtime,logflare,vector,supavisor,postgres-meta
+          supabase status -o env > local.env
+          . ./local.env
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$GITHUB_WORKSPACE/supabase/qamvio_flutter_backups.sql"
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -c "GRANT SELECT,INSERT,UPDATE ON public.qamvio_flutter_backups TO authenticated; NOTIFY pgrst, 'reload schema';"
+      - name: Build old and candidate APKs with the same disposable signing identity
+        run: |
+          . /tmp/pos-ci/local.env
+          mkdir -p /tmp/old
+          git archive 77cf5322f1986abca3c7359065f64e7160d04b1b flutter_app | tar -x -C /tmp/old
+          for phase in old candidate; do
+            if [ "$phase" = old ]; then cd /tmp/old/flutter_app; number=18; else cd "$GITHUB_WORKSPACE/flutter_app"; number=19; fi
+            flutter create --platforms=android --org com.qamvio --project-name qamvio_pos .
+            cp android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png assets/qamvio.png
+            cp platform/android/MainActivity.kt android/app/src/main/kotlin/com/qamvio/qamvio_pos/MainActivity.kt
+            sed -i 's/minSdk = flutter.minSdkVersion/minSdk = 24/' android/app/build.gradle.kts
+            sed -i 's/<application/<application android:usesCleartextTraffic="true"/' android/app/src/main/AndroidManifest.xml
+            cp "$GITHUB_WORKSPACE/qa/upgrade.dart" lib/upgrade.dart
+            flutter build apk --debug --target-platform android-x64 --build-number="$number" -t lib/upgrade.dart --dart-define=PHASE="$phase" --dart-define=LOCAL_KEY="$ANON_KEY"
+            cp build/app/outputs/flutter-apk/app-debug.apk /tmp/"$phase".apk
+          done
+      - name: Allow runner to use its Android emulator
+        run: sudo chown "$(id -u)" /dev/kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 33
+          arch: x86_64
+          disable-animations: true
+          script: bash qa/run.sh

@@ -35,6 +35,9 @@ jobs:
           . /tmp/pos-ci/local.env
           mkdir -p /tmp/old
           git archive 77cf5322f1986abca3c7359065f64e7160d04b1b flutter_app | tar -x -C /tmp/old
+          test -n "$ANON_KEY"
+          signer=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          keytool -genkeypair -keystore /tmp/qa.jks -storepass ephemeral -keypass ephemeral -alias localqa -keyalg RSA -validity 2 -dname "CN=Disposable emulator QA"
           for phase in old candidate; do
             if [ "$phase" = old ]; then cd /tmp/old/flutter_app; number=18; else cd "$GITHUB_WORKSPACE/flutter_app"; number=19; fi
             flutter create --platforms=android --org com.qamvio --project-name qamvio_pos .
@@ -44,7 +47,8 @@ jobs:
             sed -i 's/<application/<application android:usesCleartextTraffic="true"/' android/app/src/main/AndroidManifest.xml
             cp "$GITHUB_WORKSPACE/qa/upgrade.dart" lib/upgrade.dart
             flutter build apk --debug --target-platform android-x64 --build-number="$number" -t lib/upgrade.dart --dart-define=PHASE="$phase" --dart-define=LOCAL_KEY="$ANON_KEY"
-            cp build/app/outputs/flutter-apk/app-debug.apk /tmp/"$phase".apk
+            "$signer" sign --ks /tmp/qa.jks --ks-pass pass:ephemeral --ks-key-alias localqa --out /tmp/"$phase".apk build/app/outputs/flutter-apk/app-debug.apk
+            "$signer" verify --print-certs /tmp/"$phase".apk
           done
       - name: Allow runner to use its Android emulator
         run: sudo chown "$(id -u)" /dev/kvm

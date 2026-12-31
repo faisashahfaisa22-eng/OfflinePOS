@@ -148,7 +148,7 @@ class _PartyPageState extends State<PartyPage> {
     final ok=await showDialog<bool>(
       context:context,
       builder:(ctx)=>AlertDialog(
-        title:Text(posText('Delete @0?', [customer?'Customer':'Supplier'])),
+        title:Text(posText('Delete @0?', [posText(customer?'Customer':'Supplier')])),
         content:Text(posText('Move "@0" to Recycle Bin? Linked records must be removed first.', [x['name']])),
         actions:[
           TextButton(onPressed:()=>Navigator.pop(ctx,false),child:Text(posText('Cancel'))),

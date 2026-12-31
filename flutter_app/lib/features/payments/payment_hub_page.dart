@@ -110,7 +110,7 @@ class _PaymentHubPageState extends State<PaymentHubPage> {
             children: [
               _detailLine(posText('Transaction ID'), '${record['transactionId'] ?? '-'}'),
               _detailLine(posText('Amount'), '${record['currency'] ?? ''} ${(((record['amountMinor'] ?? 0) as num) / 100).toStringAsFixed(2)}'),
-              _detailLine(posText('Status'), '${record['status'] ?? '-'}'),
+              _detailLine(posText('Status'), posText(record['status']?.toString() ?? '-')),
               _detailLine(posText('Created'), '${record['createdAt'] ?? '-'}'),
               _detailLine(posText('Test only'), record['testOnly'] == true ? posText('YES') : posText('Not confirmed')),
             ],

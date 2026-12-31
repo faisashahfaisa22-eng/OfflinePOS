@@ -589,7 +589,7 @@ class _CashBookPageState extends State<CashBookPage> {
     for(final x in expenses) {
       out.add({
         'date':x['business_date']??x['created_at'],
-        'type':posText('Expense / @0', [x['category']??'']),
+        'type':posText('Expense / @0', [posText(x['category']?.toString()??'')]),
         'ref':x['id'],
         'in':0.0,'out':_n(x['amount']),
         'note':'${x['name']??''} ${x['note']??''}'.trim(),
@@ -648,7 +648,7 @@ class _CashBookPageState extends State<CashBookPage> {
         build:(ctx)=>[
           pw.Text(posText('QAMVIO POS — Cash Book'),style:pw.TextStyle(fontSize:20,fontWeight:pw.FontWeight.bold)),
           pw.Text(
-            posText('From: @0   To: @1   Search: @2', [from==null?'All':_day(from!), to==null?'All':_day(to!), search.text]),
+            posText('From: @0   To: @1   Search: @2', [from==null?posText('All'):_day(from!), to==null?posText('All'):_day(to!), search.text]),
           ),
           pw.SizedBox(height:10),
           pw.TableHelper.fromTextArray(
@@ -812,7 +812,7 @@ class _CashBookPageState extends State<CashBookPage> {
   Widget _dateFilter(BuildContext context,String label,DateTime? value,VoidCallback onTap)=>OutlinedButton.icon(
     onPressed:onTap,
     icon:const Icon(Icons.calendar_month_rounded,size:16),
-    label:Text('$label: ${value==null?'All':_day(value)}'),
+    label:Text('$label: ${value==null?posText('All'):_day(value)}'),
   );
 
   Widget _cashMovementTile(BuildContext context,Map<String,Object?> x) {

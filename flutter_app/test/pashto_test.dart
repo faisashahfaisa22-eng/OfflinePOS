@@ -49,6 +49,11 @@ void main() {
       home: LoginPage(),
     ));
     await tester.pumpAndSettle();
+    expect(find.text('حساب مې پیدا کړه'), findsWidgets);
+    final create = find.text('نوی حساب جوړول');
+    await tester.ensureVisible(create);
+    await tester.tap(create);
+    await tester.pumpAndSettle();
     expect(find.text('د مدیر حساب جوړول'), findsWidgets);
     expect(Directionality.of(tester.element(find.byType(LoginPage))),
         TextDirection.rtl);

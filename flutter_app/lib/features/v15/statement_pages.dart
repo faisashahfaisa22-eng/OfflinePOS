@@ -7,6 +7,8 @@ import 'package:printing/printing.dart';
 import '../../core/database/app_database.dart';
 import '../../core/security/local_auth_service.dart';
 import '../../core/ui/qamvio_ui.dart';
+import '../../core/share/whatsapp_share.dart';
+import '../../core/share/report_text.dart';
 
 double _n(dynamic v)=>v is num?v.toDouble():double.tryParse(v?.toString()??'')??0;
 String _money(dynamic v)=>QamvioUi.money(v);
@@ -44,6 +46,30 @@ class _CustomerLoansV15PageState extends State<CustomerLoansV15Page> {
       rows=r;
       loading=false;
     });
+  }
+
+  Future<void> shareCustomerLoans() async {
+    final auth = LocalAuthService.instance;
+    final visible = auth.isSalesmanUser
+        ? customers.where((row) => auth.ownSalesmanId.isNotEmpty &&
+            row['salesman_id'] == auth.ownSalesmanId)
+        : customers;
+    final message = customerLoanSummary(visible);
+    if (message == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('No outstanding customer loans.')),
+      );
+      return;
+    }
+    try {
+      await WhatsAppShare.send(message);
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not open WhatsApp.')),
+        );
+      }
+    }
   }
 
   Future<void> edit([Map<String,Object?>? existing]) async {
@@ -160,7 +186,14 @@ class _CustomerLoansV15PageState extends State<CustomerLoansV15Page> {
       :ListView(
         padding:QamvioUi.pagePadding,
         children:[
-          const SizedBox(height:10),
+          Align(
+            alignment:AlignmentDirectional.centerEnd,
+            child:TextButton.icon(
+              onPressed:shareCustomerLoans,
+              icon:const Icon(Icons.chat_rounded),
+              label:const Text('WhatsApp All'),
+            ),
+          ),
           Card(
             child:SingleChildScrollView(
               scrollDirection:Axis.horizontal,

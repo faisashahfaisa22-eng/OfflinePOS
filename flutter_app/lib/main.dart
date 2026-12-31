@@ -1,3 +1,4 @@
+import 'package:qamvio_pos/core/localization/pashto_controls.dart';
 import 'core/localization/pashto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
@@ -123,7 +124,7 @@ class _QamvioAppState extends State<QamvioApp> with WidgetsBindingObserver {
           navigatorKey: _navigatorKey,
           locale: usePashto ? const Locale('ps') : const Locale('en'),
           supportedLocales: const [Locale('en'),Locale('ps')],
-          localizationsDelegates: GlobalMaterialLocalizations.delegates,
+          localizationsDelegates: posDelegates,
           debugShowCheckedModeBanner: false,
           title: 'QAMVIO POS',
           builder: (context, child) => Directionality(

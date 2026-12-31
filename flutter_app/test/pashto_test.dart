@@ -1,3 +1,4 @@
+import 'package:qamvio_pos/core/localization/pashto_controls.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -45,7 +46,7 @@ void main() {
     await tester.pumpWidget(const MaterialApp(
       locale: Locale('ps'),
       supportedLocales: [Locale('en'), Locale('ps')],
-      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      localizationsDelegates: posDelegates,
       home: LoginPage(),
     ));
     await tester.pumpAndSettle();

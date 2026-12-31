@@ -140,8 +140,6 @@ class _ProductsPageState extends State<ProductsPage> {
       :ListView(
         padding:QamvioUi.pagePadding,
         children:[
-          const Text('Products',style:TextStyle(fontSize:26,fontWeight:FontWeight.w900)),
-          const SizedBox(height:12),
           Card(
             child:Padding(
               padding:const EdgeInsets.all(14),

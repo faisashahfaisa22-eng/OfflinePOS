@@ -129,8 +129,6 @@ class _ExpensesPageState extends State<ExpensesPage> {
       :ListView(
         padding:QamvioUi.pagePadding,
         children:[
-          const Text('Expenses',style:TextStyle(fontSize:26,fontWeight:FontWeight.w900)),
-          const SizedBox(height:10),
           if(canEdit)
             Card(
               child:Padding(

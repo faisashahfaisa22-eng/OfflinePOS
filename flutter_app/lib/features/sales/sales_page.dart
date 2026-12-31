@@ -118,22 +118,6 @@ class _SalesPageState extends State<SalesPage> {
       :ListView(
         padding:QamvioUi.pagePadding,
         children:[
-          const Text('Sales / Cash Report',style:TextStyle(fontSize:26,fontWeight:FontWeight.w900)),
-          const SizedBox(height:8),
-          Container(
-            padding:const EdgeInsets.all(12),
-            decoration:BoxDecoration(
-              color:const Color(0xFFEFF6FF),
-              borderRadius:BorderRadius.circular(10),
-              border:Border.all(color:const Color(0xFFBFDBFE)),
-            ),
-            child:const Text(
-              'Due and recovery are automatic. If a Customer is selected, the balance goes to that Customer. '
-              'If no Customer is selected but a Salesman is selected, the due/recovery is posted automatically '
-              'to that Salesman\'s account.',
-            ),
-          ),
-          const SizedBox(height:10),
           if(LocalAuthService.instance.canSell)
             FilledButton.icon(
               onPressed:()=>openInvoice(),

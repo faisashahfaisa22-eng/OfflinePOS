@@ -274,7 +274,7 @@ class _PartyPageState extends State<PartyPage> {
   }
 
   Future<void> shareAll() async {
-    final b=StringBuffer('QAMVIO POS — ${customer?'Customer':'Supplier'} Balances\n\n');
+    final b=StringBuffer('QAMVIO POS — Supplier Balances\n\n');
     for(final x in rows) {
       b.writeln('${x['name']}: ${QamvioUi.money(x['balance'])}');
     }
@@ -356,11 +356,6 @@ class _PartyPageState extends State<PartyPage> {
       child:Column(
         crossAxisAlignment:CrossAxisAlignment.start,
         children:[
-          if(!customer)
-            const Padding(
-              padding:EdgeInsets.only(bottom:10),
-              child:Text('Supplier Master',style:TextStyle(fontSize:19,fontWeight:FontWeight.w900)),
-            ),
           Wrap(
             spacing:10,
             runSpacing:10,
@@ -410,7 +405,7 @@ class _PartyPageState extends State<PartyPage> {
             const DataColumn(label:Text('Current Balance'),numeric:true),
             const DataColumn(label:Text('Status')),
             const DataColumn(label:Text('Note')),
-            DataColumn(label:TextButton.icon(onPressed:rows.isEmpty?null:shareAll,icon:const Icon(Icons.chat_rounded),label:const Text('WhatsApp All'))),
+            const DataColumn(label:Text('Actions')),
           ]
           :[
             const DataColumn(label:Text('Supplier Name')),

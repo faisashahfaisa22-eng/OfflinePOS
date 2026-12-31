@@ -1,9 +1,9 @@
-import 'dart:io';
+import 'dart:convert';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
-import 'package:path_provider/path_provider.dart';
-import 'package:share_plus/share_plus.dart';
+import 'package:file_picker/file_picker.dart';
+import '../../core/share/report_text.dart';
 
 import '../../core/database/business_balances.dart';
 import '../../core/database/app_database.dart';
@@ -35,6 +35,8 @@ class _ReportsPageState extends State<ReportsPage> {
 
   Future<Map<String,dynamic>> _load() async {
     final db=await AppDatabase.instance.database;
+    final label=periodLabel;
+    final expenseWhere=_expensePeriodWhere();
     final where=_periodWhere();
     final args=_periodArgs();
 
@@ -54,7 +56,6 @@ class _ReportsPageState extends State<ReportsPage> {
     );
     final invoiceCount=(await db.rawQuery('SELECT COUNT(*) c FROM sales WHERE $where',args)).first['c'] as int? ?? 0;
 
-    final expenseWhere=_expensePeriodWhere();
     final salary=await scalar(
       "SELECT COALESCE(SUM(amount),0) FROM expenses WHERE category='Salary' AND $expenseWhere",
       args,
@@ -118,6 +119,7 @@ class _ReportsPageState extends State<ReportsPage> {
     );
 
     return {
+      'period':label,
       'gross':gross,'discount':discount,'net':net,'cogs':cogs,
       'grossProfit':grossProfit,'totalExpenses':totalExpenses,'netProfit':netProfit,
       'invoiceCount':invoiceCount,'salary':salary,'oil':oil,'mechanic':mechanic,'other':other,
@@ -170,17 +172,47 @@ class _ReportsPageState extends State<ReportsPage> {
     }
   }
 
-  String _csvCell(dynamic v) {
-    final s=(v??'').toString().replaceAll('"','""');
-    return '"$s"';
+  Future<void> _saveFile(String filename,String content) async {
+    final bytes=utf8.encode('\uFEFF$content');
+    final path=await FilePicker.platform.saveFile(fileName:filename,bytes:bytes);
+    if(mounted && path!=null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content:Text('Report saved.')),
+      );
+    }
   }
 
-  Future<void> _shareFile(String filename,String content) async {
-    final dir=await getTemporaryDirectory();
-    final file=File('${dir.path}/$filename');
-    await file.writeAsString(content,flush:true);
-    await Share.shareXFiles([XFile(file.path)],subject:filename);
-  }
+  Widget _download(String label,Future<void> Function() save)=>FilledButton.icon(
+    icon:const Icon(Icons.download_rounded),
+    label:Text('Download $label'),
+    onPressed:() async {
+      try {
+        await save();
+      } catch (_) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content:Text('Could not save report. Please try again.')),
+          );
+        }
+      }
+    },
+  );
+
+  Widget _summary(String name,Map<String,dynamic> data,Map<String,String> columns,{String? period})=>
+    _download('$name CSV',()=>_saveFile(
+      'QAMVIO-$name${period==null?"":"-${period.split(" ").last}"}.csv',
+      reportCsv([
+        if(period!=null) ['Period',period],
+        ['Metric','Value'],
+        for(final entry in columns.entries) [entry.value,data[entry.key]],
+      ]),
+    ));
+
+  Widget _tableDownload(String name,List<Map<String,Object?>> rows,Map<String,String> columns)=>
+    _download('$name CSV',()=>_saveFile('QAMVIO-$name.csv',reportCsv([
+      columns.values.toList(),
+      for(final row in rows) [for(final key in columns.keys) row[key]],
+    ])));
 
   Future<void> exportSales() async {
     final db=await AppDatabase.instance.database;
@@ -195,9 +227,9 @@ class _ReportsPageState extends State<ReportsPage> {
       b.writeln([
         x['business_date'],x['invoice_no'],x['customer'],x['salesman'],x['subtotal'],
         x['discount'],x['total'],x['paid'],x['due'],x['recovery'],x['oil'],x['other'],x['note'],
-      ].map(_csvCell).join(','));
+      ].map(csvCell).join(','));
     }
-    await _shareFile('QAMVIO-sales.csv',b.toString());
+    await _saveFile('QAMVIO-sales.csv',b.toString());
   }
 
   Future<void> exportCustomers() async {
@@ -210,9 +242,9 @@ class _ReportsPageState extends State<ReportsPage> {
     for(final x in rows) {
       b.writeln([
         x['name'],x['phone'],x['salesman'],x['credit_limit'],x['opening'],x['balance'],x['note'],
-      ].map(_csvCell).join(','));
+      ].map(csvCell).join(','));
     }
-    await _shareFile('QAMVIO-customers.csv',b.toString());
+    await _saveFile('QAMVIO-customers.csv',b.toString());
   }
 
   Future<void> exportSuppliers() async {
@@ -222,9 +254,9 @@ class _ReportsPageState extends State<ReportsPage> {
     for(final x in rows) {
       b.writeln([
         x['name'],x['phone'],x['opening'],x['balance'],x['note'],
-      ].map(_csvCell).join(','));
+      ].map(csvCell).join(','));
     }
-    await _shareFile('QAMVIO-suppliers.csv',b.toString());
+    await _saveFile('QAMVIO-suppliers.csv',b.toString());
   }
 
   Future<void> exportStock() async {
@@ -235,9 +267,9 @@ class _ReportsPageState extends State<ReportsPage> {
       b.writeln([
         x['name'],x['opening_qty'],x['stock'],x['reorder_level'],x['cost'],x['price'],
         _n(x['stock'])*_n(x['cost']),
-      ].map(_csvCell).join(','));
+      ].map(csvCell).join(','));
     }
-    await _shareFile('QAMVIO-stock.csv',b.toString());
+    await _saveFile('QAMVIO-stock.csv',b.toString());
   }
 
   Future<void> exportLoanRecovery() async {
@@ -259,7 +291,7 @@ class _ReportsPageState extends State<ReportsPage> {
     for(final x in salesman) {
       b.writeln('${x['business_date']??''} | ${x['name']} | ${x['type']} | ${_m(x['amount'])} | ${x['source']??'manual'} | ${x['note']??''}');
     }
-    await _shareFile('QAMVIO-loan-recovery.txt',b.toString());
+    await _saveFile('QAMVIO-loan-recovery.txt',b.toString());
   }
 
   Future<void> shareWhatsApp() async {
@@ -289,12 +321,16 @@ class _ReportsPageState extends State<ReportsPage> {
             physics:const AlwaysScrollableScrollPhysics(),
             padding:QamvioUi.pagePadding,
             children:[
-              const Text('Reports',style:TextStyle(fontSize:26,fontWeight:FontWeight.w900)),
-              const SizedBox(height:10),
               _exportCard(),
               const SizedBox(height:12),
               _profitCard(context,x),
               const SizedBox(height:12),
+              _summary('Overview',x,const {
+                'allSales':'Net Sales','allDiscount':'Discount','allSalary':'Salary Expense',
+                'allOil':'Oil Expense','allExtra':'Extra / Other Expense','salesmanLoans':'Salesman Loans',
+                'receivable':'Customer Receivable','payable':'Supplier Payable',
+              }),
+              const SizedBox(height:8),
               GridView.count(
                 crossAxisCount:2,
                 shrinkWrap:true,
@@ -322,6 +358,11 @@ class _ReportsPageState extends State<ReportsPage> {
                     children:[
                       const Text('Business Position Calculation',style:TextStyle(fontSize:19,fontWeight:FontWeight.w900)),
                       const SizedBox(height:7),
+                      _summary('Business Position',x,const {
+                        'receivable':'Customer Receivable','salesmanLoans':'Salesman Receivable',
+                        'stock':'Stock','cash':'Cash','payable':'Supplier Payable',
+                        'capital':'Owner / Partner Money','position':'Business Position',
+                      }),
                       const Text('Customer + Salesman Receivable + Stock + Cash − Supplier Payable − Owner / Partner Money'),
                       const SizedBox(height:8),
                       Text(
@@ -358,11 +399,11 @@ class _ReportsPageState extends State<ReportsPage> {
             spacing:7,
             runSpacing:7,
             children:[
-              FilledButton(onPressed:exportSales,child:const Text('Export Sales CSV')),
-              FilledButton(onPressed:exportCustomers,child:const Text('Export Customers CSV')),
-              FilledButton(onPressed:exportSuppliers,child:const Text('Export Suppliers CSV')),
-              FilledButton(onPressed:exportStock,child:const Text('Export Stock CSV')),
-              FilledButton.tonal(onPressed:exportLoanRecovery,child:const Text('📄 Download Loan & Recovery TXT')),
+              _download('Sales CSV',exportSales),
+              _download('Customers CSV',exportCustomers),
+              _download('Suppliers CSV',exportSuppliers),
+              _download('Stock CSV',exportStock),
+              _download('Loan & Recovery TXT',exportLoanRecovery),
             ],
           ),
         ],
@@ -429,6 +470,11 @@ class _ReportsPageState extends State<ReportsPage> {
               ],
               if(periodType=='year') _yearField(),
               FilledButton(onPressed:refresh,child:const Text('Search')),
+              _summary('Profit and Loss',x,const {
+                'gross':'Gross Sales','discount':'Discount','net':'Net Sales','cogs':'Cost of Goods Sold',
+                'grossProfit':'Gross Profit','totalExpenses':'Total Expenses','netProfit':'Net Profit / Loss',
+                'invoiceCount':'Invoice Count','salary':'Salary','oil':'Oil','mechanic':'Mechanic','other':'Extra / Other Expenses',
+              },period:x['period'] as String),
             ],
           ),
           const SizedBox(height:10),
@@ -438,7 +484,7 @@ class _ReportsPageState extends State<ReportsPage> {
               color:const Color(0xFFF1F5F9),
               borderRadius:BorderRadius.circular(8),
             ),
-            child:Text(periodLabel,style:const TextStyle(fontWeight:FontWeight.w800)),
+            child:Text(x['period'] as String,style:const TextStyle(fontWeight:FontWeight.w800)),
           ),
           const SizedBox(height:10),
           GridView.count(
@@ -502,6 +548,7 @@ class _ReportsPageState extends State<ReportsPage> {
         crossAxisAlignment:CrossAxisAlignment.start,
         children:[
           const Text('Every Product — Sold Quantity',style:TextStyle(fontSize:18,fontWeight:FontWeight.w900)),
+          _tableDownload('Sold Products',rows,const {'name':'Product','sold_qty':'Sold Qty','net_sales':'Net Sales','stock':'Current Stock'}),
           const SizedBox(height:8),
           SingleChildScrollView(
             scrollDirection:Axis.horizontal,
@@ -535,6 +582,7 @@ class _ReportsPageState extends State<ReportsPage> {
         crossAxisAlignment:CrossAxisAlignment.start,
         children:[
           const Text('Expense Report',style:TextStyle(fontSize:18,fontWeight:FontWeight.w900)),
+          _tableDownload('Expenses',rows,const {'category':'Category','amount':'Amount'}),
           const SizedBox(height:8),
           for(final x in rows)
             ListTile(
@@ -554,6 +602,7 @@ class _ReportsPageState extends State<ReportsPage> {
         crossAxisAlignment:CrossAxisAlignment.start,
         children:[
           const Text('Salesman Loan Report',style:TextStyle(fontSize:18,fontWeight:FontWeight.w900)),
+          _tableDownload('Salesman Loans',rows,const {'name':'Salesman','balance':'Balance'}),
           const SizedBox(height:8),
           for(final x in rows)
             ListTile(

@@ -212,7 +212,7 @@ class QamvioPageIntro extends StatelessWidget {
           child:Column(
             crossAxisAlignment:CrossAxisAlignment.start,
             children:[
-              Text(
+              if(title.isNotEmpty) Text(
                 title,
                 style:const TextStyle(
                   color:Colors.white,
@@ -220,7 +220,7 @@ class QamvioPageIntro extends StatelessWidget {
                   fontWeight:FontWeight.w800,
                 ),
               ),
-              const SizedBox(height:4),
+              if(title.isNotEmpty) const SizedBox(height:4),
               Text(
                 subtitle,
                 style:TextStyle(

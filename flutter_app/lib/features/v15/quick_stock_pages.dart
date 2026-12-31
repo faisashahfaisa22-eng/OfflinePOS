@@ -272,16 +272,6 @@ class _StockPageState extends State<StockPage> {
             physics:const AlwaysScrollableScrollPhysics(),
             padding:QamvioUi.pagePadding,
             children:[
-              Container(
-                padding:const EdgeInsets.all(12),
-                decoration:BoxDecoration(
-                  color:const Color(0xFFEFF6FF),
-                  borderRadius:BorderRadius.circular(10),
-                  border:Border.all(color:const Color(0xFFBFDBFE)),
-                ),
-                child:const Text('Current Stock = Opening + Purchases + Adjustments − Sold Qty.'),
-              ),
-              const SizedBox(height:10),
               if(products.isNotEmpty&&LocalAuthService.instance.canAdjustStock)
                 Card(
                   child:Padding(

@@ -1,3 +1,5 @@
+import '../../core/localization/language_menu.dart';
+import 'package:qamvio_pos/core/localization/pashto.dart';
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
@@ -63,7 +65,7 @@ class _LoginPageState extends State<LoginPage> {
       return;
     }
     if((mode==_Mode.create||mode==_Mode.recover)&&password.text!=confirm.text) {
-      setState(()=>message='Passwords do not match.');
+      setState(()=>message=posText('Passwords do not match.'));
       return;
     }
     setState(()=>busy=true);
@@ -87,7 +89,7 @@ class _LoginPageState extends State<LoginPage> {
     } on AuthException catch(e) {
       if(mounted) setState(()=>message=e.message);
     } catch(e) {
-      if(mounted) setState(()=>message='Error: $e');
+      if(mounted) setState(()=>message=posText('Error: @0', [posError(e)]));
     } finally {
       if(mounted) setState(()=>busy=false);
     }
@@ -95,14 +97,14 @@ class _LoginPageState extends State<LoginPage> {
 
   String _cloudMessage(CloudSignInResult r)=>switch(r){
     CloudSignInResult.needsConfirmation=>
-      'Please confirm your email (or SMS) first, then try again.',
+      posText('Please confirm your email (or SMS) first, then try again.'),
     CloudSignInResult.offline=>
-      'No internet connection. Connect to the internet to find your account.',
+      posText('No internet connection. Connect to the internet to find your account.'),
     CloudSignInResult.existingOtherPassword=>
-      'An account with this email already exists, but with a different password. Enter the password you used before.',
+      posText('An account with this email already exists, but with a different password. Enter the password you used before.'),
     CloudSignInResult.notFound=>
-      'No account found for this email and password.',
-    _=>'Could not reach the cloud. Please try again.',
+      posText('No account found for this email and password.'),
+    _=>posText('Could not reach the cloud. Please try again.'),
   };
 
   String _fmt(DateTime t)=>
@@ -117,7 +119,7 @@ class _LoginPageState extends State<LoginPage> {
         loginId:id.text,
         password:password.text,
       );
-      if(!ok&&mounted) setState(()=>message='No backup found for this account.');
+      if(!ok&&mounted) setState(()=>message=posText('No backup found for this account.'));
       return;
     }
     final r=await CloudAccount.signIn(id.text,password.text);
@@ -128,7 +130,7 @@ class _LoginPageState extends State<LoginPage> {
     final when=await CloudAccount.latestBackupTime();
     if(when==null) {
       if(mounted) {
-        setState(()=>message='Your cloud account exists, but it has no backup yet. You can create a new account instead.');
+        setState(()=>message=posText('Your cloud account exists, but it has no backup yet. You can create a new account instead.'));
       }
       return;
     }
@@ -137,14 +139,13 @@ class _LoginPageState extends State<LoginPage> {
       context:context,
       builder:(ctx)=>AlertDialog(
         icon:const Icon(Icons.cloud_done_rounded,size:36),
-        title:const Text('You already have an account'),
+        title:Text(posText('You already have an account')),
         content:Text(
-          'We found your account ${LocalAuthService.normalizeLoginId(id.text)} with a backup from ${_fmt(when)}.\n\n'
-          'Restore it on this device? Your sales, stock, customers and all users will come back, and you sign in with the same password.',
+          posText('We found your account @0 with a backup from @1.\n\nRestore it on this device? Your sales, stock, customers and all users will come back, and you sign in with the same password.', [LocalAuthService.normalizeLoginId(id.text), _fmt(when)]),
         ),
         actions:[
-          TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Not now')),
-          FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Restore my account')),
+          TextButton(onPressed:()=>Navigator.pop(ctx,false),child:Text(posText('Not now'))),
+          FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:Text(posText('Restore my account'))),
         ],
       ),
     );
@@ -153,7 +154,7 @@ class _LoginPageState extends State<LoginPage> {
       loginId:id.text,
       password:password.text,
     );
-    if(!ok&&mounted) setState(()=>message='No backup found for this account.');
+    if(!ok&&mounted) setState(()=>message=posText('No backup found for this account.'));
     // On success LocalAuthService notifies and the app opens the dashboard.
   }
 
@@ -175,15 +176,13 @@ class _LoginPageState extends State<LoginPage> {
       context:context,
       builder:(ctx)=>AlertDialog(
         icon:const Icon(Icons.cloud_done_rounded,size:36),
-        title:const Text('You already have an account'),
+        title:Text(posText('You already have an account')),
         content:Text(
-          'A backup from ${_fmt(at)} exists for this email.\n\n'
-          'Restore it instead of starting empty? If you create a new account, '
-          'the next cloud backup will REPLACE that old backup.',
+          posText('A backup from @0 exists for this email.\n\nRestore it instead of starting empty? If you create a new account, the next cloud backup will REPLACE that old backup.', [_fmt(at)]),
         ),
         actions:[
-          TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Create new anyway')),
-          FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Restore my account')),
+          TextButton(onPressed:()=>Navigator.pop(ctx,false),child:Text(posText('Create new anyway'))),
+          FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:Text(posText('Restore my account'))),
         ],
       ),
     );
@@ -202,11 +201,12 @@ class _LoginPageState extends State<LoginPage> {
 
   @override
   Widget build(BuildContext context) {
+    Localizations.localeOf(context);
     final title=switch(mode){
-      _Mode.login=>'Sign in',
-      _Mode.create=>'Create admin account',
-      _Mode.recover=>'Reset password',
-      _Mode.restore=>'Find my account',
+      _Mode.login=>posText('Sign in'),
+      _Mode.create=>posText('Create admin account'),
+      _Mode.recover=>posText('Reset password'),
+      _Mode.restore=>posText('Find my account'),
     };
     return Scaffold(
       body:SafeArea(
@@ -218,6 +218,7 @@ class _LoginPageState extends State<LoginPage> {
               child:Column(
                 crossAxisAlignment:CrossAxisAlignment.stretch,
                 children:[
+                  const Align(alignment:AlignmentDirectional.centerEnd,child:LanguageMenu()),
                   Center(child:Container(
                     padding:const EdgeInsets.all(8),
                     decoration:BoxDecoration(
@@ -233,8 +234,8 @@ class _LoginPageState extends State<LoginPage> {
                   if(mode==_Mode.create||mode==_Mode.restore)
                     Padding(padding:const EdgeInsets.only(top:8),child:Text(
                       mode==_Mode.create
-                        ?'Your business data is encrypted on this device with your password.'
-                        :'Enter your email and password to restore your account and data.',
+                        ?posText('Your business data is encrypted on this device with your password.')
+                        :posText('Enter your email and password to restore your account and data.'),
                       textAlign:TextAlign.center,
                     )),
                   const SizedBox(height:18),
@@ -253,7 +254,7 @@ class _LoginPageState extends State<LoginPage> {
                             enabled:!busy,
                             keyboardType:TextInputType.emailAddress,
                             autocorrect:false,
-                            decoration:const InputDecoration(filled:true,labelText:'Email or mobile (+93...)',prefixIcon:Icon(Icons.person_outline_rounded)),
+                            decoration:InputDecoration(filled:true,labelText:posText('Email or mobile (+93...)'),prefixIcon:Icon(Icons.person_outline_rounded)),
                           ),
                           if(mode==_Mode.recover) ...[
                             const SizedBox(height:12),
@@ -262,7 +263,7 @@ class _LoginPageState extends State<LoginPage> {
                               enabled:!busy,
                               autocorrect:false,
                               textCapitalization:TextCapitalization.characters,
-                              decoration:const InputDecoration(filled:true,labelText:'Recovery code',prefixIcon:Icon(Icons.key_rounded)),
+                              decoration:InputDecoration(filled:true,labelText:posText('Recovery code'),prefixIcon:Icon(Icons.key_rounded)),
                             ),
                           ],
                           const SizedBox(height:12),
@@ -271,14 +272,14 @@ class _LoginPageState extends State<LoginPage> {
                             enabled:!busy,
                             obscureText:obscure,
                             decoration:InputDecoration(filled:true,
-                              labelText:mode==_Mode.recover?'New password':'Password',
+                              labelText:mode==_Mode.recover?posText('New password'):posText('Password'),
                               prefixIcon:const Icon(Icons.lock_outline_rounded),
                               suffixIcon:IconButton(
-                                tooltip:obscure?'Show password':'Hide password',
+                                tooltip:obscure?posText('Show password'):posText('Hide password'),
                                 icon:Icon(obscure?Icons.visibility_rounded:Icons.visibility_off_rounded),
                                 onPressed:()=>setState(()=>obscure=!obscure),
                               ),
-                              helperText:(mode==_Mode.login||mode==_Mode.restore)?null:'Min 8 characters, with a letter and a number',
+                              helperText:(mode==_Mode.login||mode==_Mode.restore)?null:posText('Min 8 characters, with a letter and a number'),
                             ),
                           ),
                           if(mode==_Mode.create||mode==_Mode.recover) ...[
@@ -287,12 +288,12 @@ class _LoginPageState extends State<LoginPage> {
                               controller:confirm,
                               enabled:!busy,
                               obscureText:obscure,
-                              decoration:const InputDecoration(filled:true,labelText:'Confirm password',prefixIcon:Icon(Icons.lock_outline_rounded)),
+                              decoration:InputDecoration(filled:true,labelText:posText('Confirm password'),prefixIcon:Icon(Icons.lock_outline_rounded)),
                             ),
                           ],
                           if(message.isNotEmpty) ...[
                             const SizedBox(height:12),
-                            Text(message,style:const TextStyle(color:QamvioUi.danger,fontWeight:FontWeight.w600)),
+                            Text(posError(message),style:const TextStyle(color:QamvioUi.danger,fontWeight:FontWeight.w600)),
                           ],
                           const SizedBox(height:16),
                           FilledButton(
@@ -312,7 +313,7 @@ class _LoginPageState extends State<LoginPage> {
                             const Divider(height:20),
                             const SizedBox(height:4),
                             Text(
-                              'Already have an account?',
+                              posText('Already have an account?'),
                               textAlign:TextAlign.center,
                               style:Theme.of(context).textTheme.bodyMedium?.copyWith(
                                 fontWeight:FontWeight.w700,
@@ -322,24 +323,24 @@ class _LoginPageState extends State<LoginPage> {
                             OutlinedButton.icon(
                               onPressed:busy?null:()=>_switch(auth.hasAccounts?_Mode.login:_Mode.restore),
                               icon:const Icon(Icons.cloud_download_rounded),
-                              label:Text(auth.hasAccounts?'Sign in':'Find my existing account'),
+                              label:Text(auth.hasAccounts?posText('Sign in'):posText('Find my existing account')),
                             ),
                           ],
                           if(mode==_Mode.login&&auth.hasAccounts)
                             TextButton(
                               onPressed:busy?null:()=>_switch(_Mode.recover),
-                              child:const Text('Forgot password? Use recovery code'),
+                              child:Text(posText('Forgot password? Use recovery code')),
                             ),
                           if(mode==_Mode.restore) ...[
                             const Divider(height:20),
                             OutlinedButton.icon(
                               onPressed:busy?null:()=>_switch(_Mode.create),
                               icon:const Icon(Icons.add_circle_outline_rounded),
-                              label:const Text("I'm new - create a new account"),
+                              label:Text(posText('I\'m new - create a new account')),
                             ),
                           ],
                           if(mode==_Mode.recover)
-                            TextButton(onPressed:busy?null:()=>_switch(_Mode.login),child:const Text('Back to sign in')),
+                            TextButton(onPressed:busy?null:()=>_switch(_Mode.login),child:Text(posText('Back to sign in'))),
                         ],
                       ),
                     ),
@@ -348,7 +349,7 @@ class _LoginPageState extends State<LoginPage> {
                   TextButton.icon(
                     onPressed: () => showPosAbout(context),
                     icon: const Icon(Icons.info_outline_rounded, size: 18),
-                    label: const Text('About QAMVIO POS'),
+                    label: Text(posText('About QAMVIO POS')),
                   ),
                 ],
               ),
@@ -374,14 +375,13 @@ class _RecoveryCodeDialogState extends State<RecoveryCodeDialog> {
 
   @override
   Widget build(BuildContext context)=>AlertDialog(
-    title:const Text('Save your recovery code'),
+    title:Text(posText('Save your recovery code')),
     content:Column(
       mainAxisSize:MainAxisSize.min,
       crossAxisAlignment:CrossAxisAlignment.start,
       children:[
-        const Text(
-          'This code is the ONLY way to reset your password without losing your data. '
-          'It is shown once. Write it down and keep it somewhere safe, away from this phone.',
+        Text(
+          posText('This code is the ONLY way to reset your password without losing your data. It is shown once. Write it down and keep it somewhere safe, away from this phone.'),
         ),
         const SizedBox(height:14),
         Center(
@@ -395,14 +395,14 @@ class _RecoveryCodeDialogState extends State<RecoveryCodeDialog> {
           child:TextButton.icon(
             onPressed:()=>Clipboard.setData(ClipboardData(text:widget.code)),
             icon:const Icon(Icons.copy_rounded),
-            label:const Text('Copy'),
+            label:Text(posText('Copy')),
           ),
         ),
         CheckboxListTile(
           contentPadding:EdgeInsets.zero,
           value:saved,
           onChanged:(v)=>setState(()=>saved=v??false),
-          title:const Text('I have saved this code'),
+          title:Text(posText('I have saved this code')),
           controlAffinity:ListTileControlAffinity.leading,
         ),
       ],
@@ -410,7 +410,7 @@ class _RecoveryCodeDialogState extends State<RecoveryCodeDialog> {
     actions:[
       FilledButton(
         onPressed:saved?()=>Navigator.pop(context):null,
-        child:const Text('Continue'),
+        child:Text(posText('Continue')),
       ),
     ],
   );

@@ -1,3 +1,4 @@
+import 'package:qamvio_pos/core/localization/pashto.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/database/app_database.dart';
@@ -55,14 +56,14 @@ class _UsersPageState extends State<UsersPage> {
       }
     } catch (e) {
       if (mounted) {
-        setState(() => message = 'Could not load salesmen: $e');
+        setState(() => message = posText('Could not load salesmen: @0', [posError(e)]));
       }
     }
   }
 
   Future<void> _create() async {
     if (password.text != confirmPassword.text) {
-      setState(() => message = 'Passwords do not match.');
+      setState(() => message = posText('Passwords do not match.'));
       return;
     }
 
@@ -85,7 +86,7 @@ class _UsersPageState extends State<UsersPage> {
 
       if (mounted) {
         setState(() {
-          message = 'User created successfully.';
+          message = posText('User created successfully.');
           role = UserRole.cashier;
           salesmanId = '';
         });
@@ -102,7 +103,7 @@ class _UsersPageState extends State<UsersPage> {
       }
     } catch (e) {
       if (mounted) {
-        setState(() => message = 'Could not create user: $e');
+        setState(() => message = posText('Could not create user: @0', [posError(e)]));
       }
     } finally {
       if (mounted) {
@@ -112,20 +113,20 @@ class _UsersPageState extends State<UsersPage> {
   }
 
   Future<void> _toggleUser(AuthUser user) async {
-    final action = user.active ? 'Disable' : 'Enable';
+    final action = user.active ? posText('Disable') : posText('Enable');
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text('$action user?'),
+        title: Text(posText('@0 user?', [posText(action)])),
         content: Text(
           user.active
-              ? 'This user will no longer be able to sign in until re-enabled.'
-              : 'This user will be allowed to sign in again.',
+              ? posText('This user will no longer be able to sign in until re-enabled.')
+              : posText('This user will be allowed to sign in again.'),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
+            child: Text(posText('Cancel')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
@@ -144,19 +145,18 @@ class _UsersPageState extends State<UsersPage> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Delete user?'),
+        title: Text(posText('Delete user?')),
         content: Text(
-          'Delete ${user.loginId}? This removes the local login account. '
-          'Business records are not deleted.',
+          posText('Delete @0? This removes the local login account. Business records are not deleted.', [user.loginId]),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
+            child: Text(posText('Cancel')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Delete'),
+            child: Text(posText('Delete')),
           ),
         ],
       ),
@@ -180,7 +180,7 @@ class _UsersPageState extends State<UsersPage> {
       }
     } catch (e) {
       if (mounted) {
-        setState(() => message = 'Operation failed: $e');
+        setState(() => message = posText('Operation failed: @0', [posError(e)]));
       }
     } finally {
       if (mounted) {
@@ -193,14 +193,14 @@ class _UsersPageState extends State<UsersPage> {
   Widget build(BuildContext context) => ListenableBuilder(
         listenable: auth,
         builder: (context, _) => Scaffold(
-          appBar: AppBar(title: const Text('Users / Login')),
+          appBar: AppBar(title: Text(posText('Users / Login'))),
           body: ListView(
             padding: QamvioUi.pagePadding,
             children: [
-              const QamvioSectionTitle(
-                'Add user',
+              QamvioSectionTitle(
+                posText('Add user'),
                 subtitle:
-                    'Each user gets their own password and one-time recovery code',
+                    posText('Each user gets their own password and one-time recovery code'),
               ),
               Card(
                 child: Padding(
@@ -213,8 +213,8 @@ class _UsersPageState extends State<UsersPage> {
                         enabled: !busy,
                         keyboardType: TextInputType.emailAddress,
                         autocorrect: false,
-                        decoration: const InputDecoration(
-                          labelText: 'Email or mobile (+93...)',
+                        decoration: InputDecoration(
+                          labelText: posText('Email or mobile (+93...)'),
                           prefixIcon: Icon(Icons.person_outline_rounded),
                         ),
                       ),
@@ -224,14 +224,14 @@ class _UsersPageState extends State<UsersPage> {
                         enabled: !busy,
                         obscureText: obscurePassword,
                         decoration: InputDecoration(
-                          labelText: 'Password',
+                          labelText: posText('Password'),
                           helperText:
-                              'Minimum 8 characters, with a letter and a number',
+                              posText('Minimum 8 characters, with a letter and a number'),
                           prefixIcon: const Icon(Icons.lock_outline_rounded),
                           suffixIcon: IconButton(
                             tooltip: obscurePassword
-                                ? 'Show password'
-                                : 'Hide password',
+                                ? posText('Show password')
+                                : posText('Hide password'),
                             onPressed: busy
                                 ? null
                                 : () => setState(
@@ -253,8 +253,8 @@ class _UsersPageState extends State<UsersPage> {
                         onSubmitted: (_) {
                           if (!busy) _create();
                         },
-                        decoration: const InputDecoration(
-                          labelText: 'Confirm password',
+                        decoration: InputDecoration(
+                          labelText: posText('Confirm password'),
                           prefixIcon: Icon(Icons.lock_outline_rounded),
                         ),
                       ),
@@ -262,8 +262,8 @@ class _UsersPageState extends State<UsersPage> {
                       DropdownButtonFormField<UserRole>(
                         key: ValueKey(role),
                         initialValue: role,
-                        decoration: const InputDecoration(
-                          labelText: 'Role',
+                        decoration: InputDecoration(
+                          labelText: posText('Role'),
                           prefixIcon:
                               Icon(Icons.admin_panel_settings_outlined),
                         ),
@@ -271,7 +271,7 @@ class _UsersPageState extends State<UsersPage> {
                           for (final r in UserRole.values)
                             DropdownMenuItem(
                               value: r,
-                              child: Text(r.label),
+                              child: Text(posText(r.label)),
                             ),
                         ],
                         onChanged: busy
@@ -288,7 +288,7 @@ class _UsersPageState extends State<UsersPage> {
                       Padding(
                         padding: const EdgeInsets.only(top: 6, left: 4),
                         child: Text(
-                          role.description,
+                          posText(role.description),
                           style: Theme.of(context).textTheme.bodySmall,
                         ),
                       ),
@@ -297,8 +297,8 @@ class _UsersPageState extends State<UsersPage> {
                         DropdownButtonFormField<String>(
                           key: ValueKey('salesman_$salesmanId'),
                           initialValue: salesmanId.isEmpty ? null : salesmanId,
-                          decoration: const InputDecoration(
-                            labelText: 'Linked salesman',
+                          decoration: InputDecoration(
+                            labelText: posText('Linked salesman'),
                             prefixIcon: Icon(Icons.badge_outlined),
                           ),
                           items: [
@@ -314,10 +314,10 @@ class _UsersPageState extends State<UsersPage> {
                                   setState(() => salesmanId = v ?? ''),
                         ),
                         if (salesmen.isEmpty)
-                          const Padding(
+                          Padding(
                             padding: EdgeInsets.only(top: 8),
                             child: Text(
-                              'Create an active salesman first, then link the login here.',
+                              posText('Create an active salesman first, then link the login here.'),
                             ),
                           ),
                       ],
@@ -333,15 +333,15 @@ class _UsersPageState extends State<UsersPage> {
                                   strokeWidth: 2,
                                 ),
                               )
-                            : const Text('Create user'),
+                            : Text(posText('Create user')),
                       ),
                       if (message.isNotEmpty)
                         Padding(
                           padding: const EdgeInsets.only(top: 10),
                           child: Text(
-                            message,
+                            posError(message),
                             style: TextStyle(
-                              color: message.toLowerCase().contains('success')
+                              color: (message.toLowerCase().contains('success') || message == posText('User created successfully.'))
                                   ? Colors.green
                                   : null,
                               fontWeight: FontWeight.w600,
@@ -354,8 +354,8 @@ class _UsersPageState extends State<UsersPage> {
               ),
               const SizedBox(height: 18),
               QamvioSectionTitle(
-                'Users',
-                subtitle: '${auth.users.length} local login account(s)',
+                posText('Users'),
+                subtitle: posText('@0 local login account(s)', [auth.users.length]),
               ),
               for (final u in auth.users)
                 Card(
@@ -375,10 +375,10 @@ class _UsersPageState extends State<UsersPage> {
                     ),
                     title: Text(u.loginId),
                     subtitle: Text(
-                      '${u.role.label}${u.active ? ' • active' : ' • disabled'}',
+                      '${posText(u.role.label)} • ${posText(u.active ? 'active' : 'disabled')}',
                     ),
                     trailing: u.id == auth.current?.id
-                        ? const Chip(label: Text('You'))
+                        ? Chip(label: Text(posText('You')))
                         : PopupMenuButton<String>(
                             enabled: !busy,
                             onSelected: (v) {
@@ -392,12 +392,12 @@ class _UsersPageState extends State<UsersPage> {
                               PopupMenuItem(
                                 value: 'toggle',
                                 child: Text(
-                                  u.active ? 'Disable' : 'Enable',
+                                  u.active ? posText('Disable') : posText('Enable'),
                                 ),
                               ),
-                              const PopupMenuItem(
+                              PopupMenuItem(
                                 value: 'delete',
-                                child: Text('Delete'),
+                                child: Text(posText('Delete')),
                               ),
                             ],
                           ),

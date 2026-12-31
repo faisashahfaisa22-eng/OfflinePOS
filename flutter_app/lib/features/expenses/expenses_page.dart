@@ -1,3 +1,4 @@
+import 'package:qamvio_pos/core/localization/pashto.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 
@@ -86,7 +87,7 @@ class _ExpensesPageState extends State<ExpensesPage> {
     final value=double.tryParse(amount.text.trim())??0;
     if(name.text.trim().isEmpty||value<=0) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content:Text('Expense name and valid amount are required.')),
+        SnackBar(content:Text(posText('Expense name and valid amount are required.'))),
       );
       return;
     }
@@ -107,11 +108,11 @@ class _ExpensesPageState extends State<ExpensesPage> {
     final ok=await showDialog<bool>(
       context:context,
       builder:(ctx)=>AlertDialog(
-        title:const Text('Delete Expense?'),
-        content:Text('Move "${x['name']}" to Recycle Bin?'),
+        title:Text(posText('Delete Expense?')),
+        content:Text(posText('Move "@0" to Recycle Bin?', [x['name']])),
         actions:[
-          TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Cancel')),
-          FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Delete')),
+          TextButton(onPressed:()=>Navigator.pop(ctx,false),child:Text(posText('Cancel'))),
+          FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:Text(posText('Delete'))),
         ],
       ),
     );
@@ -123,14 +124,12 @@ class _ExpensesPageState extends State<ExpensesPage> {
 
   @override
   Widget build(BuildContext context)=>Scaffold(
-    appBar:AppBar(title:const Text('Expenses')),
+    appBar:AppBar(title:Text(posText('Expenses'))),
     body:loading
       ?const Center(child:CircularProgressIndicator())
       :ListView(
         padding:QamvioUi.pagePadding,
         children:[
-          const Text('Expenses',style:TextStyle(fontSize:26,fontWeight:FontWeight.w900)),
-          const SizedBox(height:10),
           if(canEdit)
             Card(
               child:Padding(
@@ -145,32 +144,32 @@ class _ExpensesPageState extends State<ExpensesPage> {
                       child:InkWell(
                         onTap:chooseDate,
                         child:InputDecorator(
-                          decoration:const InputDecoration(labelText:'Date'),
+                          decoration:InputDecoration(labelText:posText('Date')),
                           child:Text(DateFormat('yyyy-MM-dd').format(date)),
                         ),
                       ),
                     ),
-                    SizedBox(width:220,child:TextField(controller:name,decoration:const InputDecoration(labelText:'Expense Name',hintText:'Enter expense name'))),
+                    SizedBox(width:220,child:TextField(controller:name,decoration:InputDecoration(labelText:posText('Expense Name'),hintText:posText('Enter expense name')))),
                     SizedBox(
                       width:180,
                       child:DropdownButtonFormField<String>(
                         initialValue:category,
-                        decoration:const InputDecoration(labelText:'Expense Category'),
-                        items:const [
-                          DropdownMenuItem(value:'Salary',child:Text('Salary')),
-                          DropdownMenuItem(value:'Oil',child:Text('Oil')),
-                          DropdownMenuItem(value:'Mechanic',child:Text('Mechanic')),
-                          DropdownMenuItem(value:'Extra',child:Text('Extra Expense')),
-                          DropdownMenuItem(value:'Other',child:Text('Other Expense')),
+                        decoration:InputDecoration(labelText:posText('Expense Category')),
+                        items:[
+                          DropdownMenuItem(value:'Salary',child:Text(posText('Salary'))),
+                          DropdownMenuItem(value:'Oil',child:Text(posText('Oil'))),
+                          DropdownMenuItem(value:'Mechanic',child:Text(posText('Mechanic'))),
+                          DropdownMenuItem(value:'Extra',child:Text(posText('Extra Expense'))),
+                          DropdownMenuItem(value:'Other',child:Text(posText('Other Expense'))),
                         ],
                         onChanged:(v)=>setState(()=>category=v??category),
                       ),
                     ),
-                    SizedBox(width:150,child:TextField(controller:amount,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'Amount'))),
-                    SizedBox(width:250,child:TextField(controller:note,decoration:const InputDecoration(labelText:'Note'))),
-                    FilledButton(onPressed:save,child:Text(editingId.isEmpty?'Save Expense':'Update Expense')),
+                    SizedBox(width:150,child:TextField(controller:amount,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:InputDecoration(labelText:posText('Amount')))),
+                    SizedBox(width:250,child:TextField(controller:note,decoration:InputDecoration(labelText:posText('Note')))),
+                    FilledButton(onPressed:save,child:Text(editingId.isEmpty?posText('Save Expense'):posText('Update Expense'))),
                     if(editingId.isNotEmpty)
-                      OutlinedButton(onPressed:resetForm,child:const Text('Cancel Edit')),
+                      OutlinedButton(onPressed:resetForm,child:Text(posText('Cancel Edit'))),
                   ],
                 ),
               ),
@@ -180,12 +179,12 @@ class _ExpensesPageState extends State<ExpensesPage> {
             child:SingleChildScrollView(
               scrollDirection:Axis.horizontal,
               child:DataTable(
-                columns:const [
-                  DataColumn(label:Text('Date')),
-                  DataColumn(label:Text('Expense Name')),
-                  DataColumn(label:Text('Expense Category')),
-                  DataColumn(label:Text('Amount'),numeric:true),
-                  DataColumn(label:Text('Note')),
+                columns:[
+                  DataColumn(label:Text(posText('Date'))),
+                  DataColumn(label:Text(posText('Expense Name'))),
+                  DataColumn(label:Text(posText('Expense Category'))),
+                  DataColumn(label:Text(posText('Amount')),numeric:true),
+                  DataColumn(label:Text(posText('Note'))),
                   DataColumn(label:Text('')),
                 ],
                 rows:[
@@ -193,7 +192,7 @@ class _ExpensesPageState extends State<ExpensesPage> {
                     DataRow(cells:[
                       DataCell(Text((x['business_date']??x['created_at']).toString().split('T').first)),
                       DataCell(Text(x['name'].toString(),style:const TextStyle(fontWeight:FontWeight.w800))),
-                      DataCell(Text(x['category']?.toString()??'')),
+                      DataCell(Text(posText(x['category']?.toString()??''))),
                       DataCell(Text(QamvioUi.money(x['amount']))),
                       DataCell(Text(x['note']?.toString()??'')),
                       DataCell(Row(

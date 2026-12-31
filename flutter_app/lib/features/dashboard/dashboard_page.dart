@@ -1,3 +1,4 @@
+import 'package:qamvio_pos/core/localization/pashto.dart';
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
@@ -193,7 +194,7 @@ class _DashboardPageState extends State<DashboardPage> {
         [key],
       );
       final se=await scalar('SELECT COALESCE(SUM(oil+other),0) FROM sales WHERE business_date=?',[key]);
-      days.add({'label':DateFormat('EEE').format(day),'sales':s,'profit':s-cogs-ex-se});
+      days.add({'label':DateFormat('EEE',usePashto?'ps':'en').format(day),'sales':s,'profit':s-cogs-ex-se});
     }
 
     final expenseMix=await db.rawQuery(
@@ -252,10 +253,10 @@ class _DashboardPageState extends State<DashboardPage> {
           Padding(
             padding:const EdgeInsets.fromLTRB(18,16,12,12),
             child:Row(children:[
-              const Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-                Text('Outstanding Debts',style:TextStyle(fontSize:19,fontWeight:FontWeight.w900)),
+              Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+                Text(posText('Outstanding Debts'),style:TextStyle(fontSize:19,fontWeight:FontWeight.w900)),
                 SizedBox(height:3),
-                Text('Separate balances for every customer and salesman.'),
+                Text(posText('Separate balances for every customer and salesman.')),
               ])),
               IconButton(onPressed:()=>Navigator.pop(sheetContext),icon:const Icon(Icons.close)),
             ]),
@@ -264,11 +265,11 @@ class _DashboardPageState extends State<DashboardPage> {
           Expanded(child:ListView(
             padding:const EdgeInsets.fromLTRB(16,12,16,24),
             children:[
-              _debtGroup('Customers',Icons.groups_rounded,customers),
+              _debtGroup(posText('Customers'),Icons.groups_rounded,customers),
               const SizedBox(height:14),
-              _debtGroup('Salesmen',Icons.badge_rounded,salesmen),
+              _debtGroup(posText('Salesmen'),Icons.badge_rounded,salesmen),
               if(customers.isEmpty&&salesmen.isEmpty)
-                const Padding(padding:EdgeInsets.all(24),child:Text('No outstanding debts found.',textAlign:TextAlign.center)),
+                Padding(padding:EdgeInsets.all(24),child:Text(posText('No outstanding debts found.'),textAlign:TextAlign.center)),
             ],
           )),
         ]),
@@ -283,7 +284,7 @@ class _DashboardPageState extends State<DashboardPage> {
         Row(children:[Icon(icon,size:19),const SizedBox(width:8),Text(title,style:const TextStyle(fontWeight:FontWeight.w900,fontSize:16))]),
         const SizedBox(height:8),
         if(rows.isEmpty)
-          const Text('No outstanding balance.',style:TextStyle(color:Color(0xFF667085)))
+          Text(posText('No outstanding balance.'),style:TextStyle(color:Color(0xFF667085)))
         else
           for(var i=0;i<rows.length;i++) ...[
             ListTile(
@@ -304,14 +305,14 @@ class _DashboardPageState extends State<DashboardPage> {
       await WhatsAppShare.shareBusinessReport();
     } catch(e) {
       if(!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('WhatsApp: $e')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(posText('WhatsApp: @0', [posError(e)]))));
     }
   }
 
   Future<void> _go(AppPage page,Widget widget) async {
     if(!Permissions.canOpen(page)) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content:Text('Your login role does not have access to this page.')),
+        SnackBar(content:Text(posText('Your login role does not have access to this page.'))),
       );
       return;
     }
@@ -321,6 +322,7 @@ class _DashboardPageState extends State<DashboardPage> {
 
   @override
   Widget build(BuildContext context) {
+    Localizations.localeOf(context);
     final strings=LanguageController.instance.strings;
     return Scaffold(
       drawer:V15NavigationDrawer(onNavigate:_go,strings:strings),
@@ -335,16 +337,16 @@ class _DashboardPageState extends State<DashboardPage> {
           mainAxisSize:MainAxisSize.min,
           children:[
             const Text('QAMVIO',style:TextStyle(fontSize:20,fontWeight:FontWeight.w900,letterSpacing:.5)),
-            Text('BUSINESS MANAGEMENT',style:TextStyle(
+            Text(posText('BUSINESS MANAGEMENT'),style:TextStyle(
               fontSize:9,fontWeight:FontWeight.w800,letterSpacing:1.25,
               color:Theme.of(context).colorScheme.onSurfaceVariant,
             )),
           ],
         ))),]),
         actions:[
-          IconButton(tooltip:'Quick Search',onPressed:()=>_go(AppPage.quickSearch,const QuickSearchPage()),icon:const Icon(Icons.search_rounded)),
+          IconButton(tooltip:posText('Quick Search'),onPressed:()=>_go(AppPage.quickSearch,const QuickSearchPage()),icon:const Icon(Icons.search_rounded)),
           IconButton(
-            tooltip:'WhatsApp all debts / report',
+            tooltip:posText('WhatsApp all debts / report'),
             onPressed:shareBusinessReport,
             icon:const Icon(Icons.chat_bubble_outline_rounded),
           ),
@@ -373,11 +375,11 @@ class _DashboardPageState extends State<DashboardPage> {
               case 3: Scaffold.of(navContext).openDrawer(); break;
             }
           },
-          destinations:const [
-            NavigationDestination(icon:Icon(Icons.home_outlined),selectedIcon:Icon(Icons.home_rounded),label:'Home'),
-            NavigationDestination(icon:Icon(Icons.point_of_sale_outlined),selectedIcon:Icon(Icons.point_of_sale_rounded),label:'Sale'),
-            NavigationDestination(icon:Icon(Icons.inventory_2_outlined),selectedIcon:Icon(Icons.inventory_2_rounded),label:'Stock'),
-            NavigationDestination(icon:Icon(Icons.more_horiz_rounded),label:'More'),
+          destinations:[
+            NavigationDestination(icon:Icon(Icons.home_outlined),selectedIcon:Icon(Icons.home_rounded),label:posText('Home')),
+            NavigationDestination(icon:Icon(Icons.point_of_sale_outlined),selectedIcon:Icon(Icons.point_of_sale_rounded),label:posText('Sale')),
+            NavigationDestination(icon:Icon(Icons.inventory_2_outlined),selectedIcon:Icon(Icons.inventory_2_rounded),label:posText('Stock')),
+            NavigationDestination(icon:Icon(Icons.more_horiz_rounded),label:posText('More')),
           ],
         ),
       ),
@@ -390,9 +392,9 @@ class _DashboardPageState extends State<DashboardPage> {
               child:Column(mainAxisSize:MainAxisSize.min,children:[
                 const Icon(Icons.cloud_off_rounded,size:42,color:QamvioUi.danger),
                 const SizedBox(height:12),
-                const Text('Could not load dashboard data',style:TextStyle(fontWeight:FontWeight.w800)),
+                Text(posText('Could not load dashboard data'),style:TextStyle(fontWeight:FontWeight.w800)),
                 const SizedBox(height:12),
-                FilledButton.icon(onPressed:refresh,icon:const Icon(Icons.refresh),label:const Text('Try again')),
+                FilledButton.icon(onPressed:refresh,icon:const Icon(Icons.refresh),label:Text(posText('Try again'))),
               ]),
             ));
           }
@@ -406,41 +408,41 @@ class _DashboardPageState extends State<DashboardPage> {
               children:[
                 _hero(context,x),
                 const SizedBox(height:20),
-                const _Section('Quick Actions'),
+                _Section(posText('Quick Actions')),
                 _quickActions(context),
                 const SizedBox(height:20),
-                const _Section("Today's Performance"),
+                _Section(posText('Today\'s Performance')),
                 _today(context,x),
                 const SizedBox(height:14),
                 _businessPosition(context,x),
                 const SizedBox(height:20),
-                const _Section('Financial Position'),
+                _Section(posText('Financial Position')),
                 _ownerSummary(context,x),
                 const SizedBox(height:20),
-                const _Section('Sales Performance'),
+                _Section(posText('Sales Performance')),
                 _sevenDaySales(context,x),
                 const SizedBox(height:12),
-                const _Section('This Week vs Last Week'),
+                _Section(posText('This Week vs Last Week')),
                 _week(context,x),
                 const SizedBox(height:20),
-                const _Section('Business Overview'),
+                _Section(posText('Business Overview')),
                 _secondaryHighlights(context,x),
                 const SizedBox(height:18),
-                const _Section('Business Analytics'),
+                _Section(posText('Business Analytics')),
                 _analytics(context,x),
                 const SizedBox(height:12),
                 _lowStock(context,x),
                 const SizedBox(height:18),
-                const _Section("Today's Activity"),
+                _Section(posText('Today\'s Activity')),
                 _activityTable(context,x['todayActivity'] as List<Map<String,Object?>>,today:true),
                 const SizedBox(height:18),
-                const _Section('Recent Activity'),
+                _Section(posText('Recent Activity')),
                 _activityTable(context,x['recent'] as List<Map<String,Object?>>,today:false),
                 const SizedBox(height:18),
-                const _Section('Top Customer Dues'),
+                _Section(posText('Top Customer Dues')),
                 _dueList(context,x['topCustomers'] as List<Map<String,Object?>>,'balance'),
                 const SizedBox(height:18),
-                const _Section('Top Salesman Dues'),
+                _Section(posText('Top Salesman Dues')),
                 _dueList(context,x['topSalesmen'] as List<Map<String,Object?>>,'balance'),
               ],
             ),
@@ -462,16 +464,16 @@ class _DashboardPageState extends State<DashboardPage> {
     ),
     child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
       Row(children:[
-        const Expanded(child:Text('TODAY AT A GLANCE',style:TextStyle(
+        Expanded(child:Text(posText('TODAY AT A GLANCE'),style:TextStyle(
           color:Color(0xFFB8C8DD),fontSize:10,fontWeight:FontWeight.w900,letterSpacing:1.5,
         ))),
       ]),
       const SizedBox(height:16),
-      Text(DateFormat('EEEE, d MMMM yyyy').format(now),style:const TextStyle(
+      Text(DateFormat('EEEE, d MMMM yyyy',usePashto?'ps':'en').format(now),style:const TextStyle(
         color:Color(0xFFD6E2F0),fontSize:12,fontWeight:FontWeight.w600,
       )),
       const SizedBox(height:8),
-      const Text('Net Sales',style:TextStyle(color:Color(0xFFB8C8DD),fontSize:13,fontWeight:FontWeight.w600)),
+      Text(posText('Net Sales'),style:TextStyle(color:Color(0xFFB8C8DD),fontSize:13,fontWeight:FontWeight.w600)),
       const SizedBox(height:3),
       Text(_m(x['todaySales']),maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(
         color:Colors.white,fontSize:31,fontWeight:FontWeight.w900,letterSpacing:-.8,
@@ -480,10 +482,10 @@ class _DashboardPageState extends State<DashboardPage> {
       Container(height:1,color:Colors.white.withValues(alpha:.15)),
       const SizedBox(height:14),
       Row(children:[
-        Expanded(child:_heroMetric('CASH RECEIVED',x['todayCash'],Icons.south_west_rounded)),
+        Expanded(child:_heroMetric(posText('CASH RECEIVED'),x['todayCash'],Icons.south_west_rounded)),
         Container(width:1,height:36,color:Colors.white.withValues(alpha:.18)),
         const SizedBox(width:14),
-        Expanded(child:_heroMetric('EST. PROFIT',x['todayProfit'],Icons.trending_up_rounded)),
+        Expanded(child:_heroMetric(posText('EST. PROFIT'),x['todayProfit'],Icons.trending_up_rounded)),
       ]),
     ]),
   );
@@ -512,12 +514,12 @@ class _DashboardPageState extends State<DashboardPage> {
     childAspectRatio:1.28,
     children:[
       for(final t in <(IconData,String,AppPage,Widget)>[
-        (Icons.add_shopping_cart_rounded,'New Sale',AppPage.saleInvoice,const SalesPage()),
-        (Icons.inventory_2_rounded,'Products',AppPage.products,const ProductsPage()),
-        (Icons.groups_rounded,'Customers',AppPage.customers,const PartyPage(type:PartyType.customer)),
-        (Icons.receipt_long_rounded,'Expenses',AppPage.expenses,const ExpensesPage()),
-        (Icons.analytics_rounded,'Reports',AppPage.reports,const ReportsPage()),
-        (Icons.settings_rounded,'Settings',AppPage.safetyCenter,const SafetyCenterPage()),
+        (Icons.add_shopping_cart_rounded,posText('New Sale'),AppPage.saleInvoice,const SalesPage()),
+        (Icons.inventory_2_rounded,posText('Products'),AppPage.products,const ProductsPage()),
+        (Icons.groups_rounded,posText('Customers'),AppPage.customers,const PartyPage(type:PartyType.customer)),
+        (Icons.receipt_long_rounded,posText('Expenses'),AppPage.expenses,const ExpensesPage()),
+        (Icons.analytics_rounded,posText('Reports'),AppPage.reports,const ReportsPage()),
+        (Icons.settings_rounded,posText('Settings'),AppPage.safetyCenter,const SafetyCenterPage()),
       ])
         if(Permissions.canOpen(t.$3))
           _quickTile(context,t.$1,t.$2,t.$3,t.$4),
@@ -554,7 +556,7 @@ class _DashboardPageState extends State<DashboardPage> {
       child:Padding(
         padding:const EdgeInsets.fromLTRB(16,16,16,14),
         child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-          const Text('7-day Sales',style:TextStyle(fontSize:17,fontWeight:FontWeight.w900)),
+          Text(posText('7-day Sales'),style:TextStyle(fontSize:17,fontWeight:FontWeight.w900)),
           const SizedBox(height:18),
           SizedBox(height:126,child:Row(
             crossAxisAlignment:CrossAxisAlignment.end,
@@ -596,12 +598,12 @@ class _DashboardPageState extends State<DashboardPage> {
     crossAxisSpacing:9,
     childAspectRatio:1.58,
     children:[
-      _kpi(context,'My Cash',x['cash'],Icons.payments_rounded),
-      _kpi(context,'Owed To Me',x['owedToMe'],Icons.handshake_rounded),
-      _kpi(context,'Customer Receivable',x['receivable'],Icons.groups_rounded),
-      _kpi(context,'Salesman Loans',x['salesmanLoans'],Icons.badge_rounded),
-      _kpi(context,'Net Business Worth',x['position'],Icons.account_balance_rounded),
-      _kpi(context,'I Owe',x['payable'],Icons.call_made_rounded),
+      _kpi(context,posText('My Cash'),x['cash'],Icons.payments_rounded),
+      _kpi(context,posText('Owed To Me'),x['owedToMe'],Icons.handshake_rounded),
+      _kpi(context,posText('Customer Receivable'),x['receivable'],Icons.groups_rounded),
+      _kpi(context,posText('Salesman Loans'),x['salesmanLoans'],Icons.badge_rounded),
+      _kpi(context,posText('Net Business Worth'),x['position'],Icons.account_balance_rounded),
+      _kpi(context,posText('I Owe'),x['payable'],Icons.call_made_rounded),
     ],
   );
 
@@ -614,11 +616,11 @@ class _DashboardPageState extends State<DashboardPage> {
     crossAxisSpacing:8,
     childAspectRatio:1.7,
     children:[
-      _kpi(context,'Total Net Sales',x['sales'],Icons.point_of_sale_rounded),
-      _kpi(context,'Discounts',x['discounts'],Icons.discount_outlined),
-      _kpi(context,'Expenses',x['expenses'],Icons.receipt_long_outlined),
-      _kpi(context,'Customer Receivable',x['receivable'],Icons.groups_outlined),
-      _kpi(context,'Salesman Loans',x['salesmanLoans'],Icons.badge_outlined),
+      _kpi(context,posText('Total Net Sales'),x['sales'],Icons.point_of_sale_rounded),
+      _kpi(context,posText('Discounts'),x['discounts'],Icons.discount_outlined),
+      _kpi(context,posText('Expenses'),x['expenses'],Icons.receipt_long_outlined),
+      _kpi(context,posText('Customer Receivable'),x['receivable'],Icons.groups_outlined),
+      _kpi(context,posText('Salesman Loans'),x['salesmanLoans'],Icons.badge_outlined),
     ],
   );
 
@@ -631,16 +633,16 @@ class _DashboardPageState extends State<DashboardPage> {
     child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
       Row(children:[
         const Icon(Icons.account_balance_rounded,color:Color(0xFF0F766E),size:20),const SizedBox(width:8),
-        const Expanded(child:Text('Business Position',style:TextStyle(fontSize:15,fontWeight:FontWeight.w900,color:Color(0xFF134E4A)))),
+        Expanded(child:Text(posText('Business Position'),style:TextStyle(fontSize:15,fontWeight:FontWeight.w900,color:Color(0xFF134E4A)))),
         Container(padding:const EdgeInsets.symmetric(horizontal:8,vertical:4),
           decoration:BoxDecoration(color:const Color(0xFFD1FAE5),borderRadius:BorderRadius.circular(30)),
-          child:const Text('OVERVIEW',style:TextStyle(fontSize:9,fontWeight:FontWeight.w900,color:Color(0xFF0F766E)))),
+          child:Text(posText('OVERVIEW'),style:TextStyle(fontSize:9,fontWeight:FontWeight.w900,color:Color(0xFF0F766E)))),
       ]),
       const SizedBox(height:10),
       Text(_m(x['position']),style:TextStyle(fontSize:29,fontWeight:FontWeight.w900,letterSpacing:-.6,
         color:_d(x['position'])>=0?const Color(0xFF047857):QamvioUi.danger)),
       const SizedBox(height:5),
-      const Text('Receivables + stock + cash − payables − owner capital',style:TextStyle(fontSize:10,color:Color(0xFF475569))),
+      Text(posText('Receivables + stock + cash − payables − owner capital'),style:TextStyle(fontSize:10,color:Color(0xFF475569))),
     ]),
   );
 
@@ -653,10 +655,10 @@ class _DashboardPageState extends State<DashboardPage> {
     crossAxisSpacing:8,
     childAspectRatio:1.7,
     children:[
-      _kpi(context,'Net Sales',x['todaySales'],Icons.shopping_cart_checkout_rounded),
-      _kpi(context,'Cash Received',x['todayCash'],Icons.payments_rounded),
-      _kpi(context,'Expenses',x['todayExpenses'],Icons.receipt_long_rounded),
-      _kpi(context,'Est. Net Profit',x['todayProfit'],Icons.trending_up_rounded),
+      _kpi(context,posText('Net Sales'),x['todaySales'],Icons.shopping_cart_checkout_rounded),
+      _kpi(context,posText('Cash Received'),x['todayCash'],Icons.payments_rounded),
+      _kpi(context,posText('Expenses'),x['todayExpenses'],Icons.receipt_long_rounded),
+      _kpi(context,posText('Est. Net Profit'),x['todayProfit'],Icons.trending_up_rounded),
     ],
   );
 
@@ -665,9 +667,9 @@ class _DashboardPageState extends State<DashboardPage> {
       padding:const EdgeInsets.all(14),
       child:Column(
         children:[
-          _compare('Sales',_d(x['weekSales']),_d(x['prevSales'])),
+          _compare(posText('Sales'),_d(x['weekSales']),_d(x['prevSales'])),
           const Divider(height:22),
-          _compare('Profit',_d(x['weekProfit']),_d(x['prevProfit'])),
+          _compare(posText('Profit'),_d(x['weekProfit']),_d(x['prevProfit'])),
         ],
       ),
     ),
@@ -679,8 +681,8 @@ class _DashboardPageState extends State<DashboardPage> {
       children:[
         Expanded(child:Text(label,style:const TextStyle(fontWeight:FontWeight.w900))),
         Column(crossAxisAlignment:CrossAxisAlignment.end,children:[
-          Text('This week  ${_m(current)}',style:const TextStyle(fontWeight:FontWeight.w800)),
-          Text('Last week  ${_m(previous)}',style:const TextStyle(fontSize:11,color:Color(0xFF64748B))),
+          Text(posText('This week  @0', [_m(current)]),style:const TextStyle(fontWeight:FontWeight.w800)),
+          Text(posText('Last week  @0', [_m(previous)]),style:const TextStyle(fontSize:11,color:Color(0xFF64748B))),
         ]),
         const SizedBox(width:12),
         Text(
@@ -695,26 +697,26 @@ class _DashboardPageState extends State<DashboardPage> {
     children:[
       _barCard(
         context,
-        '7-day Sales & Profit Trend',
+        posText('7-day Sales & Profit Trend'),
         [
           for(final d in (x['days'] as List<Map<String,dynamic>>))
             _BarItem(d['label'].toString(),_d(d['sales']),_d(d['profit'])),
         ],
-        secondLabel:'Profit',
+        secondLabel:posText('Profit'),
       ),
       const SizedBox(height:8),
       _singleBarCard(
         context,
-        'Expense Mix',
+        posText('Expense Mix'),
         [
           for(final e in (x['expenseMix'] as List<Map<String,Object?>>))
-            _OneBar(e['category'].toString(),_d(e['amount'])),
+            _OneBar(posText(e['category'].toString()),_d(e['amount'])),
         ],
       ),
       const SizedBox(height:8),
       _singleBarCard(
         context,
-        'Top Selling Products',
+        posText('Top Selling Products'),
         [
           for(final e in (x['topProducts'] as List<Map<String,Object?>>))
             _OneBar(e['name'].toString(),_d(e['qty'])),
@@ -723,11 +725,11 @@ class _DashboardPageState extends State<DashboardPage> {
       const SizedBox(height:8),
       _singleBarCard(
         context,
-        'Accounts Position',
+        posText('Accounts Position'),
         [
-          _OneBar('Customer Receivable',_d(x['receivable'])),
-          _OneBar('Supplier Payable',_d(x['payable'])),
-          _OneBar('Salesman Outstanding',_d(x['salesmanLoans'])),
+          _OneBar(posText('Customer Receivable'),_d(x['receivable'])),
+          _OneBar(posText('Supplier Payable'),_d(x['payable'])),
+          _OneBar(posText('Salesman Outstanding'),_d(x['salesmanLoans'])),
         ],
         onTap:showDebtBreakdown,
       ),
@@ -747,7 +749,7 @@ class _DashboardPageState extends State<DashboardPage> {
         crossAxisAlignment:CrossAxisAlignment.start,
         children:[
           Text(
-            rows.isEmpty?'✓ Low Stock Alert — All Good':'⚠ Low Stock Alert',
+            rows.isEmpty?posText('✓ Low Stock Alert — All Good'):posText('⚠ Low Stock Alert'),
             style:TextStyle(
               fontWeight:FontWeight.w900,
               color:rows.isEmpty?const Color(0xFF166534):const Color(0xFF9A3412),
@@ -761,7 +763,7 @@ class _DashboardPageState extends State<DashboardPage> {
                 child:Row(
                   children:[
                     Expanded(child:Text(r['name'].toString())),
-                    Text('Stock ${_m(r['stock'])} / Reorder ${_m(r['reorder_level'])}',style:const TextStyle(fontWeight:FontWeight.w800)),
+                    Text(posText('Stock @0 / Reorder @1', [_m(r['stock']), _m(r['reorder_level'])]),style:const TextStyle(fontWeight:FontWeight.w800)),
                   ],
                 ),
               ),
@@ -773,9 +775,9 @@ class _DashboardPageState extends State<DashboardPage> {
 
   Widget _activityTable(BuildContext context,List<Map<String,Object?>> rows,{required bool today})=>Card(
     child:rows.isEmpty
-      ?const Padding(
+      ?Padding(
         padding:EdgeInsets.all(18),
-        child:Text('No activity found.'),
+        child:Text(posText('No activity found.')),
       )
       :Column(
         children:[
@@ -805,7 +807,7 @@ class _DashboardPageState extends State<DashboardPage> {
 
   Widget _dueList(BuildContext context,List<Map<String,Object?>> rows,String valueKey)=>Card(
     child:rows.isEmpty
-      ?const Padding(padding:EdgeInsets.all(18),child:Text('No outstanding dues.'))
+      ?Padding(padding:EdgeInsets.all(18),child:Text(posText('No outstanding dues.')))
       :Column(
         children:[
           for(var i=0;i<rows.length;i++) ...[
@@ -873,7 +875,7 @@ class _DashboardPageState extends State<DashboardPage> {
                   ],
                 ),
               ),
-            Text('Primary = Sales • Secondary = $secondLabel',style:const TextStyle(fontSize:9,color:Color(0xFF64748B))),
+            Text(posText('Primary = Sales • Secondary = @0', [posText(secondLabel)]),style:const TextStyle(fontSize:9,color:Color(0xFF64748B))),
           ],
         ),
       ),
@@ -897,7 +899,7 @@ class _DashboardPageState extends State<DashboardPage> {
               ]),
             const SizedBox(height:10),
             if(rows.isEmpty)
-              const Text('No data.')
+              Text(posText('No data.'))
             else
               for(final r in rows)
                 Padding(
@@ -981,39 +983,39 @@ class _V15NavigationDrawerState extends State<V15NavigationDrawer> {
   @override Widget build(BuildContext context) {
     final user=LocalAuthService.instance.current;
     final items=<({AppPage page,String label,IconData icon,Widget widget})>[
-      (page:AppPage.saleInvoice,label:'New Sale / Sales Report',icon:Icons.point_of_sale_rounded,widget:const SalesPage()),
-      (page:AppPage.paymentHub,label:'QAMVIO Pay (Test)',icon:Icons.account_balance_wallet_rounded,widget:const PaymentHubPage()),
-      (page:AppPage.fuelPump,label:'Fuel / Oil Pump',icon:Icons.local_gas_station_rounded,widget:const FuelPage()),
-      (page:AppPage.discounts,label:'Discount Report',icon:Icons.discount_rounded,widget:const DiscountReportPage()),
-      (page:AppPage.customers,label:'Customers',icon:Icons.groups_rounded,widget:const PartyPage(type:PartyType.customer)),
-      (page:AppPage.customerLoans,label:'Customer Loans',icon:Icons.person_add_alt_1_rounded,widget:const CustomerLoansV15Page()),
-      (page:AppPage.customerStatement,label:'Customer Statement',icon:Icons.receipt_long_rounded,widget:const CustomerStatementPage()),
-      (page:AppPage.salesmen,label:'Salesmen',icon:Icons.badge_rounded,widget:const SalesmenPage()),
-      (page:AppPage.salesmanLoans,label:'Salesman Loans',icon:Icons.credit_score_rounded,widget:const SalesmanLoansV15Page()),
-      (page:AppPage.salesmanStatement,label:'Salesman Statement',icon:Icons.assignment_ind_rounded,widget:const SalesmanStatementPage()),
-      (page:AppPage.purchases,label:'Purchases',icon:Icons.shopping_cart_checkout_rounded,widget:const PurchasesPage()),
-      (page:AppPage.suppliers,label:'Suppliers',icon:Icons.local_shipping_rounded,widget:const PartyPage(type:PartyType.supplier)),
-      (page:AppPage.supplierStatement,label:'Supplier Statement',icon:Icons.description_rounded,widget:const SupplierStatementPage()),
-      (page:AppPage.stock,label:'Stock',icon:Icons.inventory_2_rounded,widget:const StockPage()),
-      (page:AppPage.stockLedger,label:'Stock Ledger',icon:Icons.format_list_numbered_rounded,widget:const StockLedgerPage()),
-      (page:AppPage.products,label:'Products',icon:Icons.widgets_rounded,widget:const ProductsPage()),
-      (page:AppPage.expenses,label:'Expenses',icon:Icons.receipt_long_rounded,widget:const ExpensesPage()),
-      (page:AppPage.cashBook,label:'Cash Book',icon:Icons.menu_book_rounded,widget:const CashBookPage()),
-      (page:AppPage.dailyClosing,label:'Daily Closing',icon:Icons.event_available_rounded,widget:const DailyClosingPage()),
-      (page:AppPage.capital,label:'Owner / Partner Money',icon:Icons.account_balance_rounded,widget:const CapitalPage()),
-      (page:AppPage.reports,label:'Reports',icon:Icons.analytics_rounded,widget:const ReportsPage()),
-      (page:AppPage.userManagement,label:'Users',icon:Icons.manage_accounts_rounded,widget:const UsersPage()),
-      (page:AppPage.backup,label:'Backup / Restore',icon:Icons.cloud_sync_rounded,widget:const CloudPage()),
-      (page:AppPage.recycleBin,label:'Recycle Bin',icon:Icons.recycling_rounded,widget:const RecycleBinPage()),
-      (page:AppPage.deleteEntry,label:'Delete Entry',icon:Icons.delete_sweep_rounded,widget:const DeleteEntryPage()),
-      (page:AppPage.safetyCenter,label:'Safety Center',icon:Icons.settings_rounded,widget:const SafetyCenterPage()),
+      (page:AppPage.saleInvoice,label:posText('New Sale / Sales Report'),icon:Icons.point_of_sale_rounded,widget:const SalesPage()),
+      (page:AppPage.paymentHub,label:posText('QAMVIO Pay (Test)'),icon:Icons.account_balance_wallet_rounded,widget:const PaymentHubPage()),
+      (page:AppPage.fuelPump,label:posText('Fuel / Oil Pump'),icon:Icons.local_gas_station_rounded,widget:const FuelPage()),
+      (page:AppPage.discounts,label:posText('Discount Report'),icon:Icons.discount_rounded,widget:const DiscountReportPage()),
+      (page:AppPage.customers,label:posText('Customers'),icon:Icons.groups_rounded,widget:const PartyPage(type:PartyType.customer)),
+      (page:AppPage.customerLoans,label:posText('Customer Loans'),icon:Icons.person_add_alt_1_rounded,widget:const CustomerLoansV15Page()),
+      (page:AppPage.customerStatement,label:posText('Customer Statement'),icon:Icons.receipt_long_rounded,widget:const CustomerStatementPage()),
+      (page:AppPage.salesmen,label:posText('Salesmen'),icon:Icons.badge_rounded,widget:const SalesmenPage()),
+      (page:AppPage.salesmanLoans,label:posText('Salesman Loans'),icon:Icons.credit_score_rounded,widget:const SalesmanLoansV15Page()),
+      (page:AppPage.salesmanStatement,label:posText('Salesman Statement'),icon:Icons.assignment_ind_rounded,widget:const SalesmanStatementPage()),
+      (page:AppPage.purchases,label:posText('Purchases'),icon:Icons.shopping_cart_checkout_rounded,widget:const PurchasesPage()),
+      (page:AppPage.suppliers,label:posText('Suppliers'),icon:Icons.local_shipping_rounded,widget:const PartyPage(type:PartyType.supplier)),
+      (page:AppPage.supplierStatement,label:posText('Supplier Statement'),icon:Icons.description_rounded,widget:const SupplierStatementPage()),
+      (page:AppPage.stock,label:posText('Stock'),icon:Icons.inventory_2_rounded,widget:const StockPage()),
+      (page:AppPage.stockLedger,label:posText('Stock Ledger'),icon:Icons.format_list_numbered_rounded,widget:const StockLedgerPage()),
+      (page:AppPage.products,label:posText('Products'),icon:Icons.widgets_rounded,widget:const ProductsPage()),
+      (page:AppPage.expenses,label:posText('Expenses'),icon:Icons.receipt_long_rounded,widget:const ExpensesPage()),
+      (page:AppPage.cashBook,label:posText('Cash Book'),icon:Icons.menu_book_rounded,widget:const CashBookPage()),
+      (page:AppPage.dailyClosing,label:posText('Daily Closing'),icon:Icons.event_available_rounded,widget:const DailyClosingPage()),
+      (page:AppPage.capital,label:posText('Owner / Partner Money'),icon:Icons.account_balance_rounded,widget:const CapitalPage()),
+      (page:AppPage.reports,label:posText('Reports'),icon:Icons.analytics_rounded,widget:const ReportsPage()),
+      (page:AppPage.userManagement,label:posText('Users'),icon:Icons.manage_accounts_rounded,widget:const UsersPage()),
+      (page:AppPage.backup,label:posText('Backup / Restore'),icon:Icons.cloud_sync_rounded,widget:const CloudPage()),
+      (page:AppPage.recycleBin,label:posText('Recycle Bin'),icon:Icons.recycling_rounded,widget:const RecycleBinPage()),
+      (page:AppPage.deleteEntry,label:posText('Delete Entry'),icon:Icons.delete_sweep_rounded,widget:const DeleteEntryPage()),
+      (page:AppPage.safetyCenter,label:posText('Safety Center'),icon:Icons.settings_rounded,widget:const SafetyCenterPage()),
     ];
     final groups=<({String title,List<AppPage> pages})>[
-      (title:'SALES',pages:[AppPage.saleInvoice,AppPage.fuelPump,AppPage.discounts,AppPage.customers,AppPage.customerLoans,AppPage.customerStatement,AppPage.salesmen,AppPage.salesmanLoans,AppPage.salesmanStatement]),
-      (title:'PURCHASES',pages:[AppPage.purchases,AppPage.suppliers,AppPage.supplierStatement,AppPage.stock,AppPage.stockLedger,AppPage.products]),
-      (title:'MONEY',pages:[AppPage.expenses,AppPage.cashBook,AppPage.dailyClosing,AppPage.capital,AppPage.paymentHub]),
-      (title:'REPORTS',pages:[AppPage.reports]),
-      (title:'SETTINGS',pages:[AppPage.userManagement,AppPage.backup,AppPage.recycleBin,AppPage.deleteEntry,AppPage.safetyCenter]),
+      (title:posText('SALES'),pages:[AppPage.saleInvoice,AppPage.fuelPump,AppPage.discounts,AppPage.customers,AppPage.customerLoans,AppPage.customerStatement,AppPage.salesmen,AppPage.salesmanLoans,AppPage.salesmanStatement]),
+      (title:posText('PURCHASES'),pages:[AppPage.purchases,AppPage.suppliers,AppPage.supplierStatement,AppPage.stock,AppPage.stockLedger,AppPage.products]),
+      (title:posText('MONEY'),pages:[AppPage.expenses,AppPage.cashBook,AppPage.dailyClosing,AppPage.capital,AppPage.paymentHub]),
+      (title:posText('REPORTS'),pages:[AppPage.reports]),
+      (title:posText('SETTINGS'),pages:[AppPage.userManagement,AppPage.backup,AppPage.recycleBin,AppPage.deleteEntry,AppPage.safetyCenter]),
     ];
     bool visible(({AppPage page,String label,IconData icon,Widget widget}) item)=>
       Permissions.canOpen(item.page)&&(item.page!=AppPage.fuelPump||isFuelBusiness);
@@ -1023,12 +1025,12 @@ class _V15NavigationDrawerState extends State<V15NavigationDrawer> {
       child:SafeArea(child:ListView(
         padding:const EdgeInsets.fromLTRB(10,8,10,20),
         children:[
-          const Padding(
+          Padding(
             padding:EdgeInsets.fromLTRB(10,8,10,12),
             child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
               Text('QAMVIO POS',style:TextStyle(color:Colors.white,fontSize:20,fontWeight:FontWeight.w900)),
               SizedBox(height:3),
-              Text('Point of Sale & Business Management',style:TextStyle(color:Color(0xFF94A3B8),fontSize:10)),
+              Text(posText('Point of Sale & Business Management'),style:TextStyle(color:Color(0xFF94A3B8),fontSize:10)),
             ]),
           ),
           Container(
@@ -1038,14 +1040,14 @@ class _V15NavigationDrawerState extends State<V15NavigationDrawer> {
             child:Row(children:[
               Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
                 Text(user?.loginId??'—',maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(color:Colors.white,fontSize:13,fontWeight:FontWeight.w800)),
-                Text(user?.role.label??'—',style:const TextStyle(color:Color(0xFFCBD5E1),fontSize:10)),
+                Text(posText(user?.role.label??'—'),style:const TextStyle(color:Color(0xFFCBD5E1),fontSize:10)),
               ])),
               const Icon(Icons.verified_user_outlined,color:Color(0xFFCBD5E1),size:19),
               const SizedBox(width:10),
             ]),
           ),
           const SizedBox(height:8),
-          _navButton(context,'Dashboard',Icons.dashboard_rounded,true,()=>Navigator.pop(context)),
+          _navButton(context,posText('Dashboard'),Icons.dashboard_rounded,true,()=>Navigator.pop(context)),
           for(final group in groups) ...[
             if(group.pages.any((page)=>items.any((item)=>item.page==page&&visible(item))))
               Padding(
@@ -1076,11 +1078,11 @@ class _V15NavigationDrawerState extends State<V15NavigationDrawer> {
           ],
           const SizedBox(height:14),
           const Divider(color:Color(0xFF334155)),
-          _navButton(context,'About QAMVIO POS',Icons.info_outline_rounded,false,(){
+          _navButton(context,posText('About QAMVIO POS'),Icons.info_outline_rounded,false,(){
             Navigator.pop(context);
             showPosAbout(context);
           }),
-          _navButton(context,'Login / Logout',Icons.logout_rounded,false,() async {
+          _navButton(context,posText('Login / Logout'),Icons.logout_rounded,false,() async {
             Navigator.pop(context);
             try {await CloudBackupService.instance.prepareBackupFile();} catch (_) {}
             await LocalAuthService.instance.logout();

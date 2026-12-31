@@ -1,3 +1,5 @@
+import 'package:qamvio_pos/core/localization/print_locale.dart';
+import 'package:qamvio_pos/core/localization/pashto.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
@@ -47,7 +49,7 @@ class _CapitalPageState extends State<CapitalPage> {
       context:context,
       builder:(ctx)=>StatefulBuilder(
         builder:(ctx,setLocal)=>AlertDialog(
-          title:Text(existing==null?'Owner / Partner Money':'Edit Owner / Partner Money'),
+          title:Text(existing==null?posText('Owner / Partner Money'):posText('Edit Owner / Partner Money')),
           content:SingleChildScrollView(
             child:Column(
               mainAxisSize:MainAxisSize.min,
@@ -55,7 +57,7 @@ class _CapitalPageState extends State<CapitalPage> {
                 ListTile(
                   contentPadding:EdgeInsets.zero,
                   leading:const Icon(Icons.event_outlined),
-                  title:const Text('Date'),
+                  title:Text(posText('Date')),
                   subtitle:Text(_day(date)),
                   trailing:const Icon(Icons.edit_calendar_outlined),
                   onTap:() async {
@@ -68,21 +70,21 @@ class _CapitalPageState extends State<CapitalPage> {
                     if(picked!=null) setLocal(()=>date=picked);
                   },
                 ),
-                TextField(controller:name,decoration:const InputDecoration(labelText:'Person / Partner')),
+                TextField(controller:name,decoration:InputDecoration(labelText:posText('Person / Partner'))),
                 const SizedBox(height:10),
                 TextField(
                   controller:amount,
                   keyboardType:const TextInputType.numberWithOptions(decimal:true),
-                  decoration:const InputDecoration(labelText:'Amount'),
+                  decoration:InputDecoration(labelText:posText('Amount')),
                 ),
                 const SizedBox(height:10),
-                TextField(controller:note,decoration:const InputDecoration(labelText:'Note')),
+                TextField(controller:note,decoration:InputDecoration(labelText:posText('Note'))),
               ],
             ),
           ),
           actions:[
-            TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Cancel')),
-            FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Save')),
+            TextButton(onPressed:()=>Navigator.pop(ctx,false),child:Text(posText('Cancel'))),
+            FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:Text(posText('Save'))),
           ],
         ),
       ),
@@ -109,11 +111,11 @@ class _CapitalPageState extends State<CapitalPage> {
     final ok=await showDialog<bool>(
       context:context,
       builder:(ctx)=>AlertDialog(
-        title:const Text('Delete Owner / Partner Money?'),
-        content:const Text('Move this entry to Recycle Bin?'),
+        title:Text(posText('Delete Owner / Partner Money?')),
+        content:Text(posText('Move this entry to Recycle Bin?')),
         actions:[
-          TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Cancel')),
-          FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Delete')),
+          TextButton(onPressed:()=>Navigator.pop(ctx,false),child:Text(posText('Cancel'))),
+          FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:Text(posText('Delete'))),
         ],
       ),
     )??false;
@@ -127,11 +129,11 @@ class _CapitalPageState extends State<CapitalPage> {
   Widget build(BuildContext context) {
     final total=rows.fold<double>(0,(a,x)=>a+_n(x['amount']));
     return Scaffold(
-      appBar:AppBar(title:const Text('Owner / Partner Money')),
+      appBar:AppBar(title:Text(posText('Owner / Partner Money'))),
       floatingActionButton:FloatingActionButton.extended(
         onPressed:add,
         icon:const Icon(Icons.add),
-        label:const Text('Add Money'),
+        label:Text(posText('Add Money')),
       ),
       body:loading
         ?const Center(child:CircularProgressIndicator())
@@ -139,8 +141,8 @@ class _CapitalPageState extends State<CapitalPage> {
           padding:QamvioUi.pagePadding,
           children:[
             QamvioPageIntro(
-              title:'Owner / Partner Money',
-              subtitle:'Capital introduced by owner or partners.',
+              title:posText('Owner / Partner Money'),
+              subtitle:posText('Capital introduced by owner or partners.'),
               icon:Icons.account_balance_rounded,
               trailing:Text(
                 _money(total),
@@ -152,11 +154,11 @@ class _CapitalPageState extends State<CapitalPage> {
               child:SingleChildScrollView(
                 scrollDirection:Axis.horizontal,
                 child:DataTable(
-                  columns:const [
-                    DataColumn(label:Text('Date')),
-                    DataColumn(label:Text('Person / Partner')),
-                    DataColumn(label:Text('Amount'),numeric:true),
-                    DataColumn(label:Text('Note')),
+                  columns:[
+                    DataColumn(label:Text(posText('Date'))),
+                    DataColumn(label:Text(posText('Person / Partner'))),
+                    DataColumn(label:Text(posText('Amount')),numeric:true),
+                    DataColumn(label:Text(posText('Note'))),
                     DataColumn(label:Text('')),
                   ],
                   rows:[
@@ -229,8 +231,8 @@ class _DailyClosingPageState extends State<DailyClosingPage> {
     final saleOil=await one('SELECT COALESCE(SUM(oil),0) FROM sales WHERE business_date=?',[d]);
     final saleOther=await one('SELECT COALESCE(SUM(other),0) FROM sales WHERE business_date=?',[d]);
     final expenseRows=<Map<String,Object?>>[...expenseBreakdown];
-    if(saleOil>0) expenseRows.add({'category':'Oil (Sales)','amount':saleOil});
-    if(saleOther>0) expenseRows.add({'category':'Extra / Other (Sales)','amount':saleOther});
+    if(saleOil>0) expenseRows.add({'category':posText('Oil (Sales)'),'amount':saleOil});
+    if(saleOther>0) expenseRows.add({'category':posText('Extra / Other (Sales)'),'amount':saleOther});
     final cogs=await one(
       'SELECT COALESCE(SUM(si.qty*COALESCE(si.cost,0)),0) '
       'FROM sale_items si JOIN sales s ON s.id=si.sale_id WHERE s.business_date=?',
@@ -298,33 +300,35 @@ class _DailyClosingPageState extends State<DailyClosingPage> {
     final doc=pw.Document();
     doc.addPage(
       pw.MultiPage(
+        theme: await receiptTheme(),
+        textDirection: usePashto ? pw.TextDirection.rtl : pw.TextDirection.ltr,
         pageFormat:PdfPageFormat.a4,
         build:(ctx)=>[
-          pw.Text('QAMVIO POS — Daily Closing',style:pw.TextStyle(fontSize:20,fontWeight:pw.FontWeight.bold)),
-          pw.Text('Date: ${_day(date)}'),
+          pw.Text(posText('QAMVIO POS — Daily Closing'),style:pw.TextStyle(fontSize:20,fontWeight:pw.FontWeight.bold)),
+          pw.Text(posText('Date: @0', [_day(date)])),
           pw.SizedBox(height:10),
           pw.TableHelper.fromTextArray(
-            headers:['Description','Amount'],
+            headers:[posText('Description'),posText('Amount')],
             data:[
-              ['Gross Sales',_money(x['gross'])],
-              ['Discount',_money(x['discount'])],
-              ['Net Sales',_money(x['net'])],
-              ['Cash Received',_money(x['received'])],
-              ['Due Created',_money(x['due'])],
-              ['Recovery',_money(x['recovery'])],
-              ['Total Expenses',_money(x['expenses'])],
-              ['COGS',_money(x['cogs'])],
-              ['Gross Profit',_money(x['grossProfit'])],
-              ['Net Profit / Loss',_money(x['profit'])],
+              [posText('Gross Sales'),_money(x['gross'])],
+              [posText('Discount'),_money(x['discount'])],
+              [posText('Net Sales'),_money(x['net'])],
+              [posText('Cash Received'),_money(x['received'])],
+              [posText('Due Created'),_money(x['due'])],
+              [posText('Recovery'),_money(x['recovery'])],
+              [posText('Total Expenses'),_money(x['expenses'])],
+              [posText('COGS'),_money(x['cogs'])],
+              [posText('Gross Profit'),_money(x['grossProfit'])],
+              [posText('Net Profit / Loss'),_money(x['profit'])],
             ],
           ),
           pw.SizedBox(height:12),
-          pw.Text('Expense Breakdown',style:pw.TextStyle(fontWeight:pw.FontWeight.bold)),
+          pw.Text(posText('Expense Breakdown'),style:pw.TextStyle(fontWeight:pw.FontWeight.bold)),
           pw.TableHelper.fromTextArray(
-            headers:['Category','Amount'],
+            headers:[posText('Category'),posText('Amount')],
             data:[
               for(final r in (x['expenseBreakdown'] as List<Map<String,Object?>>))
-                [r['category'],_money(r['amount'])],
+                [posText(r['category'].toString()),_money(r['amount'])],
             ],
           ),
         ],
@@ -336,7 +340,7 @@ class _DailyClosingPageState extends State<DailyClosingPage> {
   @override
   Widget build(BuildContext context)=>Scaffold(
     appBar:AppBar(
-      title:const Text('Daily Closing'),
+      title:Text(posText('Daily Closing')),
       actions:[
         TextButton.icon(
           onPressed:chooseDate,
@@ -344,7 +348,7 @@ class _DailyClosingPageState extends State<DailyClosingPage> {
           label:Text(_day(date)),
         ),
         IconButton(
-          tooltip:'Print Closing',
+          tooltip:posText('Print Closing'),
           onPressed:printClosing,
           icon:const Icon(Icons.print_outlined),
         ),
@@ -371,7 +375,7 @@ class _DailyClosingPageState extends State<DailyClosingPage> {
               child:Column(
                 children:[
                   Text(
-                    'Net Profit / Loss • ${_day(date)}',
+                    posText('Net Profit / Loss • @0', [_day(date)]),
                     style:const TextStyle(fontWeight:FontWeight.w800),
                   ),
                   const SizedBox(height:6),
@@ -395,52 +399,52 @@ class _DailyClosingPageState extends State<DailyClosingPage> {
               crossAxisSpacing:8,
               childAspectRatio:1.9,
               children:[
-                _metric(context,'Gross Sales',x['gross']),
-                _metric(context,'Discount',x['discount']),
-                _metric(context,'Net Sales',x['net']),
-                _metric(context,'Cash Received',x['received']),
-                _metric(context,'Due Created',x['due']),
-                _metric(context,'Recovery',x['recovery']),
-                _metric(context,'Total Expenses',x['expenses']),
-                _metric(context,'COGS',x['cogs']),
-                _metric(context,'Gross Profit',x['grossProfit']),
-                _metric(context,'Sold Qty',x['qty']),
-                _metric(context,'Invoice Count',x['count']),
-                _metric(context,'Net Profit / Loss',x['profit']),
+                _metric(context,posText('Gross Sales'),x['gross']),
+                _metric(context,posText('Discount'),x['discount']),
+                _metric(context,posText('Net Sales'),x['net']),
+                _metric(context,posText('Cash Received'),x['received']),
+                _metric(context,posText('Due Created'),x['due']),
+                _metric(context,posText('Recovery'),x['recovery']),
+                _metric(context,posText('Total Expenses'),x['expenses']),
+                _metric(context,posText('COGS'),x['cogs']),
+                _metric(context,posText('Gross Profit'),x['grossProfit']),
+                _metric(context,posText('Sold Qty'),x['qty']),
+                _metric(context,posText('Invoice Count'),x['count']),
+                _metric(context,posText('Net Profit / Loss'),x['profit']),
               ],
             ),
             const SizedBox(height:18),
-            const QamvioSectionTitle('Expense Breakdown'),
+            QamvioSectionTitle(posText('Expense Breakdown')),
             Card(
               child:Column(
                 children:[
                   for(final r in (x['expenseBreakdown'] as List<Map<String,Object?>>))
                     ListTile(
                       dense:true,
-                      title:Text(r['category'].toString()),
+                      title:Text(posText(r['category'].toString())),
                       trailing:Text(_money(r['amount']),style:const TextStyle(fontWeight:FontWeight.w900)),
                     ),
                 ],
               ),
             ),
             const SizedBox(height:18),
-            const QamvioSectionTitle('Salesman Day Summary'),
+            QamvioSectionTitle(posText('Salesman Day Summary')),
             Card(
               child:SingleChildScrollView(
                 scrollDirection:Axis.horizontal,
                 child:DataTable(
-                  columns:const [
-                    DataColumn(label:Text('Salesman')),
-                    DataColumn(label:Text('Invoices'),numeric:true),
-                    DataColumn(label:Text('Sales'),numeric:true),
-                    DataColumn(label:Text('Received'),numeric:true),
-                    DataColumn(label:Text('Due'),numeric:true),
-                    DataColumn(label:Text('Recovery'),numeric:true),
+                  columns:[
+                    DataColumn(label:Text(posText('Salesman'))),
+                    DataColumn(label:Text(posText('Invoices')),numeric:true),
+                    DataColumn(label:Text(posText('Sales')),numeric:true),
+                    DataColumn(label:Text(posText('Received')),numeric:true),
+                    DataColumn(label:Text(posText('Due')),numeric:true),
+                    DataColumn(label:Text(posText('Recovery')),numeric:true),
                   ],
                   rows:[
                     for(final r in (x['salesman'] as List<Map<String,Object?>>))
                       DataRow(cells:[
-                        DataCell(Text(r['name']?.toString()??'Unassigned')),
+                        DataCell(Text(r['name']?.toString()??posText('Unassigned'))),
                         DataCell(Text(r['invoices'].toString())),
                         DataCell(Text(_money(r['sales']))),
                         DataCell(Text(_money(r['received']))),
@@ -452,18 +456,18 @@ class _DailyClosingPageState extends State<DailyClosingPage> {
               ),
             ),
             const SizedBox(height:18),
-            const QamvioSectionTitle('Invoices for Date'),
+            QamvioSectionTitle(posText('Invoices for Date')),
             Card(
               child:SingleChildScrollView(
                 scrollDirection:Axis.horizontal,
                 child:DataTable(
-                  columns:const [
-                    DataColumn(label:Text('Invoice')),
-                    DataColumn(label:Text('Customer')),
-                    DataColumn(label:Text('Salesman')),
-                    DataColumn(label:Text('Net'),numeric:true),
-                    DataColumn(label:Text('Received'),numeric:true),
-                    DataColumn(label:Text('Due'),numeric:true),
+                  columns:[
+                    DataColumn(label:Text(posText('Invoice'))),
+                    DataColumn(label:Text(posText('Customer'))),
+                    DataColumn(label:Text(posText('Salesman'))),
+                    DataColumn(label:Text(posText('Net')),numeric:true),
+                    DataColumn(label:Text(posText('Received')),numeric:true),
+                    DataColumn(label:Text(posText('Due')),numeric:true),
                   ],
                   rows:[
                     for(final r in (x['invoices'] as List<Map<String,Object?>>))
@@ -544,7 +548,7 @@ class _CashBookPageState extends State<CashBookPage> {
       if(setting['key']=='opening_cash_date'&&setting['value']!=null) openingDate=setting['value'].toString();
     }
     if(openingCash>0) {
-      out.add({'date':openingDate,'type':'Opening Cash','ref':'OPENING','in':openingCash,'out':0.0,'note':'Actual cash available when QAMVIO started.'});
+      out.add({'date':openingDate,'type':posText('Opening Cash'),'ref':posText('OPENING'),'in':openingCash,'out':0.0,'note':posText('Actual cash available when QAMVIO started.')});
     }
 
     final sales=await db.query('sales');
@@ -552,20 +556,20 @@ class _CashBookPageState extends State<CashBookPage> {
       final date=x['business_date']??x['created_at'];
       if(_n(x['paid'])>0) {
         out.add({
-          'date':date,'type':'Sale Cash','ref':x['invoice_no'],
+          'date':date,'type':posText('Sale Cash'),'ref':x['invoice_no'],
           'in':_n(x['paid']),'out':0.0,'note':x['note']??'',
         });
       }
       if(_n(x['oil'])>0) {
         out.add({
-          'date':date,'type':'Oil Expense','ref':x['invoice_no'],
-          'in':0.0,'out':_n(x['oil']),'note':'Invoice ${x['invoice_no']}',
+          'date':date,'type':posText('Oil Expense'),'ref':x['invoice_no'],
+          'in':0.0,'out':_n(x['oil']),'note':posText('Invoice @0', [x['invoice_no']]),
         });
       }
       if(_n(x['other'])>0) {
         out.add({
-          'date':date,'type':'Other Expense','ref':x['invoice_no'],
-          'in':0.0,'out':_n(x['other']),'note':'Invoice ${x['invoice_no']}',
+          'date':date,'type':posText('Other Expense'),'ref':x['invoice_no'],
+          'in':0.0,'out':_n(x['other']),'note':posText('Invoice @0', [x['invoice_no']]),
         });
       }
     }
@@ -575,7 +579,7 @@ class _CashBookPageState extends State<CashBookPage> {
       if(_n(x['paid'])<=0) continue;
       out.add({
         'date':x['business_date']??x['created_at'],
-        'type':'Purchase Payment',
+        'type':posText('Purchase Payment'),
         'ref':x['invoice_no']??x['id'],
         'in':0.0,'out':_n(x['paid']),'note':x['note']??'',
       });
@@ -585,7 +589,7 @@ class _CashBookPageState extends State<CashBookPage> {
     for(final x in expenses) {
       out.add({
         'date':x['business_date']??x['created_at'],
-        'type':'Expense / ${x['category']??''}',
+        'type':posText('Expense / @0', [posText(x['category']?.toString()??'')]),
         'ref':x['id'],
         'in':0.0,'out':_n(x['amount']),
         'note':'${x['name']??''} ${x['note']??''}'.trim(),
@@ -638,15 +642,17 @@ class _CashBookPageState extends State<CashBookPage> {
     final doc=pw.Document();
     doc.addPage(
       pw.MultiPage(
+        theme: await receiptTheme(),
+        textDirection: usePashto ? pw.TextDirection.rtl : pw.TextDirection.ltr,
         pageFormat:PdfPageFormat.a4,
         build:(ctx)=>[
-          pw.Text('QAMVIO POS — Cash Book',style:pw.TextStyle(fontSize:20,fontWeight:pw.FontWeight.bold)),
+          pw.Text(posText('QAMVIO POS — Cash Book'),style:pw.TextStyle(fontSize:20,fontWeight:pw.FontWeight.bold)),
           pw.Text(
-            'From: ${from==null?'All':_day(from!)}   To: ${to==null?'All':_day(to!)}   Search: ${search.text}',
+            posText('From: @0   To: @1   Search: @2', [from==null?posText('All'):_day(from!), to==null?posText('All'):_day(to!), search.text]),
           ),
           pw.SizedBox(height:10),
           pw.TableHelper.fromTextArray(
-            headers:['Date','Type','Reference','Cash In','Cash Out','Running Balance','Note'],
+            headers:[posText('Date'),posText('Type'),posText('Reference'),posText('Cash In'),posText('Cash Out'),posText('Running Balance'),posText('Note')],
             data:[
               for(final x in filtered)
                 [
@@ -665,10 +671,10 @@ class _CashBookPageState extends State<CashBookPage> {
   @override
   Widget build(BuildContext context)=>Scaffold(
     appBar:AppBar(
-      title:const Text('Cash Book',style:TextStyle(fontWeight:FontWeight.w900)),
+      title:Text(posText('Cash Book'),style:TextStyle(fontWeight:FontWeight.w900)),
       actions:[
         IconButton(
-          tooltip:'Print Cash Book',
+          tooltip:posText('Print Cash Book'),
           onPressed:()=>future.then(printBook),
           icon:const Icon(Icons.print_rounded),
         ),
@@ -677,7 +683,7 @@ class _CashBookPageState extends State<CashBookPage> {
     body:FutureBuilder<List<Map<String,Object?>>>(
       future:future,
       builder:(context,snapshot) {
-        if(snapshot.hasError) return Center(child:Text('Unable to load Cash Book: ${snapshot.error}'));
+        if(snapshot.hasError) return Center(child:Text(posText('Unable to load Cash Book: @0', [posError(snapshot.error)])));
         if(!snapshot.hasData) return const Center(child:CircularProgressIndicator());
         final all=snapshot.data!;
         final rows=_filtered(all);
@@ -709,31 +715,31 @@ class _CashBookPageState extends State<CashBookPage> {
                       child:const Icon(Icons.account_balance_wallet_rounded,color:Colors.white,size:25),
                     ),
                     const SizedBox(width:12),
-                    const Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-                      Text('QAMVIO • CASH CONTROL',style:TextStyle(color:Color(0xFFD8E7FF),fontSize:10,fontWeight:FontWeight.w800,letterSpacing:1.3)),
+                    Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+                      Text(posText('QAMVIO • CASH CONTROL'),style:TextStyle(color:Color(0xFFD8E7FF),fontSize:10,fontWeight:FontWeight.w800,letterSpacing:1.3)),
                       SizedBox(height:3),
-                      Text('Real cash movements',style:TextStyle(color:Colors.white,fontSize:20,fontWeight:FontWeight.w900)),
+                      Text(posText('Real cash movements'),style:TextStyle(color:Colors.white,fontSize:20,fontWeight:FontWeight.w900)),
                     ])),
                     IconButton(
-                      tooltip:'Print report',
+                      tooltip:posText('Print report'),
                       onPressed:()=>printBook(all),
                       icon:const Icon(Icons.ios_share_rounded,color:Colors.white),
                     ),
                   ]),
                   const SizedBox(height:20),
-                  Text('NET CASH MOVEMENT',style:TextStyle(color:Colors.white.withValues(alpha:.75),fontSize:11,fontWeight:FontWeight.w800,letterSpacing:1.1)),
+                  Text(posText('NET CASH MOVEMENT'),style:TextStyle(color:Colors.white.withValues(alpha:.75),fontSize:11,fontWeight:FontWeight.w800,letterSpacing:1.1)),
                   const SizedBox(height:5),
                   Text(_money(balance),maxLines:1,overflow:TextOverflow.ellipsis,
                     style:const TextStyle(color:Colors.white,fontSize:30,fontWeight:FontWeight.w900)),
                   const SizedBox(height:6),
-                  Text('Based on recorded cash only',style:TextStyle(color:Colors.white.withValues(alpha:.78),fontSize:12)),
+                  Text(posText('Based on recorded cash only'),style:TextStyle(color:Colors.white.withValues(alpha:.78),fontSize:12)),
                 ]),
               ),
               const SizedBox(height:14),
               Row(children:[
-                Expanded(child:_summary(context,'Cash In',cashIn,QamvioUi.success,Icons.south_west_rounded)),
+                Expanded(child:_summary(context,posText('Cash In'),cashIn,QamvioUi.success,Icons.south_west_rounded)),
                 const SizedBox(width:10),
-                Expanded(child:_summary(context,'Cash Out',cashOut,QamvioUi.danger,Icons.north_east_rounded)),
+                Expanded(child:_summary(context,posText('Cash Out'),cashOut,QamvioUi.danger,Icons.north_east_rounded)),
               ]),
               const SizedBox(height:14),
               Container(
@@ -746,8 +752,8 @@ class _CashBookPageState extends State<CashBookPage> {
                 child:Row(crossAxisAlignment:CrossAxisAlignment.start,children:[
                   Icon(Icons.info_outline_rounded,color:cs.primary,size:20),
                   const SizedBox(width:10),
-                  const Expanded(child:Text(
-                    'Only actual cash received or paid appears here. Customer, salesman and supplier balance adjustments do not change cash.',
+                  Expanded(child:Text(
+                    posText('Only actual cash received or paid appears here. Customer, salesman and supplier balance adjustments do not change cash.'),
                     style:TextStyle(fontSize:12,height:1.4,fontWeight:FontWeight.w500),
                   )),
                 ]),
@@ -756,7 +762,7 @@ class _CashBookPageState extends State<CashBookPage> {
               TextField(
                 controller:search,
                 decoration:InputDecoration(
-                  hintText:'Search cash movements...',
+                  hintText:posText('Search cash movements...'),
                   prefixIcon:const Icon(Icons.search_rounded),
                   suffixIcon:search.text.isEmpty?null:IconButton(
                     onPressed:search.clear,icon:const Icon(Icons.close_rounded),
@@ -768,18 +774,18 @@ class _CashBookPageState extends State<CashBookPage> {
               ),
               const SizedBox(height:10),
               Wrap(spacing:8,runSpacing:8,children:[
-                _dateFilter(context,'From',from,()=>_pick(true)),
-                _dateFilter(context,'To',to,()=>_pick(false)),
+                _dateFilter(context,posText('From'),from,()=>_pick(true)),
+                _dateFilter(context,posText('To'),to,()=>_pick(false)),
                 OutlinedButton.icon(
                   onPressed:()=>setState(() { from=null; to=null; search.clear(); }),
                   icon:const Icon(Icons.filter_alt_off_rounded,size:17),
-                  label:const Text('Clear filters'),
+                  label:Text(posText('Clear filters')),
                 ),
               ]),
               const SizedBox(height:18),
               Row(children:[
-                const Expanded(child:Text('Transaction history',style:TextStyle(fontSize:18,fontWeight:FontWeight.w900))),
-                Text('${rows.length} entries',style:TextStyle(color:cs.onSurfaceVariant,fontSize:12,fontWeight:FontWeight.w700)),
+                Expanded(child:Text(posText('Transaction history'),style:TextStyle(fontSize:18,fontWeight:FontWeight.w900))),
+                Text(posText('@0 entries', [rows.length]),style:TextStyle(color:cs.onSurfaceVariant,fontSize:12,fontWeight:FontWeight.w700)),
               ]),
               const SizedBox(height:10),
               if(rows.isEmpty)
@@ -789,9 +795,9 @@ class _CashBookPageState extends State<CashBookPage> {
                   child:Column(children:[
                     Icon(Icons.receipt_long_rounded,size:38,color:cs.onSurfaceVariant),
                     const SizedBox(height:10),
-                    const Text('No cash movements yet',style:TextStyle(fontWeight:FontWeight.w900,fontSize:16)),
+                    Text(posText('No cash movements yet'),style:TextStyle(fontWeight:FontWeight.w900,fontSize:16)),
                     const SizedBox(height:5),
-                    Text('When you record real cash received or paid, it will appear here.',textAlign:TextAlign.center,style:TextStyle(color:cs.onSurfaceVariant,fontSize:12)),
+                    Text(posText('When you record real cash received or paid, it will appear here.'),textAlign:TextAlign.center,style:TextStyle(color:cs.onSurfaceVariant,fontSize:12)),
                   ]),
                 )
               else
@@ -806,7 +812,7 @@ class _CashBookPageState extends State<CashBookPage> {
   Widget _dateFilter(BuildContext context,String label,DateTime? value,VoidCallback onTap)=>OutlinedButton.icon(
     onPressed:onTap,
     icon:const Icon(Icons.calendar_month_rounded,size:16),
-    label:Text('$label: ${value==null?'All':_day(value)}'),
+    label:Text('$label: ${value==null?posText('All'):_day(value)}'),
   );
 
   Widget _cashMovementTile(BuildContext context,Map<String,Object?> x) {
@@ -843,7 +849,7 @@ class _CashBookPageState extends State<CashBookPage> {
           Column(crossAxisAlignment:CrossAxisAlignment.end,children:[
             Text('${incoming?'+':'−'}${_money(amount)}',style:TextStyle(color:color,fontWeight:FontWeight.w900,fontSize:13)),
             const SizedBox(height:4),
-            Text('Bal. ${_money(x['balance'])}',style:TextStyle(color:cs.onSurfaceVariant,fontSize:10,fontWeight:FontWeight.w600)),
+            Text(posText('Bal. @0', [_money(x['balance'])]),style:TextStyle(color:cs.onSurfaceVariant,fontSize:10,fontWeight:FontWeight.w600)),
           ]),
         ]),
       ),

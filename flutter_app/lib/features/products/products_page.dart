@@ -1,3 +1,4 @@
+import 'package:qamvio_pos/core/localization/pashto.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/database/app_database.dart';
@@ -77,7 +78,7 @@ class _ProductsPageState extends State<ProductsPage> {
     if(!canEdit) return;
     if(name.text.trim().isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content:Text('Product name required.')),
+        SnackBar(content:Text(posText('Product name required.'))),
       );
       return;
     }
@@ -115,11 +116,11 @@ class _ProductsPageState extends State<ProductsPage> {
     final ok=await showDialog<bool>(
       context:context,
       builder:(ctx)=>AlertDialog(
-        title:const Text('Delete Product?'),
-        content:Text('Move "${x['name']}" to Recycle Bin? Products with stock history cannot be deleted until linked entries are removed.'),
+        title:Text(posText('Delete Product?')),
+        content:Text(posText('Move "@0" to Recycle Bin? Products with stock history cannot be deleted until linked entries are removed.', [x['name']])),
         actions:[
-          TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Cancel')),
-          FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Delete')),
+          TextButton(onPressed:()=>Navigator.pop(ctx,false),child:Text(posText('Cancel'))),
+          FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:Text(posText('Delete'))),
         ],
       ),
     )??false;
@@ -134,14 +135,12 @@ class _ProductsPageState extends State<ProductsPage> {
 
   @override
   Widget build(BuildContext context)=>Scaffold(
-    appBar:AppBar(title:const Text('Products')),
+    appBar:AppBar(title:Text(posText('Products'))),
     body:loading
       ?const Center(child:CircularProgressIndicator())
       :ListView(
         padding:QamvioUi.pagePadding,
         children:[
-          const Text('Products',style:TextStyle(fontSize:26,fontWeight:FontWeight.w900)),
-          const SizedBox(height:12),
           Card(
             child:Padding(
               padding:const EdgeInsets.all(14),
@@ -155,7 +154,7 @@ class _ProductsPageState extends State<ProductsPage> {
                     child:TextField(
                       controller:name,
                       enabled:canEdit,
-                      decoration:const InputDecoration(labelText:'Product Name'),
+                      decoration:InputDecoration(labelText:posText('Product Name')),
                     ),
                   ),
                   SizedBox(
@@ -164,7 +163,7 @@ class _ProductsPageState extends State<ProductsPage> {
                       controller:salePrice,
                       enabled:canEdit,
                       keyboardType:const TextInputType.numberWithOptions(decimal:true),
-                      decoration:const InputDecoration(labelText:'Sale Price'),
+                      decoration:InputDecoration(labelText:posText('Sale Price')),
                     ),
                   ),
                   SizedBox(
@@ -173,7 +172,7 @@ class _ProductsPageState extends State<ProductsPage> {
                       controller:costPrice,
                       enabled:canEdit,
                       keyboardType:const TextInputType.numberWithOptions(decimal:true),
-                      decoration:const InputDecoration(labelText:'Cost Price'),
+                      decoration:InputDecoration(labelText:posText('Cost Price')),
                     ),
                   ),
                   SizedBox(
@@ -182,7 +181,7 @@ class _ProductsPageState extends State<ProductsPage> {
                       controller:openingQty,
                       enabled:canEdit,
                       keyboardType:const TextInputType.numberWithOptions(decimal:true),
-                      decoration:const InputDecoration(labelText:'Opening Qty'),
+                      decoration:InputDecoration(labelText:posText('Opening Qty')),
                     ),
                   ),
                   SizedBox(
@@ -191,18 +190,18 @@ class _ProductsPageState extends State<ProductsPage> {
                       controller:reorderLevel,
                       enabled:canEdit,
                       keyboardType:const TextInputType.numberWithOptions(decimal:true),
-                      decoration:const InputDecoration(labelText:'Reorder Level'),
+                      decoration:InputDecoration(labelText:posText('Reorder Level')),
                     ),
                   ),
                   if(canEdit)
                     FilledButton(
                       onPressed:save,
-                      child:Text(editingId.isEmpty?'Add Product':'Update Product'),
+                      child:Text(editingId.isEmpty?posText('Add Product'):posText('Update Product')),
                     ),
                   if(canEdit&&editingId.isNotEmpty)
                     OutlinedButton(
                       onPressed:resetForm,
-                      child:const Text('Cancel Edit'),
+                      child:Text(posText('Cancel Edit')),
                     ),
                 ],
               ),
@@ -213,13 +212,13 @@ class _ProductsPageState extends State<ProductsPage> {
             child:SingleChildScrollView(
               scrollDirection:Axis.horizontal,
               child:DataTable(
-                columns:const [
-                  DataColumn(label:Text('Product')),
-                  DataColumn(label:Text('Sale Price'),numeric:true),
-                  DataColumn(label:Text('Cost Price'),numeric:true),
-                  DataColumn(label:Text('Opening Qty'),numeric:true),
-                  DataColumn(label:Text('Reorder Level'),numeric:true),
-                  DataColumn(label:Text('Current Stock'),numeric:true),
+                columns:[
+                  DataColumn(label:Text(posText('Product'))),
+                  DataColumn(label:Text(posText('Sale Price')),numeric:true),
+                  DataColumn(label:Text(posText('Cost Price')),numeric:true),
+                  DataColumn(label:Text(posText('Opening Qty')),numeric:true),
+                  DataColumn(label:Text(posText('Reorder Level')),numeric:true),
+                  DataColumn(label:Text(posText('Current Stock')),numeric:true),
                   DataColumn(label:Text('')),
                 ],
                 rows:[
@@ -237,13 +236,13 @@ class _ProductsPageState extends State<ProductsPage> {
                             mainAxisSize:MainAxisSize.min,
                             children:[
                               IconButton(
-                                tooltip:'Edit',
+                                tooltip:posText('Edit'),
                                 onPressed:()=>edit(x),
                                 icon:const Icon(Icons.edit_outlined),
                               ),
                               if(LocalAuthService.instance.canDelete)
                               IconButton(
-                                tooltip:'Delete',
+                                tooltip:posText('Delete'),
                                 onPressed:()=>remove(x),
                                 icon:const Icon(Icons.delete_outline_rounded),
                               ),

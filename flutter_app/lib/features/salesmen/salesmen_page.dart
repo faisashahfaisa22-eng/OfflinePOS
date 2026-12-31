@@ -1,3 +1,4 @@
+import 'package:qamvio_pos/core/localization/pashto.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/database/app_database.dart';
@@ -88,7 +89,7 @@ class _SalesmenPageState extends State<SalesmenPage> {
     final n=name.text.trim();
     if(n.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content:Text('Salesman name required.')),
+        SnackBar(content:Text(posText('Salesman name required.'))),
       );
       return;
     }
@@ -100,7 +101,7 @@ class _SalesmenPageState extends State<SalesmenPage> {
     if(duplicate.isNotEmpty) {
       if(mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content:Text('Salesman already exists.')),
+          SnackBar(content:Text(posText('Salesman already exists.'))),
         );
       }
       return;
@@ -123,11 +124,11 @@ class _SalesmenPageState extends State<SalesmenPage> {
     final ok=await showDialog<bool>(
       context:context,
       builder:(ctx)=>AlertDialog(
-        title:const Text('Delete Salesman?'),
-        content:Text('Move "${x['name']}" to Recycle Bin? Linked sales/loans must be removed first.'),
+        title:Text(posText('Delete Salesman?')),
+        content:Text(posText('Move "@0" to Recycle Bin? Linked sales/loans must be removed first.', [x['name']])),
         actions:[
-          TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Cancel')),
-          FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Delete')),
+          TextButton(onPressed:()=>Navigator.pop(ctx,false),child:Text(posText('Cancel'))),
+          FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:Text(posText('Delete'))),
         ],
       ),
     )??false;
@@ -141,7 +142,7 @@ class _SalesmenPageState extends State<SalesmenPage> {
   }
 
   Future<void> shareAll() async {
-    final b=StringBuffer('QAMVIO POS — Salesman Outstanding\n\n');
+    final b=StringBuffer(posText('QAMVIO POS — Salesman Outstanding\n\n'));
     for(final x in rows) {
       b.writeln('${x['name']}: ${QamvioUi.money(x['current_due'])}');
     }
@@ -150,7 +151,7 @@ class _SalesmenPageState extends State<SalesmenPage> {
 
   @override
   Widget build(BuildContext context)=>Scaffold(
-    appBar:AppBar(title:const Text('Salesmen')),
+    appBar:AppBar(title:Text(posText('Salesmen'))),
     body:loading
       ?const Center(child:CircularProgressIndicator())
       :ListView(
@@ -166,13 +167,13 @@ class _SalesmenPageState extends State<SalesmenPage> {
                   runSpacing:10,
                   crossAxisAlignment:WrapCrossAlignment.end,
                   children:[
-                    SizedBox(width:230,child:TextField(controller:name,decoration:const InputDecoration(labelText:'Salesman Name'))),
-                    SizedBox(width:210,child:TextField(controller:phone,keyboardType:TextInputType.phone,decoration:const InputDecoration(labelText:'Phone (with country code)',hintText:'93701234567'))),
-                    SizedBox(width:150,child:TextField(controller:creditLimit,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'Credit Limit'))),
-                    SizedBox(width:240,child:TextField(controller:note,decoration:const InputDecoration(labelText:'Note'))),
-                    FilledButton(onPressed:save,child:Text(editingId.isEmpty?'Save Salesman':'Update')),
+                    SizedBox(width:230,child:TextField(controller:name,decoration:InputDecoration(labelText:posText('Salesman Name')))),
+                    SizedBox(width:210,child:TextField(controller:phone,keyboardType:TextInputType.phone,decoration:InputDecoration(labelText:posText('Phone (with country code)'),hintText:'93701234567'))),
+                    SizedBox(width:150,child:TextField(controller:creditLimit,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:InputDecoration(labelText:posText('Credit Limit')))),
+                    SizedBox(width:240,child:TextField(controller:note,decoration:InputDecoration(labelText:posText('Note')))),
+                    FilledButton(onPressed:save,child:Text(editingId.isEmpty?posText('Save Salesman'):posText('Update'))),
                     if(editingId.isNotEmpty)
-                      OutlinedButton(onPressed:resetForm,child:const Text('Cancel Edit')),
+                      OutlinedButton(onPressed:resetForm,child:Text(posText('Cancel Edit'))),
                   ],
                 ),
               ),
@@ -183,17 +184,17 @@ class _SalesmenPageState extends State<SalesmenPage> {
               scrollDirection:Axis.horizontal,
               child:DataTable(
                 columns:[
-                  const DataColumn(label:Text('Salesman')),
-                  const DataColumn(label:Text('Phone')),
-                  const DataColumn(label:Text('Credit Limit'),numeric:true),
-                  const DataColumn(label:Text('Current Due'),numeric:true),
-                  const DataColumn(label:Text('Customers'),numeric:true),
-                  const DataColumn(label:Text('Note')),
+                  DataColumn(label:Text(posText('Salesman'))),
+                  DataColumn(label:Text(posText('Phone'))),
+                  DataColumn(label:Text(posText('Credit Limit')),numeric:true),
+                  DataColumn(label:Text(posText('Current Due')),numeric:true),
+                  DataColumn(label:Text(posText('Customers')),numeric:true),
+                  DataColumn(label:Text(posText('Note'))),
                   DataColumn(
                     label:TextButton.icon(
                       onPressed:rows.isEmpty?null:shareAll,
                       icon:const Icon(Icons.chat_rounded),
-                      label:const Text('WhatsApp All'),
+                      label:Text(posText('WhatsApp All')),
                     ),
                   ),
                 ],
@@ -210,19 +211,19 @@ class _SalesmenPageState extends State<SalesmenPage> {
                         mainAxisSize:MainAxisSize.min,
                         children:[
                           IconButton(
-                            tooltip:'WhatsApp',
+                            tooltip:posText('WhatsApp'),
                             onPressed:()=>WhatsAppShare.shareSalesmanCredit(x),
                             icon:const Icon(Icons.chat_rounded),
                           ),
                           if(canEdit)
                             IconButton(
-                              tooltip:'Edit',
+                              tooltip:posText('Edit'),
                               onPressed:()=>edit(x),
                               icon:const Icon(Icons.edit_outlined),
                             ),
                           if(LocalAuthService.instance.canDelete)
                             IconButton(
-                              tooltip:'Delete',
+                              tooltip:posText('Delete'),
                               onPressed:()=>remove(x),
                               icon:const Icon(Icons.delete_outline_rounded),
                             ),

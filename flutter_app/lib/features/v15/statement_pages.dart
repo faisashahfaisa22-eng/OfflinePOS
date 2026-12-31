@@ -1,3 +1,5 @@
+import 'package:qamvio_pos/core/localization/print_locale.dart';
+import 'package:qamvio_pos/core/localization/pashto.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
@@ -7,6 +9,8 @@ import 'package:printing/printing.dart';
 import '../../core/database/app_database.dart';
 import '../../core/security/local_auth_service.dart';
 import '../../core/ui/qamvio_ui.dart';
+import '../../core/share/whatsapp_share.dart';
+import '../../core/share/report_text.dart';
 
 double _n(dynamic v)=>v is num?v.toDouble():double.tryParse(v?.toString()??'')??0;
 String _money(dynamic v)=>QamvioUi.money(v);
@@ -46,6 +50,30 @@ class _CustomerLoansV15PageState extends State<CustomerLoansV15Page> {
     });
   }
 
+  Future<void> shareCustomerLoans() async {
+    final auth = LocalAuthService.instance;
+    final visible = auth.isSalesmanUser
+        ? customers.where((row) => auth.ownSalesmanId.isNotEmpty &&
+            row['salesman_id'] == auth.ownSalesmanId)
+        : customers;
+    final message = customerLoanSummary(visible);
+    if (message == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(posText('No outstanding customer loans.'))),
+      );
+      return;
+    }
+    try {
+      await WhatsAppShare.send(message);
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(posText('Could not open WhatsApp.'))),
+        );
+      }
+    }
+  }
+
   Future<void> edit([Map<String,Object?>? existing]) async {
     if(customers.isEmpty||!LocalAuthService.instance.canEdit) return;
     String customerId=existing?['customer_id']?.toString()??customers.first['id'].toString();
@@ -57,14 +85,14 @@ class _CustomerLoansV15PageState extends State<CustomerLoansV15Page> {
       context:context,
       builder:(ctx)=>StatefulBuilder(
         builder:(ctx,setLocal)=>AlertDialog(
-          title:const Text('Customer Loans'),
+          title:Text(posText('Customer Loans')),
           content:SingleChildScrollView(
             child:Column(
               mainAxisSize:MainAxisSize.min,
               children:[
                 ListTile(
                   contentPadding:EdgeInsets.zero,
-                  title:const Text('Date'),
+                  title:Text(posText('Date')),
                   subtitle:Text(_day(date)),
                   trailing:const Icon(Icons.calendar_month_outlined),
                   onTap:() async {
@@ -79,7 +107,7 @@ class _CustomerLoansV15PageState extends State<CustomerLoansV15Page> {
                 ),
                 DropdownButtonFormField<String>(
                   initialValue:customerId,
-                  decoration:const InputDecoration(labelText:'Customer'),
+                  decoration:InputDecoration(labelText:posText('Customer')),
                   items:[
                     for(final x in customers)
                       DropdownMenuItem(value:x['id'].toString(),child:Text(x['name'].toString())),
@@ -90,22 +118,22 @@ class _CustomerLoansV15PageState extends State<CustomerLoansV15Page> {
                 TextField(
                   controller:given,
                   keyboardType:const TextInputType.numberWithOptions(decimal:true),
-                  decoration:const InputDecoration(labelText:'Loan Given'),
+                  decoration:InputDecoration(labelText:posText('Loan Given')),
                 ),
                 const SizedBox(height:10),
                 TextField(
                   controller:received,
                   keyboardType:const TextInputType.numberWithOptions(decimal:true),
-                  decoration:const InputDecoration(labelText:'Loan Received'),
+                  decoration:InputDecoration(labelText:posText('Loan Received')),
                 ),
                 const SizedBox(height:10),
-                TextField(controller:note,decoration:const InputDecoration(labelText:'Note')),
+                TextField(controller:note,decoration:InputDecoration(labelText:posText('Note'))),
               ],
             ),
           ),
           actions:[
-            TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Cancel Edit')),
-            FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Save')),
+            TextButton(onPressed:()=>Navigator.pop(ctx,false),child:Text(posText('Cancel Edit'))),
+            FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:Text(posText('Save'))),
           ],
         ),
       ),
@@ -116,7 +144,7 @@ class _CustomerLoansV15PageState extends State<CustomerLoansV15Page> {
       if((g>0&&r>0)||(g<=0&&r<=0)) {
         if(mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content:Text('Use only one amount: Loan Given OR Loan Received.')),
+            SnackBar(content:Text(posText('Use only one amount: Loan Given OR Loan Received.'))),
           );
         }
       } else {
@@ -138,7 +166,7 @@ class _CustomerLoansV15PageState extends State<CustomerLoansV15Page> {
 
   Future<void> remove(Map<String,Object?> x) async {
     if(!LocalAuthService.instance.canDelete) return;
-    final ok=await _confirmDelete('Customer loan');
+    final ok=await _confirmDelete(posText('Customer loan'));
     if(ok) {
       await AppDatabase.instance.softDeleteById('customerLoans',x['id'].toString());
       await load();
@@ -147,12 +175,12 @@ class _CustomerLoansV15PageState extends State<CustomerLoansV15Page> {
 
   @override
   Widget build(BuildContext context)=>Scaffold(
-    appBar:AppBar(title:const Text('Customer Loans')),
+    appBar:AppBar(title:Text(posText('Customer Loans'))),
     floatingActionButton:LocalAuthService.instance.canEdit
       ?FloatingActionButton.extended(
         onPressed:()=>edit(),
         icon:const Icon(Icons.add),
-        label:const Text('Add Entry'),
+        label:Text(posText('Add Entry')),
       )
       :null,
     body:loading
@@ -160,17 +188,24 @@ class _CustomerLoansV15PageState extends State<CustomerLoansV15Page> {
       :ListView(
         padding:QamvioUi.pagePadding,
         children:[
-          const SizedBox(height:10),
+          Align(
+            alignment:AlignmentDirectional.centerEnd,
+            child:TextButton.icon(
+              onPressed:shareCustomerLoans,
+              icon:const Icon(Icons.chat_rounded),
+              label:Text(posText('WhatsApp All')),
+            ),
+          ),
           Card(
             child:SingleChildScrollView(
               scrollDirection:Axis.horizontal,
               child:DataTable(
-                columns:const [
-                  DataColumn(label:Text('Date')),
-                  DataColumn(label:Text('Customer')),
-                  DataColumn(label:Text('Given'),numeric:true),
-                  DataColumn(label:Text('Received'),numeric:true),
-                  DataColumn(label:Text('Note')),
+                columns:[
+                  DataColumn(label:Text(posText('Date'))),
+                  DataColumn(label:Text(posText('Customer'))),
+                  DataColumn(label:Text(posText('Given')),numeric:true),
+                  DataColumn(label:Text(posText('Received')),numeric:true),
+                  DataColumn(label:Text(posText('Note'))),
                   DataColumn(label:Text('')),
                 ],
                 rows:[
@@ -202,11 +237,11 @@ class _CustomerLoansV15PageState extends State<CustomerLoansV15Page> {
   Future<bool> _confirmDelete(String label) async=>await showDialog<bool>(
     context:context,
     builder:(ctx)=>AlertDialog(
-      title:Text('Delete $label?'),
-      content:const Text('The record will be moved to Recycle Bin and balances will be reversed.'),
+      title:Text(posText('Delete @0?', [label])),
+      content:Text(posText('The record will be moved to Recycle Bin and balances will be reversed.')),
       actions:[
-        TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Cancel')),
-        FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Delete')),
+        TextButton(onPressed:()=>Navigator.pop(ctx,false),child:Text(posText('Cancel'))),
+        FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:Text(posText('Delete'))),
       ],
     ),
   )??false;
@@ -274,7 +309,7 @@ class _SalesmanLoansV15PageState extends State<SalesmanLoansV15Page> {
     final existingSource=existing?['source']?.toString()??'manual';
     if(existing!=null&&!['manual','opening'].contains(existingSource)) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content:Text('Automatic invoice Due / Recovery entries are edited from the Sales invoice.')),
+        SnackBar(content:Text(posText('Automatic invoice Due / Recovery entries are edited from the Sales invoice.'))),
       );
       return;
     }
@@ -287,14 +322,14 @@ class _SalesmanLoansV15PageState extends State<SalesmanLoansV15Page> {
       context:context,
       builder:(ctx)=>StatefulBuilder(
         builder:(ctx,setLocal)=>AlertDialog(
-          title:const Text('Salesman Loans'),
+          title:Text(posText('Salesman Loans')),
           content:SingleChildScrollView(
             child:Column(
               mainAxisSize:MainAxisSize.min,
               children:[
                 ListTile(
                   contentPadding:EdgeInsets.zero,
-                  title:const Text('Date'),
+                  title:Text(posText('Date')),
                   subtitle:Text(_day(date)),
                   trailing:const Icon(Icons.calendar_month_outlined),
                   onTap:() async {
@@ -304,7 +339,7 @@ class _SalesmanLoansV15PageState extends State<SalesmanLoansV15Page> {
                 ),
                 DropdownButtonFormField<String>(
                   initialValue:salesmanId,
-                  decoration:const InputDecoration(labelText:'Salesman'),
+                  decoration:InputDecoration(labelText:posText('Salesman')),
                   items:[
                     for(final x in salesmen)
                       DropdownMenuItem(value:x['id'].toString(),child:Text(x['name'].toString())),
@@ -312,17 +347,17 @@ class _SalesmanLoansV15PageState extends State<SalesmanLoansV15Page> {
                   onChanged:(v)=>setLocal(()=>salesmanId=v??salesmanId),
                 ),
                 const SizedBox(height:10),
-                TextField(controller:given,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'Loan Given')),
+                TextField(controller:given,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:InputDecoration(labelText:posText('Loan Given'))),
                 const SizedBox(height:10),
-                TextField(controller:received,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'Loan Received')),
+                TextField(controller:received,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:InputDecoration(labelText:posText('Loan Received'))),
                 const SizedBox(height:10),
-                TextField(controller:note,decoration:const InputDecoration(labelText:'Note')),
+                TextField(controller:note,decoration:InputDecoration(labelText:posText('Note'))),
               ],
             ),
           ),
           actions:[
-            TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Cancel Edit')),
-            FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Save')),
+            TextButton(onPressed:()=>Navigator.pop(ctx,false),child:Text(posText('Cancel Edit'))),
+            FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:Text(posText('Save'))),
           ],
         ),
       ),
@@ -333,7 +368,7 @@ class _SalesmanLoansV15PageState extends State<SalesmanLoansV15Page> {
       if((g>0&&r>0)||(g<=0&&r<=0)) {
         if(mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content:Text('Use only one amount: Loan Given OR Loan Received.')),
+            SnackBar(content:Text(posText('Use only one amount: Loan Given OR Loan Received.'))),
           );
         }
       } else {
@@ -358,18 +393,18 @@ class _SalesmanLoansV15PageState extends State<SalesmanLoansV15Page> {
     if(!LocalAuthService.instance.canDelete) return;
     if((x['source']?.toString()??'manual')!='manual') {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content:Text('Automatic invoice entry must be deleted/edited from Sales.')),
+        SnackBar(content:Text(posText('Automatic invoice entry must be deleted/edited from Sales.'))),
       );
       return;
     }
     final ok=await showDialog<bool>(
       context:context,
       builder:(ctx)=>AlertDialog(
-        title:const Text('Delete Salesman Loan?'),
-        content:const Text('Move this manual loan/payment to Recycle Bin?'),
+        title:Text(posText('Delete Salesman Loan?')),
+        content:Text(posText('Move this manual loan/payment to Recycle Bin?')),
         actions:[
-          TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Cancel')),
-          FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Delete')),
+          TextButton(onPressed:()=>Navigator.pop(ctx,false),child:Text(posText('Cancel'))),
+          FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:Text(posText('Delete'))),
         ],
       ),
     )??false;
@@ -381,12 +416,12 @@ class _SalesmanLoansV15PageState extends State<SalesmanLoansV15Page> {
 
   @override
   Widget build(BuildContext context)=>Scaffold(
-    appBar:AppBar(title:const Text('Salesman Loans')),
+    appBar:AppBar(title:Text(posText('Salesman Loans'))),
     floatingActionButton:LocalAuthService.instance.canEdit
       ?FloatingActionButton.extended(
         onPressed:()=>edit(),
         icon:const Icon(Icons.add),
-        label:const Text('Add Entry'),
+        label:Text(posText('Add Entry')),
       )
       :null,
     body:loading
@@ -399,13 +434,13 @@ class _SalesmanLoansV15PageState extends State<SalesmanLoansV15Page> {
             child:SingleChildScrollView(
               scrollDirection:Axis.horizontal,
               child:DataTable(
-                columns:const [
-                  DataColumn(label:Text('Date')),
-                  DataColumn(label:Text('Salesman')),
-                  DataColumn(label:Text('Given'),numeric:true),
-                  DataColumn(label:Text('Received'),numeric:true),
-                  DataColumn(label:Text('Balance'),numeric:true),
-                  DataColumn(label:Text('Note')),
+                columns:[
+                  DataColumn(label:Text(posText('Date'))),
+                  DataColumn(label:Text(posText('Salesman'))),
+                  DataColumn(label:Text(posText('Given')),numeric:true),
+                  DataColumn(label:Text(posText('Received')),numeric:true),
+                  DataColumn(label:Text(posText('Balance')),numeric:true),
+                  DataColumn(label:Text(posText('Note'))),
                   DataColumn(label:Text('')),
                 ],                rows:[
                   for(final x in rows)
@@ -483,7 +518,7 @@ class _CustomerStatementPageState extends State<CustomerStatementPage> {
       final delta=_n(s['total'])-_n(s['paid']);
       out.add({
         'date':s['business_date']??s['created_at'],
-        'type':'Sale',
+        'type':posText('Sale'),
         'ref':s['invoice_no'],
         'debit':delta>0?delta:0.0,
         'credit':delta<0?-delta:0.0,
@@ -495,7 +530,7 @@ class _CustomerStatementPageState extends State<CustomerStatementPage> {
       final loan=l['type']=='loan';
       out.add({
         'date':l['business_date']??l['created_at'],
-        'type':loan?'Loan Given':'Loan Received',
+        'type':loan?posText('Loan Given'):posText('Loan Received'),
         'ref':l['id'],
         'debit':loan?_n(l['amount']):0.0,
         'credit':loan?0.0:_n(l['amount']),
@@ -513,7 +548,7 @@ class _CustomerStatementPageState extends State<CustomerStatementPage> {
 
   @override
   Widget build(BuildContext context)=>_StatementShell(
-    title:'Customer Statement / Ledger',
+    title:posText('Customer Statement / Ledger'),
     parties:parties,
     selected:id,
     onChanged:(v) async { setState(()=>id=v); await load(); },
@@ -566,7 +601,7 @@ class _SupplierStatementPageState extends State<SupplierStatementPage> {
     for(final p in purchases) {
       out.add({
         'date':p['business_date']??p['created_at'],
-        'type':'Purchase',
+        'type':posText('Purchase'),
         'ref':p['invoice_no']??p['id'],
         'debit':_n(p['due']),
         'credit':0.0,
@@ -578,7 +613,7 @@ class _SupplierStatementPageState extends State<SupplierStatementPage> {
       final paid=x['type']=='payment';
       out.add({
         'date':x['business_date']??x['created_at'],
-        'type':paid?'Paid to Supplier':'Received from Supplier',
+        'type':paid?posText('Paid to Supplier'):posText('Received from Supplier'),
         'ref':x['id'],
         'debit':paid?-_n(x['amount']):_n(x['amount']),
         'credit':0.0,
@@ -596,7 +631,7 @@ class _SupplierStatementPageState extends State<SupplierStatementPage> {
 
   @override
   Widget build(BuildContext context)=>_StatementShell(
-    title:'Supplier Statement / Ledger',
+    title:posText('Supplier Statement / Ledger'),
     parties:parties,
     selected:id,
     onChanged:(v) async { setState(()=>id=v); await load(); },
@@ -657,10 +692,10 @@ class _SalesmanStatementPageState extends State<SalesmanStatementPage> {
       out.add({
         'date':l['business_date']??l['created_at'],
         'type':source=='sale_due'
-          ?'Invoice Due'
+          ?posText('Invoice Due')
           :source=='sale_recovery'
-            ?'Invoice Recovery'
-            :loan?'Loan Given':'Loan Received',
+            ?posText('Invoice Recovery')
+            :loan?posText('Loan Given'):posText('Loan Received'),
         'ref':l['linked_sale_id']??l['id'],
         'debit':loan?_n(l['amount']):0.0,
         'credit':loan?0.0:_n(l['amount']),
@@ -689,8 +724,8 @@ class _SalesmanStatementPageState extends State<SalesmanStatementPage> {
 
   @override
   Widget build(BuildContext context)=>_StatementShell(
-    title:'Salesman Statement / Ledger',
-    notice:'This statement includes manual Salesman Loans plus automatic Invoice Due / Recovery entries created from Sales / Cash Report.',
+    title:posText('Salesman Statement / Ledger'),
+    notice:posText('This statement includes manual Salesman Loans plus automatic Invoice Due / Recovery entries created from Sales / Cash Report.'),
     parties:parties,
     selected:id,
     onChanged:(v) async { setState(()=>id=v); await load(); },
@@ -699,9 +734,9 @@ class _SalesmanStatementPageState extends State<SalesmanStatementPage> {
     rows:rows,
     loading:loading,
     extraSummary:[
-      _MiniKpi(label:'Last Due Date',value:lastDue),
-      _MiniKpi(label:'Last Recovery Date',value:lastRecovery),
-      _MiniKpi(label:'Last Transaction Date',value:lastTxn),
+      _MiniKpi(label:posText('Last Due Date'),value:lastDue),
+      _MiniKpi(label:posText('Last Recovery Date'),value:lastRecovery),
+      _MiniKpi(label:posText('Last Transaction Date'),value:lastTxn),
     ],
   );
 }
@@ -745,15 +780,17 @@ class _StatementShell extends StatelessWidget {
     final selectedName=parties.where((x)=>x['id'].toString()==selected).map((x)=>x['name'].toString()).firstOrNull??'';
     doc.addPage(
       pw.MultiPage(
+        theme: await receiptTheme(),
+        textDirection: usePashto ? pw.TextDirection.rtl : pw.TextDirection.ltr,
         pageFormat:PdfPageFormat.a4,
         build:(ctx)=>[
           pw.Text('QAMVIO POS',style:pw.TextStyle(fontSize:20,fontWeight:pw.FontWeight.bold)),
           pw.Text(title,style:pw.TextStyle(fontSize:16,fontWeight:pw.FontWeight.bold)),
-          pw.Text('Account: $selectedName'),
-          pw.Text('Opening: ${_money(opening)}     Current Balance: ${_money(balance)}'),
+          pw.Text(posText('Account: @0', [selectedName])),
+          pw.Text(posText('Opening: @0     Current Balance: @1', [_money(opening), _money(balance)])),
           pw.SizedBox(height:10),
           pw.TableHelper.fromTextArray(
-            headers:['Date','Type','Ref','Debit','Credit','Balance','Note'],
+            headers:[posText('Date'),posText('Type'),posText('Ref'),posText('Debit'),posText('Credit'),posText('Balance'),posText('Note')],
             data:[
               for(final x in rows)
                 [
@@ -793,10 +830,10 @@ class _StatementShell extends StatelessWidget {
         ],
         const SizedBox(height:10),
         if(parties.isEmpty)
-          const QamvioEmptyState(
+          QamvioEmptyState(
             icon:Icons.account_balance_wallet_outlined,
-            title:'No account available',
-            subtitle:'Create the account first.',
+            title:posText('No account available'),
+            subtitle:posText('Create the account first.'),
           )
         else ...[
           Wrap(
@@ -808,7 +845,7 @@ class _StatementShell extends StatelessWidget {
                 width:260,
                 child:DropdownButtonFormField<String>(
                   initialValue:selected,
-                  decoration:const InputDecoration(labelText:'Account'),
+                  decoration:InputDecoration(labelText:posText('Account')),
                   items:[
                     for(final p in parties)
                       DropdownMenuItem(value:p['id'].toString(),child:Text(p['name'].toString())),
@@ -821,7 +858,7 @@ class _StatementShell extends StatelessWidget {
               OutlinedButton.icon(
                 onPressed:_print,
                 icon:const Icon(Icons.print_outlined),
-                label:const Text('Print'),
+                label:Text(posText('Print')),
               ),
             ],
           ),
@@ -830,8 +867,8 @@ class _StatementShell extends StatelessWidget {
             spacing:8,
             runSpacing:8,
             children:[
-              _MiniKpi(label:'Opening Balance',value:_money(opening)),
-              _MiniKpi(label:'Current Balance',value:_money(balance)),
+              _MiniKpi(label:posText('Opening Balance'),value:_money(opening)),
+              _MiniKpi(label:posText('Current Balance'),value:_money(balance)),
               ...extraSummary,
             ],
           ),
@@ -843,20 +880,20 @@ class _StatementShell extends StatelessWidget {
               child:SingleChildScrollView(
                 scrollDirection:Axis.horizontal,
                 child:DataTable(
-                  columns:const [
-                    DataColumn(label:Text('Date')),
-                    DataColumn(label:Text('Type')),
-                    DataColumn(label:Text('Ref')),
-                    DataColumn(label:Text('Debit / Given'),numeric:true),
-                    DataColumn(label:Text('Credit / Received'),numeric:true),
-                    DataColumn(label:Text('Balance'),numeric:true),
-                    DataColumn(label:Text('Note')),
+                  columns:[
+                    DataColumn(label:Text(posText('Date'))),
+                    DataColumn(label:Text(posText('Type'))),
+                    DataColumn(label:Text(posText('Ref'))),
+                    DataColumn(label:Text(posText('Debit / Given')),numeric:true),
+                    DataColumn(label:Text(posText('Credit / Received')),numeric:true),
+                    DataColumn(label:Text(posText('Balance')),numeric:true),
+                    DataColumn(label:Text(posText('Note'))),
                   ],
                   rows:[
                     for(final x in rows)
                       DataRow(cells:[
                         DataCell(Text(x['date'].toString().split('T').first)),
-                        DataCell(Text(x['type'].toString())),
+                        DataCell(Text(posText(x['type'].toString()))),
                         DataCell(Text(x['ref']?.toString()??'')),
                         DataCell(Text(_money(x['debit']))),
                         DataCell(Text(_money(x['credit']))),

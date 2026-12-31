@@ -1,3 +1,4 @@
+import 'package:qamvio_pos/core/localization/pashto.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 
@@ -53,11 +54,11 @@ class _PurchasesPageState extends State<PurchasesPage> {
     final ok=await showDialog<bool>(
       context:context,
       builder:(ctx)=>AlertDialog(
-        title:const Text('Delete Purchase?'),
-        content:Text('Move purchase ${x['invoice_no']??x['id']} to Recycle Bin?'),
+        title:Text(posText('Delete Purchase?')),
+        content:Text(posText('Move purchase @0 to Recycle Bin?', [x['invoice_no']??x['id']])),
         actions:[
-          TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Cancel')),
-          FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Delete')),
+          TextButton(onPressed:()=>Navigator.pop(ctx,false),child:Text(posText('Cancel'))),
+          FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:Text(posText('Delete'))),
         ],
       ),
     );
@@ -69,12 +70,12 @@ class _PurchasesPageState extends State<PurchasesPage> {
 
   @override
   Widget build(BuildContext context)=>Scaffold(
-    appBar:AppBar(title:const Text('Purchases')),
+    appBar:AppBar(title:Text(posText('Purchases'))),
     floatingActionButton:LocalAuthService.instance.canEdit
       ?FloatingActionButton.extended(
         onPressed:()=>openPurchase(),
         icon:const Icon(Icons.add),
-        label:const Text('New Purchase'),
+        label:Text(posText('New Purchase')),
       )
       :null,
     body:loading
@@ -82,13 +83,11 @@ class _PurchasesPageState extends State<PurchasesPage> {
       :ListView(
         padding:QamvioUi.pagePadding,
         children:[
-          const Text('Purchases',style:TextStyle(fontSize:26,fontWeight:FontWeight.w900)),
-          const SizedBox(height:10),
           if(LocalAuthService.instance.canEdit)
             FilledButton.icon(
               onPressed:()=>openPurchase(),
               icon:const Icon(Icons.add_shopping_cart_rounded),
-              label:const Text('New Purchase'),
+              label:Text(posText('New Purchase')),
             ),
           const SizedBox(height:14),
           Card(
@@ -97,18 +96,18 @@ class _PurchasesPageState extends State<PurchasesPage> {
               child:Column(
                 crossAxisAlignment:CrossAxisAlignment.start,
                 children:[
-                  const Text('Purchase History',style:TextStyle(fontSize:19,fontWeight:FontWeight.w900)),
+                  Text(posText('Purchase History'),style:TextStyle(fontSize:19,fontWeight:FontWeight.w900)),
                   const SizedBox(height:8),
                   SingleChildScrollView(
                     scrollDirection:Axis.horizontal,
                     child:DataTable(
-                      columns:const [
-                        DataColumn(label:Text('Date')),
-                        DataColumn(label:Text('Supplier')),
-                        DataColumn(label:Text('Invoice')),
-                        DataColumn(label:Text('Total'),numeric:true),
-                        DataColumn(label:Text('Paid'),numeric:true),
-                        DataColumn(label:Text('Due'),numeric:true),
+                      columns:[
+                        DataColumn(label:Text(posText('Date'))),
+                        DataColumn(label:Text(posText('Supplier'))),
+                        DataColumn(label:Text(posText('Invoice'))),
+                        DataColumn(label:Text(posText('Total')),numeric:true),
+                        DataColumn(label:Text(posText('Paid')),numeric:true),
+                        DataColumn(label:Text(posText('Due')),numeric:true),
                         DataColumn(label:Text('')),
                       ],
                       rows:[
@@ -125,13 +124,13 @@ class _PurchasesPageState extends State<PurchasesPage> {
                               children:[
                                 if(LocalAuthService.instance.canEdit)
                                   IconButton(
-                                    tooltip:'Edit',
+                                    tooltip:posText('Edit'),
                                     onPressed:()=>openPurchase(x),
                                     icon:const Icon(Icons.edit_outlined),
                                   ),
                                 if(LocalAuthService.instance.isAdmin)
                                   IconButton(
-                                    tooltip:'Delete',
+                                    tooltip:posText('Delete'),
                                     onPressed:()=>deletePurchase(x),
                                     icon:const Icon(Icons.delete_outline_rounded),
                                   ),
@@ -242,7 +241,7 @@ class _V15PurchaseFormState extends State<V15PurchaseForm> {
     final c=double.tryParse(cost.text.trim())??0;
     if(q<=0) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content:Text('Qty must be greater than zero.')),
+        SnackBar(content:Text(posText('Qty must be greater than zero.'))),
       );
       return;
     }
@@ -261,7 +260,7 @@ class _V15PurchaseFormState extends State<V15PurchaseForm> {
   Future<void> save() async {
     if(saving||supplierId.isEmpty||lines.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content:Text('Select Supplier and add at least one line.')),
+        SnackBar(content:Text(posText('Select Supplier and add at least one line.'))),
       );
       return;
     }
@@ -281,21 +280,21 @@ class _V15PurchaseFormState extends State<V15PurchaseForm> {
     } catch(e) {
       if(mounted) {
         setState(()=>saving=false);
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Purchase save failed: $e')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(posText('Purchase save failed: @0', [posError(e)]))));
       }
     }
   }
 
   @override
   Widget build(BuildContext context)=>Scaffold(
-    appBar:AppBar(title:Text(editing?'Edit Purchase':'Purchases')),
+    appBar:AppBar(title:Text(editing?posText('Edit Purchase'):posText('Purchases'))),
     body:loading
       ?const Center(child:CircularProgressIndicator())
       :suppliers.isEmpty||products.isEmpty
-        ?const QamvioEmptyState(
+        ?QamvioEmptyState(
           icon:Icons.shopping_cart_outlined,
-          title:'Supplier and Product required',
-          subtitle:'Create Supplier and Product records before Purchase.',
+          title:posText('Supplier and Product required'),
+          subtitle:posText('Create Supplier and Product records before Purchase.'),
         )
         :ListView(
           padding:QamvioUi.pagePadding,
@@ -315,7 +314,7 @@ class _V15PurchaseFormState extends State<V15PurchaseForm> {
                           child:InkWell(
                             onTap:chooseDate,
                             child:InputDecorator(
-                              decoration:const InputDecoration(labelText:'Date'),
+                              decoration:InputDecoration(labelText:posText('Date')),
                               child:Text(_day(date)),
                             ),
                           ),
@@ -324,7 +323,7 @@ class _V15PurchaseFormState extends State<V15PurchaseForm> {
                           width:220,
                           child:DropdownButtonFormField<String>(
                             initialValue:supplierId,
-                            decoration:const InputDecoration(labelText:'Supplier'),
+                            decoration:InputDecoration(labelText:posText('Supplier')),
                             items:[
                               for(final x in suppliers)
                                 DropdownMenuItem(value:x['id'].toString(),child:Text(x['name'].toString())),
@@ -332,9 +331,9 @@ class _V15PurchaseFormState extends State<V15PurchaseForm> {
                             onChanged:(v)=>setState(()=>supplierId=v??supplierId),
                           ),
                         ),
-                        SizedBox(width:180,child:TextField(controller:invoiceNo,decoration:const InputDecoration(labelText:'Invoice No'))),
-                        SizedBox(width:150,child:TextField(controller:paid,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'Paid'))),
-                        SizedBox(width:260,child:TextField(controller:note,decoration:const InputDecoration(labelText:'Note'))),
+                        SizedBox(width:180,child:TextField(controller:invoiceNo,decoration:InputDecoration(labelText:posText('Invoice No')))),
+                        SizedBox(width:150,child:TextField(controller:paid,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:InputDecoration(labelText:posText('Paid')))),
+                        SizedBox(width:260,child:TextField(controller:note,decoration:InputDecoration(labelText:posText('Note')))),
                       ],
                     ),
                     const Divider(height:28),
@@ -347,7 +346,7 @@ class _V15PurchaseFormState extends State<V15PurchaseForm> {
                           width:260,
                           child:DropdownButtonFormField<String>(
                             initialValue:selectedProductId,
-                            decoration:const InputDecoration(labelText:'Product'),
+                            decoration:InputDecoration(labelText:posText('Product')),
                             items:[
                               for(final x in products)
                                 DropdownMenuItem(value:x['id'].toString(),child:Text(x['name'].toString())),
@@ -359,20 +358,20 @@ class _V15PurchaseFormState extends State<V15PurchaseForm> {
                             },
                           ),
                         ),
-                        SizedBox(width:130,child:TextField(controller:qty,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'Qty'))),
-                        SizedBox(width:150,child:TextField(controller:cost,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'Cost Price'))),
-                        OutlinedButton(onPressed:addLine,child:const Text('Add Line')),
+                        SizedBox(width:130,child:TextField(controller:qty,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:InputDecoration(labelText:posText('Qty')))),
+                        SizedBox(width:150,child:TextField(controller:cost,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:InputDecoration(labelText:posText('Cost Price')))),
+                        OutlinedButton(onPressed:addLine,child:Text(posText('Add Line'))),
                       ],
                     ),
                     const SizedBox(height:10),
                     SingleChildScrollView(
                       scrollDirection:Axis.horizontal,
                       child:DataTable(
-                        columns:const [
-                          DataColumn(label:Text('Product')),
-                          DataColumn(label:Text('Qty'),numeric:true),
-                          DataColumn(label:Text('Cost'),numeric:true),
-                          DataColumn(label:Text('Amount'),numeric:true),
+                        columns:[
+                          DataColumn(label:Text(posText('Product'))),
+                          DataColumn(label:Text(posText('Qty')),numeric:true),
+                          DataColumn(label:Text(posText('Cost')),numeric:true),
+                          DataColumn(label:Text(posText('Amount')),numeric:true),
                           DataColumn(label:Text('')),
                         ],
                         rows:[
@@ -388,7 +387,7 @@ class _V15PurchaseFormState extends State<V15PurchaseForm> {
                               )),
                             ]),
                           DataRow(cells:[
-                            const DataCell(Text('Total',style:TextStyle(fontWeight:FontWeight.w900))),
+                            DataCell(Text(posText('Total'),style:TextStyle(fontWeight:FontWeight.w900))),
                             const DataCell(Text('')),
                             const DataCell(Text('')),
                             DataCell(Text(_money(total),style:const TextStyle(fontWeight:FontWeight.w900))),
@@ -403,12 +402,12 @@ class _V15PurchaseFormState extends State<V15PurchaseForm> {
                       children:[
                         FilledButton(
                           onPressed:saving?null:save,
-                          child:Text(saving?'Saving…':'Save Purchase'),
+                          child:Text(saving?posText('Saving…'):posText('Save Purchase')),
                         ),
                         if(editing)
                           OutlinedButton(
                             onPressed:()=>Navigator.pop(context),
-                            child:const Text('Cancel Edit'),
+                            child:Text(posText('Cancel Edit')),
                           ),
                       ],
                     ),

@@ -1,3 +1,4 @@
+import 'package:qamvio_pos/core/localization/pashto.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 
@@ -147,11 +148,11 @@ class _PartyPageState extends State<PartyPage> {
     final ok=await showDialog<bool>(
       context:context,
       builder:(ctx)=>AlertDialog(
-        title:Text('Delete ${customer?'Customer':'Supplier'}?'),
-        content:Text('Move "${x['name']}" to Recycle Bin? Linked records must be removed first.'),
+        title:Text(posText('Delete @0?', [posText(customer?'Customer':'Supplier')])),
+        content:Text(posText('Move "@0" to Recycle Bin? Linked records must be removed first.', [x['name']])),
         actions:[
-          TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Cancel')),
-          FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Delete')),
+          TextButton(onPressed:()=>Navigator.pop(ctx,false),child:Text(posText('Cancel'))),
+          FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:Text(posText('Delete'))),
         ],
       ),
     )??false;
@@ -175,14 +176,14 @@ class _PartyPageState extends State<PartyPage> {
       context:context,
       builder:(ctx)=>StatefulBuilder(
         builder:(ctx,setLocal)=>AlertDialog(
-          title:const Text('Supplier Payment / Receipt'),
+          title:Text(posText('Supplier Payment / Receipt')),
           content:SingleChildScrollView(
             child:Column(
               mainAxisSize:MainAxisSize.min,
               children:[
                 ListTile(
                   contentPadding:EdgeInsets.zero,
-                  title:const Text('Date'),
+                  title:Text(posText('Date')),
                   subtitle:Text(DateFormat('yyyy-MM-dd').format(date)),
                   trailing:const Icon(Icons.calendar_month_outlined),
                   onTap:() async {
@@ -197,7 +198,7 @@ class _PartyPageState extends State<PartyPage> {
                 ),
                 DropdownButtonFormField<String>(
                   initialValue:supplierId,
-                  decoration:const InputDecoration(labelText:'Supplier'),
+                  decoration:InputDecoration(labelText:posText('Supplier')),
                   items:[
                     for(final x in rows)
                       DropdownMenuItem(value:x['id'].toString(),child:Text(x['name'].toString())),
@@ -208,22 +209,22 @@ class _PartyPageState extends State<PartyPage> {
                 TextField(
                   controller:paid,
                   keyboardType:const TextInputType.numberWithOptions(decimal:true),
-                  decoration:const InputDecoration(labelText:'Paid to Supplier'),
+                  decoration:InputDecoration(labelText:posText('Paid to Supplier')),
                 ),
                 const SizedBox(height:10),
                 TextField(
                   controller:received,
                   keyboardType:const TextInputType.numberWithOptions(decimal:true),
-                  decoration:const InputDecoration(labelText:'Received from Supplier'),
+                  decoration:InputDecoration(labelText:posText('Received from Supplier')),
                 ),
                 const SizedBox(height:10),
-                TextField(controller:memo,decoration:const InputDecoration(labelText:'Note')),
+                TextField(controller:memo,decoration:InputDecoration(labelText:posText('Note'))),
               ],
             ),
           ),
           actions:[
-            TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Cancel Edit')),
-            FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Save')),
+            TextButton(onPressed:()=>Navigator.pop(ctx,false),child:Text(posText('Cancel Edit'))),
+            FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:Text(posText('Save'))),
           ],
         ),
       ),
@@ -234,7 +235,7 @@ class _PartyPageState extends State<PartyPage> {
       if((p>0&&r>0)||(p<=0&&r<=0)) {
         if(mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content:Text('Use only one amount: Paid OR Received.')),
+            SnackBar(content:Text(posText('Use only one amount: Paid OR Received.'))),
           );
         }
       } else {
@@ -259,11 +260,11 @@ class _PartyPageState extends State<PartyPage> {
     final ok=await showDialog<bool>(
       context:context,
       builder:(ctx)=>AlertDialog(
-        title:const Text('Delete Supplier Transaction?'),
-        content:const Text('Move this payment / receipt to Recycle Bin and reverse its balance effect?'),
+        title:Text(posText('Delete Supplier Transaction?')),
+        content:Text(posText('Move this payment / receipt to Recycle Bin and reverse its balance effect?')),
         actions:[
-          TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Cancel')),
-          FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Delete')),
+          TextButton(onPressed:()=>Navigator.pop(ctx,false),child:Text(posText('Cancel'))),
+          FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:Text(posText('Delete'))),
         ],
       ),
     )??false;
@@ -274,7 +275,7 @@ class _PartyPageState extends State<PartyPage> {
   }
 
   Future<void> shareAll() async {
-    final b=StringBuffer('QAMVIO POS — ${customer?'Customer':'Supplier'} Balances\n\n');
+    final b=StringBuffer(posText('QAMVIO POS — Supplier Balances\n\n'));
     for(final x in rows) {
       b.writeln('${x['name']}: ${QamvioUi.money(x['balance'])}');
     }
@@ -283,7 +284,7 @@ class _PartyPageState extends State<PartyPage> {
 
   @override
   Widget build(BuildContext context)=>Scaffold(
-    appBar:AppBar(title:Text(customer?'Customers':'Suppliers')),
+    appBar:AppBar(title:Text(customer?posText('Customers'):posText('Suppliers'))),
     body:loading
       ?const Center(child:CircularProgressIndicator())
       :ListView(
@@ -300,26 +301,26 @@ class _PartyPageState extends State<PartyPage> {
                 child:Column(
                   crossAxisAlignment:CrossAxisAlignment.start,
                   children:[
-                    const Text('Supplier Payment / Receipt',style:TextStyle(fontSize:19,fontWeight:FontWeight.w900)),
+                    Text(posText('Supplier Payment / Receipt'),style:TextStyle(fontSize:19,fontWeight:FontWeight.w900)),
                     const SizedBox(height:5),
-                    const Text('Use only one amount per entry: Paid to Supplier OR Received from Supplier.'),
+                    Text(posText('Use only one amount per entry: Paid to Supplier OR Received from Supplier.')),
                     const SizedBox(height:10),
                     if(canEdit)
                       FilledButton.icon(
                         onPressed:addSupplierTransaction,
                         icon:const Icon(Icons.add),
-                        label:const Text('Add Payment / Receipt'),
+                        label:Text(posText('Add Payment / Receipt')),
                       ),
                     const SizedBox(height:10),
                     SingleChildScrollView(
                       scrollDirection:Axis.horizontal,
                       child:DataTable(
-                        columns:const [
-                          DataColumn(label:Text('Date')),
-                          DataColumn(label:Text('Supplier')),
-                          DataColumn(label:Text('Paid'),numeric:true),
-                          DataColumn(label:Text('Received'),numeric:true),
-                          DataColumn(label:Text('Note')),
+                        columns:[
+                          DataColumn(label:Text(posText('Date'))),
+                          DataColumn(label:Text(posText('Supplier'))),
+                          DataColumn(label:Text(posText('Paid')),numeric:true),
+                          DataColumn(label:Text(posText('Received')),numeric:true),
+                          DataColumn(label:Text(posText('Note'))),
                           DataColumn(label:Text('')),
                         ],
                         rows:[
@@ -356,39 +357,34 @@ class _PartyPageState extends State<PartyPage> {
       child:Column(
         crossAxisAlignment:CrossAxisAlignment.start,
         children:[
-          if(!customer)
-            const Padding(
-              padding:EdgeInsets.only(bottom:10),
-              child:Text('Supplier Master',style:TextStyle(fontSize:19,fontWeight:FontWeight.w900)),
-            ),
           Wrap(
             spacing:10,
             runSpacing:10,
             crossAxisAlignment:WrapCrossAlignment.end,
             children:[
-              SizedBox(width:230,child:TextField(controller:name,decoration:InputDecoration(labelText:customer?'Customer Name':'Supplier Name'))),
-              SizedBox(width:210,child:TextField(controller:phone,keyboardType:TextInputType.phone,decoration:const InputDecoration(labelText:'Phone (with country code)',hintText:'93701234567'))),
+              SizedBox(width:230,child:TextField(controller:name,decoration:InputDecoration(labelText:customer?posText('Customer Name'):posText('Supplier Name')))),
+              SizedBox(width:210,child:TextField(controller:phone,keyboardType:TextInputType.phone,decoration:InputDecoration(labelText:posText('Phone (with country code)'),hintText:'93701234567'))),
               if(customer)
-                SizedBox(width:145,child:TextField(controller:creditLimit,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'Credit Limit'))),
+                SizedBox(width:145,child:TextField(controller:creditLimit,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:InputDecoration(labelText:posText('Credit Limit')))),
               if(customer)
                 SizedBox(
                   width:190,
                   child:DropdownButtonFormField<String>(
                     initialValue:salesmanId,
-                    decoration:const InputDecoration(labelText:'Salesman'),
+                    decoration:InputDecoration(labelText:posText('Salesman')),
                     items:[
-                      const DropdownMenuItem(value:'',child:Text('No Salesman')),
+                      DropdownMenuItem(value:'',child:Text(posText('No Salesman'))),
                       for(final x in salesmen)
                         DropdownMenuItem(value:x['id'].toString(),child:Text(x['name'].toString())),
                     ],
                     onChanged:(v)=>setState(()=>salesmanId=v??''),
                   ),
                 ),
-              SizedBox(width:145,child:TextField(controller:opening,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'Opening Balance'))),
-              SizedBox(width:230,child:TextField(controller:note,decoration:const InputDecoration(labelText:'Note'))),
-              FilledButton(onPressed:saveMaster,child:Text(editingId.isEmpty?(customer?'Save':'Save Supplier'):'Update')),
+              SizedBox(width:145,child:TextField(controller:opening,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:InputDecoration(labelText:posText('Opening Balance')))),
+              SizedBox(width:230,child:TextField(controller:note,decoration:InputDecoration(labelText:posText('Note')))),
+              FilledButton(onPressed:saveMaster,child:Text(editingId.isEmpty?(customer?posText('Save'):posText('Save Supplier')):posText('Update'))),
               if(editingId.isNotEmpty)
-                OutlinedButton(onPressed:resetForm,child:const Text('Cancel Edit')),
+                OutlinedButton(onPressed:resetForm,child:Text(posText('Cancel Edit'))),
             ],
           ),
         ],
@@ -402,23 +398,23 @@ class _PartyPageState extends State<PartyPage> {
       child:DataTable(
         columns:customer
           ?[
-            const DataColumn(label:Text('Customer Name')),
-            const DataColumn(label:Text('Phone')),
-            const DataColumn(label:Text('Salesman')),
-            const DataColumn(label:Text('Credit Limit'),numeric:true),
-            const DataColumn(label:Text('Opening'),numeric:true),
-            const DataColumn(label:Text('Current Balance'),numeric:true),
-            const DataColumn(label:Text('Status')),
-            const DataColumn(label:Text('Note')),
-            DataColumn(label:TextButton.icon(onPressed:rows.isEmpty?null:shareAll,icon:const Icon(Icons.chat_rounded),label:const Text('WhatsApp All'))),
+            DataColumn(label:Text(posText('Customer Name'))),
+            DataColumn(label:Text(posText('Phone'))),
+            DataColumn(label:Text(posText('Salesman'))),
+            DataColumn(label:Text(posText('Credit Limit')),numeric:true),
+            DataColumn(label:Text(posText('Opening')),numeric:true),
+            DataColumn(label:Text(posText('Current Balance')),numeric:true),
+            DataColumn(label:Text(posText('Status'))),
+            DataColumn(label:Text(posText('Note'))),
+            DataColumn(label:Text(posText('Actions'))),
           ]
           :[
-            const DataColumn(label:Text('Supplier Name')),
-            const DataColumn(label:Text('Phone')),
-            const DataColumn(label:Text('Opening'),numeric:true),
-            const DataColumn(label:Text('Current Balance'),numeric:true),
-            const DataColumn(label:Text('Note')),
-            DataColumn(label:TextButton.icon(onPressed:rows.isEmpty?null:shareAll,icon:const Icon(Icons.chat_rounded),label:const Text('WhatsApp All'))),
+            DataColumn(label:Text(posText('Supplier Name'))),
+            DataColumn(label:Text(posText('Phone'))),
+            DataColumn(label:Text(posText('Opening')),numeric:true),
+            DataColumn(label:Text(posText('Current Balance')),numeric:true),
+            DataColumn(label:Text(posText('Note'))),
+            DataColumn(label:TextButton.icon(onPressed:rows.isEmpty?null:shareAll,icon:const Icon(Icons.chat_rounded),label:Text(posText('WhatsApp All')))),
           ],
         rows:[
           for(final x in rows)
@@ -451,7 +447,7 @@ class _PartyPageState extends State<PartyPage> {
                     mainAxisSize:MainAxisSize.min,
                     children:[
                       IconButton(
-                        tooltip:'WhatsApp',
+                        tooltip:posText('WhatsApp'),
                         onPressed:()=>WhatsAppShare.shareSupplierCredit(x),
                         icon:const Icon(Icons.chat_rounded),
                       ),
@@ -468,9 +464,9 @@ class _PartyPageState extends State<PartyPage> {
   String _status(Map<String,Object?> x) {
     final balance=(x['balance'] as num?)?.toDouble()??0;
     final limit=(x['credit_limit'] as num?)?.toDouble()??0;
-    if(limit>0&&balance>limit) return 'Over Limit';
-    if(balance>0) return 'Due';
-    if(balance<0) return 'Advance';
-    return 'Clear';
+    if(limit>0&&balance>limit) return posText('Over Limit');
+    if(balance>0) return posText('Due');
+    if(balance<0) return posText('Advance');
+    return posText('Clear');
   }
 }

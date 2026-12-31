@@ -1,3 +1,4 @@
+import 'package:qamvio_pos/core/localization/pashto.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -24,7 +25,7 @@ class _PaymentHubPageState extends State<PaymentHubPage> {
   bool _sending = false;
   bool _checkingServer = false;
   bool _refreshingHistory = false;
-  String _serverStatus = 'Not checked';
+  String _serverStatus = posText('Not checked');
 
   @override
   void dispose() {
@@ -36,22 +37,22 @@ class _PaymentHubPageState extends State<PaymentHubPage> {
     if (_checkingServer) return;
     setState(() {
       _checkingServer = true;
-      _serverStatus = 'Checking...';
+      _serverStatus = posText('Checking...');
     });
     try {
       final session = Supabase.instance.client.auth.currentSession;
       if (session == null) {
-        throw StateError('Sign in to your QAMVIO cloud account first.');
+        throw StateError(posText('Sign in to your QAMVIO cloud account first.'));
       }
       await Supabase.instance.client
           .from('qamvio_pay_mock_transactions')
           .select('transaction_id')
           .limit(1);
       if (!mounted) return;
-      setState(() => _serverStatus = 'Connected — authenticated test database');
+      setState(() => _serverStatus = posText('Connected — authenticated test database'));
     } on Object catch (error) {
       if (!mounted) return;
-      setState(() => _serverStatus = 'Connection check failed: $error');
+      setState(() => _serverStatus = posText('Connection check failed: @0', [posError(error)]));
     } finally {
       if (mounted) setState(() => _checkingServer = false);
     }
@@ -63,7 +64,7 @@ class _PaymentHubPageState extends State<PaymentHubPage> {
     try {
       final session = Supabase.instance.client.auth.currentSession;
       if (session == null) {
-        throw StateError('Sign in to your QAMVIO cloud account first.');
+        throw StateError(posText('Sign in to your QAMVIO cloud account first.'));
       }
       final rows = await Supabase.instance.client
           .from('qamvio_pay_mock_transactions')
@@ -84,12 +85,12 @@ class _PaymentHubPageState extends State<PaymentHubPage> {
               }));
       });
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Loaded ${_serverHistory.length} server test records.')),
+        SnackBar(content: Text(posText('Loaded @0 server test records.', [_serverHistory.length]))),
       );
     } on Object catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('History refresh failed: $error')),
+          SnackBar(content: Text(posText('History refresh failed: @0', [posError(error)]))),
         );
       }
     } finally {
@@ -101,24 +102,24 @@ class _PaymentHubPageState extends State<PaymentHubPage> {
     showDialog<void>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Test transaction details'),
+        title: Text(posText('Test transaction details')),
         content: SingleChildScrollView(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              _detailLine('Transaction ID', '${record['transactionId'] ?? '-'}'),
-              _detailLine('Amount', '${record['currency'] ?? ''} ${(((record['amountMinor'] ?? 0) as num) / 100).toStringAsFixed(2)}'),
-              _detailLine('Status', '${record['status'] ?? '-'}'),
-              _detailLine('Created', '${record['createdAt'] ?? '-'}'),
-              _detailLine('Test only', record['testOnly'] == true ? 'YES' : 'Not confirmed'),
+              _detailLine(posText('Transaction ID'), '${record['transactionId'] ?? '-'}'),
+              _detailLine(posText('Amount'), '${record['currency'] ?? ''} ${(((record['amountMinor'] ?? 0) as num) / 100).toStringAsFixed(2)}'),
+              _detailLine(posText('Status'), posText(record['status']?.toString() ?? '-')),
+              _detailLine(posText('Created'), '${record['createdAt'] ?? '-'}'),
+              _detailLine(posText('Test only'), record['testOnly'] == true ? posText('YES') : posText('Not confirmed')),
             ],
           ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('Close'),
+            child: Text(posText('Close')),
           ),
         ],
       ),
@@ -154,7 +155,7 @@ class _PaymentHubPageState extends State<PaymentHubPage> {
     final amountMinor = _toMinorUnits(_amountController.text);
     if (amountMinor == null || amountMinor <= 0) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Enter a valid amount, e.g. 125.00')),
+        SnackBar(content: Text(posText('Enter a valid amount, e.g. 125.00'))),
       );
       return;
     }
@@ -166,24 +167,24 @@ class _PaymentHubPageState extends State<PaymentHubPage> {
     final password = await showDialog<String>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Verify your account'),
+        title: Text(posText('Verify your account')),
         content: TextField(
           controller: passwordController,
           autofocus: true,
           obscureText: true,
-          decoration: const InputDecoration(
-            labelText: 'Current QAMVIO password',
+          decoration: InputDecoration(
+            labelText: posText('Current QAMVIO password'),
           ),
           onSubmitted: (value) => Navigator.pop(dialogContext, value),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('Cancel'),
+            child: Text(posText('Cancel')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(dialogContext, passwordController.text),
-            child: const Text('Verify & continue'),
+            child: Text(posText('Verify & continue')),
           ),
         ],
       ),
@@ -203,8 +204,8 @@ class _PaymentHubPageState extends State<PaymentHubPage> {
           Supabase.instance.client.auth.currentSession == null) {
         throw StateError(
           cloudResult == CloudSignInResult.needsConfirmation
-              ? 'Confirm your existing cloud account first, then sign in again.'
-              : 'Cloud account sign-in failed ($cloudResult). Check internet and cloud account confirmation.',
+              ? posText('Confirm your existing cloud account first, then sign in again.')
+              : posText('Cloud account sign-in failed (@0). Check internet and cloud account confirmation.', [cloudResult]),
         );
       }
 
@@ -216,11 +217,11 @@ class _PaymentHubPageState extends State<PaymentHubPage> {
         headers: {'Idempotency-Key': key},
       );
       if (response.status < 200 || response.status >= 300) {
-        throw StateError('Sandbox returned HTTP ${response.status}.');
+        throw StateError(posText('Sandbox returned HTTP @0.', [response.status]));
       }
       final data = Map<String, dynamic>.from(response.data as Map);
       if (data['testOnly'] != true || data['transactionId'] == null) {
-        throw StateError('Unexpected sandbox response; no payment was recorded in the app.');
+        throw StateError(posText('Unexpected sandbox response; no payment was recorded in the app.'));
       }
 
       // Keep the UI history explicitly marked as synthetic test records.
@@ -232,12 +233,12 @@ class _PaymentHubPageState extends State<PaymentHubPage> {
       if (!mounted) return;
       setState(() => _serverHistory.insert(0, data));
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Test record saved: ${data['transactionId']}')),
+        SnackBar(content: Text(posText('Test record saved: @0', [data['transactionId']]))),
       );
     } on Object catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Sandbox request failed: $error')),
+          SnackBar(content: Text(posText('Sandbox request failed: @0', [posError(error)]))),
         );
       }
     } finally {
@@ -252,7 +253,7 @@ class _PaymentHubPageState extends State<PaymentHubPage> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('QAMVIO Pay & Banking'),
+        title: Text(posText('QAMVIO Pay & Banking')),
       ),
       body: ListView(
         padding: const EdgeInsets.all(16),
@@ -283,8 +284,7 @@ class _PaymentHubPageState extends State<PaymentHubPage> {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        'Internal test screen only. No bank, wallet, QR, '
-                        'provider or real-money transaction is connected.',
+                        posText('Internal test screen only. No bank, wallet, QR, provider or real-money transaction is connected.'),
                         style: theme.textTheme.bodyMedium?.copyWith(
                           color: theme.colorScheme.onErrorContainer,
                         ),
@@ -296,37 +296,34 @@ class _PaymentHubPageState extends State<PaymentHubPage> {
             ),
           ),
           const SizedBox(height: 16),
-          _sectionTitle(context, 'Three connected services'),
+          _sectionTitle(context, posText('Three connected services')),
           const SizedBox(height: 8),
           _featureCard(
             context,
             icon: Icons.point_of_sale_rounded,
-            title: 'POS & Invoices',
+            title: posText('POS & Invoices'),
             detail:
-                'Create sales, invoices and customer balances. Every future '
-                'digital payment must reference one invoice.',
-            status: 'POS foundation',
+                posText('Create sales, invoices and customer balances. Every future digital payment must reference one invoice.'),
+            status: posText('POS foundation'),
           ),
           _featureCard(
             context,
             icon: Icons.qr_code_2_rounded,
-            title: 'Payment Gateway',
+            title: posText('Payment Gateway'),
             detail:
-                'Hosted checkout, provider QR, payment confirmation, receipts '
-                'and invoice reconciliation after partner approval.',
-            status: 'Planned integration',
+                posText('Hosted checkout, provider QR, payment confirmation, receipts and invoice reconciliation after partner approval.'),
+            status: posText('Planned integration'),
           ),
           _featureCard(
             context,
             icon: Icons.account_balance_rounded,
-            title: 'Bank Integration',
+            title: posText('Bank Integration'),
             detail:
-                'Bank transfer requests and status tracking through licensed '
-                'partners and their approved server APIs.',
-            status: 'Partner onboarding required',
+                posText('Bank transfer requests and status tracking through licensed partners and their approved server APIs.'),
+            status: posText('Partner onboarding required'),
           ),
           const SizedBox(height: 16),
-          _sectionTitle(context, 'Mock payment request'),
+          _sectionTitle(context, posText('Mock payment request')),
           const SizedBox(height: 8),
           Card(
             child: Padding(
@@ -338,8 +335,8 @@ class _PaymentHubPageState extends State<PaymentHubPage> {
                     controller: _amountController,
                     keyboardType:
                         const TextInputType.numberWithOptions(decimal: true),
-                    decoration: const InputDecoration(
-                      labelText: 'Test amount',
+                    decoration: InputDecoration(
+                      labelText: posText('Test amount'),
                       hintText: '125.00',
                       border: OutlineInputBorder(),
                     ),
@@ -347,8 +344,8 @@ class _PaymentHubPageState extends State<PaymentHubPage> {
                   const SizedBox(height: 12),
                   DropdownButtonFormField<String>(
                     initialValue: _currency,
-                    decoration: const InputDecoration(
-                      labelText: 'Test currency',
+                    decoration: InputDecoration(
+                      labelText: posText('Test currency'),
                       border: OutlineInputBorder(),
                     ),
                     items: const [
@@ -372,15 +369,15 @@ class _PaymentHubPageState extends State<PaymentHubPage> {
                           )
                         : const Icon(Icons.add_card_rounded),
                     label: Text(_sending
-                        ? 'Connecting to secure sandbox...'
-                        : 'Create test request'),
+                        ? posText('Connecting to secure sandbox...')
+                        : posText('Create test request')),
                   ),
                   const SizedBox(height: 8),
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
-                    title: const Text('Emergency sandbox freeze'),
-                    subtitle: const Text(
-                      'Blocks creation and progression of test requests.',
+                    title: Text(posText('Emergency sandbox freeze')),
+                    subtitle: Text(
+                      posText('Blocks creation and progression of test requests.'),
                     ),
                     value: _sandbox.isFrozen,
                     onChanged: _sending
@@ -394,7 +391,7 @@ class _PaymentHubPageState extends State<PaymentHubPage> {
             ),
           ),
           const SizedBox(height: 16),
-          _sectionTitle(context, 'Server connection'),
+          _sectionTitle(context, posText('Server connection')),
           const SizedBox(height: 8),
           Card(
             child: Padding(
@@ -413,7 +410,7 @@ class _PaymentHubPageState extends State<PaymentHubPage> {
                             child: CircularProgressIndicator(strokeWidth: 2),
                           )
                         : const Icon(Icons.cloud_done_outlined),
-                    label: Text(_checkingServer ? 'Checking...' : 'Server Status Test'),
+                    label: Text(_checkingServer ? posText('Checking...') : posText('Server Status Test')),
                   ),
                 ],
               ),
@@ -422,9 +419,9 @@ class _PaymentHubPageState extends State<PaymentHubPage> {
           const SizedBox(height: 16),
           Row(
             children: [
-              Expanded(child: _sectionTitle(context, 'Test request history')),
+              Expanded(child: _sectionTitle(context, posText('Test request history'))),
               IconButton(
-                tooltip: 'Refresh server history',
+                tooltip: posText('Refresh server history'),
                 onPressed: _refreshingHistory ? null : _refreshHistory,
                 icon: _refreshingHistory
                     ? const SizedBox(
@@ -451,16 +448,15 @@ class _PaymentHubPageState extends State<PaymentHubPage> {
                   '${record['transactionId']}\\n${record['status']}',
                 ),
                 isThreeLine: true,
-                trailing: const Chip(label: Text('SERVER TEST')),
+                trailing: Chip(label: Text(posText('SERVER TEST'))),
               ),
             ),
           if (transactions.isEmpty && _serverHistory.isEmpty)
-            const Card(
+            Card(
               child: Padding(
                 padding: EdgeInsets.all(18),
                 child: Text(
-                  'No test requests yet. Create one above to verify the '
-                  'sandbox screen.',
+                  posText('No test requests yet. Create one above to verify the sandbox screen.'),
                   textAlign: TextAlign.center,
                 ),
               ),
@@ -480,14 +476,12 @@ class _PaymentHubPageState extends State<PaymentHubPage> {
                     '${transaction.id}\n${transaction.status.name}',
                   ),
                   isThreeLine: true,
-                  trailing: const Chip(label: Text('TEST')),
+                  trailing: Chip(label: Text(posText('TEST'))),
                 ),
               ),
           const SizedBox(height: 12),
           Text(
-            'A test request is not a payment receipt and does not mark a POS '
-            'invoice as paid. Live processing stays disabled until partner, '
-            'legal, security and reconciliation approvals are complete.',
+            posText('A test request is not a payment receipt and does not mark a POS invoice as paid. Live processing stays disabled until partner, legal, security and reconciliation approvals are complete.'),
             style: theme.textTheme.bodySmall,
           ),
         ],

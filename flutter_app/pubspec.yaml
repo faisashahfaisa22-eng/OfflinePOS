@@ -1,7 +1,7 @@
 name: qamvio_pos
 description: QAMVIO POS offline-first Flutter application
 publish_to: "none"
-version: 16.0.5+21
+version: 16.0.6+22
 environment:
   sdk: ">=3.3.0 <4.0.0"
 dependencies:
@@ -42,3 +42,5 @@ flutter:
   assets:
     - assets/shah_faisal_safi.webp
     - assets/qamvio.png
+    - assets/NotoNaskhArabic-Regular.ttf
+    - assets/Noto-LICENSE.txt

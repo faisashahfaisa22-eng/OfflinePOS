@@ -1,3 +1,4 @@
+import 'package:qamvio_pos/core/localization/pashto.dart';
 import 'dart:convert';
 
 import 'package:material_ui/material_ui.dart';
@@ -149,9 +150,9 @@ class _ReportsPageState extends State<ReportsPage> {
   }
 
   String get periodLabel {
-    if(periodType=='day') return 'Daily • ${DateFormat('yyyy-MM-dd').format(date)}';
-    if(periodType=='month') return 'Monthly • ${year.toString().padLeft(4,'0')}-${month.toString().padLeft(2,'0')}';
-    return 'Yearly • $year';
+    if(periodType=='day') return posText('Daily • @0', [DateFormat('yyyy-MM-dd').format(date)]);
+    if(periodType=='month') return posText('Monthly • @0-@1', [year.toString().padLeft(4,'0'), month.toString().padLeft(2,'0')]);
+    return posText('Yearly • @0', [year]);
   }
 
   Future<void> refresh() async {
@@ -177,21 +178,21 @@ class _ReportsPageState extends State<ReportsPage> {
     final path=await FilePicker.platform.saveFile(fileName:filename,bytes:bytes);
     if(mounted && path!=null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content:Text('Report saved.')),
+        SnackBar(content:Text(posText('Report saved.'))),
       );
     }
   }
 
   Widget _download(String label,Future<void> Function() save)=>FilledButton.icon(
     icon:const Icon(Icons.download_rounded),
-    label:Text('Download $label'),
+    label:Text(posText('Download @0', [label])),
     onPressed:() async {
       try {
         await save();
       } catch (_) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content:Text('Could not save report. Please try again.')),
+            SnackBar(content:Text(posText('Could not save report. Please try again.'))),
           );
         }
       }
@@ -199,19 +200,19 @@ class _ReportsPageState extends State<ReportsPage> {
   );
 
   Widget _summary(String name,Map<String,dynamic> data,Map<String,String> columns,{String? period})=>
-    _download('$name CSV',()=>_saveFile(
+    _download('${posText(name)} CSV',()=>_saveFile(
       'QAMVIO-$name${period==null?"":"-${period.split(" ").last}"}.csv',
       reportCsv([
-        if(period!=null) ['Period',period],
-        ['Metric','Value'],
+        if(period!=null) [posText('Period'),period],
+        [posText('Metric'),posText('Value')],
         for(final entry in columns.entries) [entry.value,data[entry.key]],
       ]),
     ));
 
   Widget _tableDownload(String name,List<Map<String,Object?>> rows,Map<String,String> columns)=>
-    _download('$name CSV',()=>_saveFile('QAMVIO-$name.csv',reportCsv([
+    _download('${posText(name)} CSV',()=>_saveFile('QAMVIO-$name.csv',reportCsv([
       columns.values.toList(),
-      for(final row in rows) [for(final key in columns.keys) row[key]],
+      for(final row in rows) [for(final key in columns.keys) key=='category'?posText(row[key].toString()):row[key]],
     ])));
 
   Future<void> exportSales() async {
@@ -222,7 +223,7 @@ class _ReportsPageState extends State<ReportsPage> {
       'FROM sales s LEFT JOIN customers c ON c.id=s.customer_id '
       'LEFT JOIN salesmen sm ON sm.id=s.salesman_id ORDER BY s.created_at',
     );
-    final b=StringBuffer('Date,Invoice,Customer,Salesman,Gross,Discount,Net,Received,Due,Recovery,Oil,Other,Note\n');
+    final b=StringBuffer(posText('Date,Invoice,Customer,Salesman,Gross,Discount,Net,Received,Due,Recovery,Oil,Other,Note\n'));
     for(final x in rows) {
       b.writeln([
         x['business_date'],x['invoice_no'],x['customer'],x['salesman'],x['subtotal'],
@@ -238,7 +239,7 @@ class _ReportsPageState extends State<ReportsPage> {
       'SELECT c.name,c.phone,sm.name salesman,c.credit_limit,c.opening,c.balance,c.note '
       'FROM customers c LEFT JOIN salesmen sm ON sm.id=c.salesman_id ORDER BY c.name',
     );
-    final b=StringBuffer('Customer,Phone,Salesman,Credit Limit,Opening,Current Balance,Note\n');
+    final b=StringBuffer(posText('Customer,Phone,Salesman,Credit Limit,Opening,Current Balance,Note\n'));
     for(final x in rows) {
       b.writeln([
         x['name'],x['phone'],x['salesman'],x['credit_limit'],x['opening'],x['balance'],x['note'],
@@ -250,7 +251,7 @@ class _ReportsPageState extends State<ReportsPage> {
   Future<void> exportSuppliers() async {
     final db=await AppDatabase.instance.database;
     final rows=await db.query('suppliers',orderBy:'name');
-    final b=StringBuffer('Supplier,Phone,Opening,Current Balance,Note\n');
+    final b=StringBuffer(posText('Supplier,Phone,Opening,Current Balance,Note\n'));
     for(final x in rows) {
       b.writeln([
         x['name'],x['phone'],x['opening'],x['balance'],x['note'],
@@ -262,7 +263,7 @@ class _ReportsPageState extends State<ReportsPage> {
   Future<void> exportStock() async {
     final db=await AppDatabase.instance.database;
     final rows=await db.query('products',orderBy:'name');
-    final b=StringBuffer('Product,Opening,Current,Reorder,Cost,Sale Price,Stock Value\n');
+    final b=StringBuffer(posText('Product,Opening,Current,Reorder,Cost,Sale Price,Stock Value\n'));
     for(final x in rows) {
       b.writeln([
         x['name'],x['opening_qty'],x['stock'],x['reorder_level'],x['cost'],x['price'],
@@ -274,22 +275,22 @@ class _ReportsPageState extends State<ReportsPage> {
 
   Future<void> exportLoanRecovery() async {
     final db=await AppDatabase.instance.database;
-    final b=StringBuffer('QAMVIO POS — Loan & Recovery Report\n\n');
+    final b=StringBuffer(posText('QAMVIO POS — Loan & Recovery Report\n\n'));
     final customer=await db.rawQuery(
       'SELECT l.*,c.name FROM customer_loans l JOIN customers c ON c.id=l.customer_id '
       'ORDER BY l.business_date,l.created_at',
     );
-    b.writeln('CUSTOMER LOANS');
+    b.writeln(posText('CUSTOMER LOANS'));
     for(final x in customer) {
-      b.writeln('${x['business_date']??''} | ${x['name']} | ${x['type']} | ${_m(x['amount'])} | ${x['note']??''}');
+      b.writeln('${x['business_date']??''} | ${x['name']} | ${posText(x['type'].toString())} | ${_m(x['amount'])} | ${x['note']??''}');
     }
     final salesman=await db.rawQuery(
       'SELECT l.*,sm.name FROM salesman_loans l JOIN salesmen sm ON sm.id=l.salesman_id '
       'ORDER BY COALESCE(l.business_date,substr(l.created_at,1,10)),l.created_at',
     );
-    b.writeln('\nSALESMAN LOANS / RECOVERY');
+    b.writeln(posText('\nSALESMAN LOANS / RECOVERY'));
     for(final x in salesman) {
-      b.writeln('${x['business_date']??''} | ${x['name']} | ${x['type']} | ${_m(x['amount'])} | ${x['source']??'manual'} | ${x['note']??''}');
+      b.writeln('${x['business_date']??''} | ${x['name']} | ${posText(x['type'].toString())} | ${_m(x['amount'])} | ${posText(x['source']?.toString()??'manual')} | ${x['note']??''}');
     }
     await _saveFile('QAMVIO-loan-recovery.txt',b.toString());
   }
@@ -298,16 +299,16 @@ class _ReportsPageState extends State<ReportsPage> {
     try {
       await WhatsAppShare.shareBusinessReport();
     } catch(e) {
-      if(mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('WhatsApp: $e')));
+      if(mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(posText('WhatsApp: @0', [posError(e)]))));
     }
   }
 
   @override
   Widget build(BuildContext context)=>Scaffold(
     appBar:AppBar(
-      title:const Text('Reports'),
+      title:Text(posText('Reports')),
       actions:[
-        IconButton(onPressed:shareWhatsApp,icon:const Icon(Icons.chat_rounded),tooltip:'WhatsApp report'),
+        IconButton(onPressed:shareWhatsApp,icon:const Icon(Icons.chat_rounded),tooltip:posText('WhatsApp report')),
       ],
     ),
     body:FutureBuilder<Map<String,dynamic>>(
@@ -325,10 +326,10 @@ class _ReportsPageState extends State<ReportsPage> {
               const SizedBox(height:12),
               _profitCard(context,x),
               const SizedBox(height:12),
-              _summary('Overview',x,const {
-                'allSales':'Net Sales','allDiscount':'Discount','allSalary':'Salary Expense',
-                'allOil':'Oil Expense','allExtra':'Extra / Other Expense','salesmanLoans':'Salesman Loans',
-                'receivable':'Customer Receivable','payable':'Supplier Payable',
+              _summary('Overview',x,{
+                'allSales':posText('Net Sales'),'allDiscount':posText('Discount'),'allSalary':posText('Salary Expense'),
+                'allOil':posText('Oil Expense'),'allExtra':posText('Extra / Other Expense'),'salesmanLoans':posText('Salesman Loans'),
+                'receivable':posText('Customer Receivable'),'payable':posText('Supplier Payable'),
               }),
               const SizedBox(height:8),
               GridView.count(
@@ -339,14 +340,14 @@ class _ReportsPageState extends State<ReportsPage> {
                 crossAxisSpacing:8,
                 childAspectRatio:1.65,
                 children:[
-                  QamvioStatCard(label:'Net Sales',value:_m(x['allSales']),icon:Icons.point_of_sale_rounded),
-                  QamvioStatCard(label:'Discount',value:_m(x['allDiscount']),icon:Icons.discount_rounded),
-                  QamvioStatCard(label:'Salary Expense',value:_m(x['allSalary']),icon:Icons.payments_outlined),
-                  QamvioStatCard(label:'Oil Expense',value:_m(x['allOil']),icon:Icons.oil_barrel_outlined),
-                  QamvioStatCard(label:'Extra / Other Expense',value:_m(x['allExtra']),icon:Icons.receipt_long_outlined),
-                  QamvioStatCard(label:'Salesman Loans',value:_m(x['salesmanLoans']),icon:Icons.badge_outlined),
-                  QamvioStatCard(label:'Customer Receivable',value:_m(x['receivable']),icon:Icons.groups_outlined),
-                  QamvioStatCard(label:'Supplier Payable',value:_m(x['payable']),icon:Icons.local_shipping_outlined),
+                  QamvioStatCard(label:posText('Net Sales'),value:_m(x['allSales']),icon:Icons.point_of_sale_rounded),
+                  QamvioStatCard(label:posText('Discount'),value:_m(x['allDiscount']),icon:Icons.discount_rounded),
+                  QamvioStatCard(label:posText('Salary Expense'),value:_m(x['allSalary']),icon:Icons.payments_outlined),
+                  QamvioStatCard(label:posText('Oil Expense'),value:_m(x['allOil']),icon:Icons.oil_barrel_outlined),
+                  QamvioStatCard(label:posText('Extra / Other Expense'),value:_m(x['allExtra']),icon:Icons.receipt_long_outlined),
+                  QamvioStatCard(label:posText('Salesman Loans'),value:_m(x['salesmanLoans']),icon:Icons.badge_outlined),
+                  QamvioStatCard(label:posText('Customer Receivable'),value:_m(x['receivable']),icon:Icons.groups_outlined),
+                  QamvioStatCard(label:posText('Supplier Payable'),value:_m(x['payable']),icon:Icons.local_shipping_outlined),
                 ],
               ),
               const SizedBox(height:12),
@@ -356,14 +357,14 @@ class _ReportsPageState extends State<ReportsPage> {
                   child:Column(
                     crossAxisAlignment:CrossAxisAlignment.start,
                     children:[
-                      const Text('Business Position Calculation',style:TextStyle(fontSize:19,fontWeight:FontWeight.w900)),
+                      Text(posText('Business Position Calculation'),style:TextStyle(fontSize:19,fontWeight:FontWeight.w900)),
                       const SizedBox(height:7),
-                      _summary('Business Position',x,const {
-                        'receivable':'Customer Receivable','salesmanLoans':'Salesman Receivable',
-                        'stock':'Stock','cash':'Cash','payable':'Supplier Payable',
-                        'capital':'Owner / Partner Money','position':'Business Position',
+                      _summary('Business Position',x,{
+                        'receivable':posText('Customer Receivable'),'salesmanLoans':posText('Salesman Receivable'),
+                        'stock':posText('Stock'),'cash':posText('Cash'),'payable':posText('Supplier Payable'),
+                        'capital':posText('Owner / Partner Money'),'position':posText('Business Position'),
                       }),
-                      const Text('Customer + Salesman Receivable + Stock + Cash − Supplier Payable − Owner / Partner Money'),
+                      Text(posText('Customer + Salesman Receivable + Stock + Cash − Supplier Payable − Owner / Partner Money')),
                       const SizedBox(height:8),
                       Text(
                         '${_m(x['receivable'])} + ${_m(x['salesmanLoans'])} + ${_m(x['stock'])} + ${_m(x['cash'])} − '
@@ -393,17 +394,17 @@ class _ReportsPageState extends State<ReportsPage> {
       child:Column(
         crossAxisAlignment:CrossAxisAlignment.start,
         children:[
-          const Text('Export Data',style:TextStyle(fontSize:19,fontWeight:FontWeight.w900)),
+          Text(posText('Export Data'),style:TextStyle(fontSize:19,fontWeight:FontWeight.w900)),
           const SizedBox(height:10),
           Wrap(
             spacing:7,
             runSpacing:7,
             children:[
-              _download('Sales CSV',exportSales),
-              _download('Customers CSV',exportCustomers),
-              _download('Suppliers CSV',exportSuppliers),
-              _download('Stock CSV',exportStock),
-              _download('Loan & Recovery TXT',exportLoanRecovery),
+              _download(posText('Sales CSV'),exportSales),
+              _download(posText('Customers CSV'),exportCustomers),
+              _download(posText('Suppliers CSV'),exportSuppliers),
+              _download(posText('Stock CSV'),exportStock),
+              _download(posText('Loan & Recovery TXT'),exportLoanRecovery),
             ],
           ),
         ],
@@ -417,9 +418,9 @@ class _ReportsPageState extends State<ReportsPage> {
       child:Column(
         crossAxisAlignment:CrossAxisAlignment.start,
         children:[
-          const Text('Profit & Loss — Daily, Monthly and Yearly Report',style:TextStyle(fontSize:19,fontWeight:FontWeight.w900)),
+          Text(posText('Profit & Loss — Daily, Monthly and Yearly Report'),style:TextStyle(fontSize:19,fontWeight:FontWeight.w900)),
           const SizedBox(height:5),
-          const Text('Net Profit = Net Sales − Cost of Goods Sold − Total Expenses. Discounts are already deducted in Net Sales.'),
+          Text(posText('Net Profit = Net Sales − Cost of Goods Sold − Total Expenses. Discounts are already deducted in Net Sales.')),
           const SizedBox(height:10),
           Wrap(
             spacing:10,
@@ -430,11 +431,11 @@ class _ReportsPageState extends State<ReportsPage> {
                 width:150,
                 child:DropdownButtonFormField<String>(
                   initialValue:periodType,
-                  decoration:const InputDecoration(labelText:'Report Type'),
-                  items:const [
-                    DropdownMenuItem(value:'day',child:Text('Daily')),
-                    DropdownMenuItem(value:'month',child:Text('Monthly')),
-                    DropdownMenuItem(value:'year',child:Text('Yearly')),
+                  decoration:InputDecoration(labelText:posText('Report Type')),
+                  items:[
+                    DropdownMenuItem(value:'day',child:Text(posText('Daily'))),
+                    DropdownMenuItem(value:'month',child:Text(posText('Monthly'))),
+                    DropdownMenuItem(value:'year',child:Text(posText('Yearly'))),
                   ],
                   onChanged:(v) async {
                     setState(()=>periodType=v??'day');
@@ -448,7 +449,7 @@ class _ReportsPageState extends State<ReportsPage> {
                   child:InkWell(
                     onTap:chooseDay,
                     child:InputDecorator(
-                      decoration:const InputDecoration(labelText:'Date'),
+                      decoration:InputDecoration(labelText:posText('Date')),
                       child:Text(DateFormat('yyyy-MM-dd').format(date)),
                     ),
                   ),
@@ -458,7 +459,7 @@ class _ReportsPageState extends State<ReportsPage> {
                   width:120,
                   child:DropdownButtonFormField<int>(
                     initialValue:month,
-                    decoration:const InputDecoration(labelText:'Month'),
+                    decoration:InputDecoration(labelText:posText('Month')),
                     items:[for(var i=1;i<=12;i++) DropdownMenuItem(value:i,child:Text(i.toString().padLeft(2,'0')))],
                     onChanged:(v) async {
                       setState(()=>month=v??month);
@@ -469,11 +470,11 @@ class _ReportsPageState extends State<ReportsPage> {
                 _yearField(),
               ],
               if(periodType=='year') _yearField(),
-              FilledButton(onPressed:refresh,child:const Text('Search')),
-              _summary('Profit and Loss',x,const {
-                'gross':'Gross Sales','discount':'Discount','net':'Net Sales','cogs':'Cost of Goods Sold',
-                'grossProfit':'Gross Profit','totalExpenses':'Total Expenses','netProfit':'Net Profit / Loss',
-                'invoiceCount':'Invoice Count','salary':'Salary','oil':'Oil','mechanic':'Mechanic','other':'Extra / Other Expenses',
+              FilledButton(onPressed:refresh,child:Text(posText('Search'))),
+              _summary('Profit and Loss',x,{
+                'gross':posText('Gross Sales'),'discount':posText('Discount'),'net':posText('Net Sales'),'cogs':posText('Cost of Goods Sold'),
+                'grossProfit':posText('Gross Profit'),'totalExpenses':posText('Total Expenses'),'netProfit':posText('Net Profit / Loss'),
+                'invoiceCount':posText('Invoice Count'),'salary':posText('Salary'),'oil':posText('Oil'),'mechanic':posText('Mechanic'),'other':posText('Extra / Other Expenses'),
               },period:x['period'] as String),
             ],
           ),
@@ -495,29 +496,29 @@ class _ReportsPageState extends State<ReportsPage> {
             crossAxisSpacing:8,
             childAspectRatio:1.7,
             children:[
-              QamvioStatCard(label:'Gross Sales',value:_m(x['gross']),icon:Icons.attach_money_rounded),
-              QamvioStatCard(label:'Discount',value:_m(x['discount']),icon:Icons.discount_outlined),
-              QamvioStatCard(label:'Net Sales',value:_m(x['net']),icon:Icons.point_of_sale_outlined),
-              QamvioStatCard(label:'Cost of Goods Sold',value:_m(x['cogs']),icon:Icons.inventory_2_outlined),
-              QamvioStatCard(label:'Gross Profit',value:_m(x['grossProfit']),icon:Icons.trending_up_rounded),
-              QamvioStatCard(label:'Total Expenses',value:_m(x['totalExpenses']),icon:Icons.receipt_long_outlined),
-              QamvioStatCard(label:'Net Profit / Loss',value:_m(x['netProfit']),icon:Icons.analytics_outlined),
-              QamvioStatCard(label:'Invoice Count',value:x['invoiceCount'].toString(),icon:Icons.receipt_outlined),
+              QamvioStatCard(label:posText('Gross Sales'),value:_m(x['gross']),icon:Icons.attach_money_rounded),
+              QamvioStatCard(label:posText('Discount'),value:_m(x['discount']),icon:Icons.discount_outlined),
+              QamvioStatCard(label:posText('Net Sales'),value:_m(x['net']),icon:Icons.point_of_sale_outlined),
+              QamvioStatCard(label:posText('Cost of Goods Sold'),value:_m(x['cogs']),icon:Icons.inventory_2_outlined),
+              QamvioStatCard(label:posText('Gross Profit'),value:_m(x['grossProfit']),icon:Icons.trending_up_rounded),
+              QamvioStatCard(label:posText('Total Expenses'),value:_m(x['totalExpenses']),icon:Icons.receipt_long_outlined),
+              QamvioStatCard(label:posText('Net Profit / Loss'),value:_m(x['netProfit']),icon:Icons.analytics_outlined),
+              QamvioStatCard(label:posText('Invoice Count'),value:x['invoiceCount'].toString(),icon:Icons.receipt_outlined),
             ],
           ),
           const SizedBox(height:10),
           Table(
             border:TableBorder.all(color:const Color(0xFFDFE4EE)),
             children:[
-              _r('Salary',x['salary']),
-              _r('Oil',x['oil']),
-              _r('Mechanic',x['mechanic']),
-              _r('Extra / Other Expenses',x['other']),
+              _r(posText('Salary'),x['salary']),
+              _r(posText('Oil'),x['oil']),
+              _r(posText('Mechanic'),x['mechanic']),
+              _r(posText('Extra / Other Expenses'),x['other']),
             ],
           ),
           const SizedBox(height:7),
-          const Text(
-            "Note: for older Sales records without historical cost data, the system uses the product's current cost.",
+          Text(
+            posText('Note: for older Sales records without historical cost data, the system uses the product\'s current cost.'),
             style:TextStyle(fontSize:10,color:Color(0xFF64748B)),
           ),
         ],
@@ -530,7 +531,7 @@ class _ReportsPageState extends State<ReportsPage> {
     child:TextFormField(
       initialValue:year.toString(),
       keyboardType:TextInputType.number,
-      decoration:const InputDecoration(labelText:'Year'),
+      decoration:InputDecoration(labelText:posText('Year')),
       onChanged:(v)=>year=int.tryParse(v)??year,
       onFieldSubmitted:(_) async =>refresh(),
     ),
@@ -547,17 +548,17 @@ class _ReportsPageState extends State<ReportsPage> {
       child:Column(
         crossAxisAlignment:CrossAxisAlignment.start,
         children:[
-          const Text('Every Product — Sold Quantity',style:TextStyle(fontSize:18,fontWeight:FontWeight.w900)),
-          _tableDownload('Sold Products',rows,const {'name':'Product','sold_qty':'Sold Qty','net_sales':'Net Sales','stock':'Current Stock'}),
+          Text(posText('Every Product — Sold Quantity'),style:TextStyle(fontSize:18,fontWeight:FontWeight.w900)),
+          _tableDownload('Sold Products',rows,{'name':posText('Product'),'sold_qty':posText('Sold Qty'),'net_sales':posText('Net Sales'),'stock':posText('Current Stock')}),
           const SizedBox(height:8),
           SingleChildScrollView(
             scrollDirection:Axis.horizontal,
             child:DataTable(
-              columns:const [
-                DataColumn(label:Text('Product')),
-                DataColumn(label:Text('Sold Qty'),numeric:true),
-                DataColumn(label:Text('Net Sales'),numeric:true),
-                DataColumn(label:Text('Current Stock'),numeric:true),
+              columns:[
+                DataColumn(label:Text(posText('Product'))),
+                DataColumn(label:Text(posText('Sold Qty')),numeric:true),
+                DataColumn(label:Text(posText('Net Sales')),numeric:true),
+                DataColumn(label:Text(posText('Current Stock')),numeric:true),
               ],
               rows:[
                 for(final x in rows)
@@ -581,13 +582,13 @@ class _ReportsPageState extends State<ReportsPage> {
       child:Column(
         crossAxisAlignment:CrossAxisAlignment.start,
         children:[
-          const Text('Expense Report',style:TextStyle(fontSize:18,fontWeight:FontWeight.w900)),
-          _tableDownload('Expenses',rows,const {'category':'Category','amount':'Amount'}),
+          Text(posText('Expense Report'),style:TextStyle(fontSize:18,fontWeight:FontWeight.w900)),
+          _tableDownload('Expenses',rows,{'category':posText('Category'),'amount':posText('Amount')}),
           const SizedBox(height:8),
           for(final x in rows)
             ListTile(
               dense:true,
-              title:Text(x['category'].toString()),
+              title:Text(posText(x['category'].toString())),
               trailing:Text(_m(x['amount']),style:const TextStyle(fontWeight:FontWeight.w900)),
             ),
         ],
@@ -601,8 +602,8 @@ class _ReportsPageState extends State<ReportsPage> {
       child:Column(
         crossAxisAlignment:CrossAxisAlignment.start,
         children:[
-          const Text('Salesman Loan Report',style:TextStyle(fontSize:18,fontWeight:FontWeight.w900)),
-          _tableDownload('Salesman Loans',rows,const {'name':'Salesman','balance':'Balance'}),
+          Text(posText('Salesman Loan Report'),style:TextStyle(fontSize:18,fontWeight:FontWeight.w900)),
+          _tableDownload('Salesman Loans',rows,{'name':posText('Salesman'),'balance':posText('Balance')}),
           const SizedBox(height:8),
           for(final x in rows)
             ListTile(

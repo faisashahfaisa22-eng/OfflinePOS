@@ -1,3 +1,4 @@
+import 'package:qamvio_pos/core/localization/pashto.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/database/app_database.dart';
@@ -45,7 +46,7 @@ class _QuickSearchPageState extends State<QuickSearchPage> {
       out.add({
         'type':'Product',
         'title':x['name'],
-        'meta':'Stock ${_money(x['stock'])} • Price ${_money(x['price'])}',
+        'meta':posText('Stock @0 • Price @1', [_money(x['stock']), _money(x['price'])]),
       });
     }
 
@@ -58,7 +59,7 @@ class _QuickSearchPageState extends State<QuickSearchPage> {
       out.add({
         'type':'Customer',
         'title':x['name'],
-        'meta':'${x['phone']??''} • Balance ${_money(x['balance'])}',
+        'meta':posText('@0 • Balance @1', [x['phone']??'', _money(x['balance'])]),
       });
     }
 
@@ -70,7 +71,7 @@ class _QuickSearchPageState extends State<QuickSearchPage> {
       out.add({
         'type':'Supplier',
         'title':x['name'],
-        'meta':'${x['phone']??''} • Balance ${_money(x['balance'])}',
+        'meta':posText('@0 • Balance @1', [x['phone']??'', _money(x['balance'])]),
       });
     }
 
@@ -98,8 +99,7 @@ class _QuickSearchPageState extends State<QuickSearchPage> {
       out.add({
         'type':'Invoice',
         'title':x['invoice_no'],
-        'meta':'${x['business_date']??''} • ${x['customer_name']??'Walk-in'} • '
-          'Total ${_money(x['total'])} • Due ${_money(x['due'])}',
+        'meta':posText('@0 • @1 • Total @2 • Due @3', [x['business_date']??'', x['customer_name']??posText('Walk-in'), _money(x['total']), _money(x['due'])]),
       });
     }
 
@@ -112,13 +112,13 @@ class _QuickSearchPageState extends State<QuickSearchPage> {
 
   @override
   Widget build(BuildContext context)=>Scaffold(
-    appBar:AppBar(title:const Text('Quick Search')),
+    appBar:AppBar(title:Text(posText('Quick Search'))),
     body:ListView(
       padding:QamvioUi.pagePadding,
       children:[
-        const QamvioPageIntro(
-          title:'Quick Search',
-          subtitle:'Search products, invoices, customers, suppliers and salesmen.',
+        QamvioPageIntro(
+          title:posText('Quick Search'),
+          subtitle:posText('Search products, invoices, customers, suppliers and salesmen.'),
           icon:Icons.manage_search_rounded,
         ),
         const SizedBox(height:16),
@@ -128,8 +128,8 @@ class _QuickSearchPageState extends State<QuickSearchPage> {
           textInputAction:TextInputAction.search,
           onSubmitted:(_)=>search(),
           decoration:InputDecoration(
-            labelText:'Search',
-            hintText:'Name, phone, barcode, SKU or invoice',
+            labelText:posText('Search'),
+            hintText:posText('Name, phone, barcode, SKU or invoice'),
             prefixIcon:const Icon(Icons.search_rounded),
             suffixIcon:busy
               ?const Padding(
@@ -148,10 +148,10 @@ class _QuickSearchPageState extends State<QuickSearchPage> {
         ),
         const SizedBox(height:16),
         if(results.isEmpty&&!busy)
-          const QamvioEmptyState(
+          QamvioEmptyState(
             icon:Icons.search_rounded,
-            title:'Search business records',
-            subtitle:'Matching records from the main v15 business sections appear here.',
+            title:posText('Search business records'),
+            subtitle:posText('Matching records from the main v15 business sections appear here.'),
           )
         else
           ...results.map((x)=>Card(
@@ -159,7 +159,7 @@ class _QuickSearchPageState extends State<QuickSearchPage> {
             child:ListTile(
               leading:CircleAvatar(
                 child:Text(
-                  x['type'].toString().characters.first,
+                  posText(x['type'].toString()).characters.first,
                   style:const TextStyle(fontWeight:FontWeight.w900),
                 ),
               ),
@@ -175,7 +175,7 @@ class _QuickSearchPageState extends State<QuickSearchPage> {
                   borderRadius:BorderRadius.circular(999),
                 ),
                 child:Text(
-                  x['type'].toString(),
+                  posText(x['type'].toString()),
                   style:const TextStyle(fontSize:10,fontWeight:FontWeight.w800),
                 ),
               ),
@@ -235,14 +235,14 @@ class _StockPageState extends State<StockPage> {
     if(!LocalAuthService.instance.canAdjustStock) return;
     if(productId.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content:Text('Select product.')),
+        SnackBar(content:Text(posText('Select product.'))),
       );
       return;
     }
     final value=double.tryParse(qty.text.trim())??0;
     if(value==0) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content:Text('Adjustment Qty cannot be zero.')),
+        SnackBar(content:Text(posText('Adjustment Qty cannot be zero.'))),
       );
       return;
     }
@@ -260,7 +260,7 @@ class _StockPageState extends State<StockPage> {
 
   @override
   Widget build(BuildContext context)=>Scaffold(
-    appBar:AppBar(title:const Text('Stock')),
+    appBar:AppBar(title:Text(posText('Stock'))),
     body:FutureBuilder<List<Map<String,Object?>>>(
       future:future,
       builder:(context,snapshot) {
@@ -285,7 +285,7 @@ class _StockPageState extends State<StockPage> {
                           width:240,
                           child:DropdownButtonFormField<String>(
                             initialValue:productId,
-                            decoration:const InputDecoration(labelText:'Product'),
+                            decoration:InputDecoration(labelText:posText('Product')),
                             items:[
                               for(final p in products)
                                 DropdownMenuItem(value:p['id'].toString(),child:Text(p['name'].toString())),
@@ -298,19 +298,19 @@ class _StockPageState extends State<StockPage> {
                           child:TextField(
                             controller:qty,
                             keyboardType:const TextInputType.numberWithOptions(decimal:true,signed:true),
-                            decoration:const InputDecoration(labelText:'Adjustment Qty (+/-)'),
+                            decoration:InputDecoration(labelText:posText('Adjustment Qty (+/-)')),
                           ),
                         ),
                         SizedBox(
                           width:260,
                           child:TextField(
                             controller:note,
-                            decoration:const InputDecoration(labelText:'Note'),
+                            decoration:InputDecoration(labelText:posText('Note')),
                           ),
                         ),
                         FilledButton(
                           onPressed:addAdjustment,
-                          child:const Text('Save Adjustment'),
+                          child:Text(posText('Save Adjustment')),
                         ),
                       ],
                     ),
@@ -321,17 +321,17 @@ class _StockPageState extends State<StockPage> {
                 child:SingleChildScrollView(
                   scrollDirection:Axis.horizontal,
                   child:DataTable(
-                    columns:const [
-                      DataColumn(label:Text('Product')),
-                      DataColumn(label:Text('Opening'),numeric:true),
-                      DataColumn(label:Text('Purchased'),numeric:true),
-                      DataColumn(label:Text('Sold'),numeric:true),
-                      DataColumn(label:Text('Adjust'),numeric:true),
-                      DataColumn(label:Text('Current'),numeric:true),
-                      DataColumn(label:Text('Reorder'),numeric:true),
-                      DataColumn(label:Text('Status')),
-                      DataColumn(label:Text('Cost'),numeric:true),
-                      DataColumn(label:Text('Stock Value'),numeric:true),
+                    columns:[
+                      DataColumn(label:Text(posText('Product'))),
+                      DataColumn(label:Text(posText('Opening')),numeric:true),
+                      DataColumn(label:Text(posText('Purchased')),numeric:true),
+                      DataColumn(label:Text(posText('Sold')),numeric:true),
+                      DataColumn(label:Text(posText('Adjust')),numeric:true),
+                      DataColumn(label:Text(posText('Current')),numeric:true),
+                      DataColumn(label:Text(posText('Reorder')),numeric:true),
+                      DataColumn(label:Text(posText('Status'))),
+                      DataColumn(label:Text(posText('Cost')),numeric:true),
+                      DataColumn(label:Text(posText('Stock Value')),numeric:true),
                     ],
                     rows:[
                       for(final x in rows)
@@ -344,7 +344,7 @@ class _StockPageState extends State<StockPage> {
                           DataCell(Text(_money(x['stock']),style:const TextStyle(fontWeight:FontWeight.w900))),
                           DataCell(Text(_money(x['reorder_level']))),
                           DataCell(Text(
-                            _n(x['stock'])<=_n(x['reorder_level'])?'LOW':'OK',
+                            _n(x['stock'])<=_n(x['reorder_level'])?posText('LOW'):posText('OK'),
                             style:TextStyle(
                               fontWeight:FontWeight.w900,
                               color:_n(x['stock'])<=_n(x['reorder_level'])?QamvioUi.danger:QamvioUi.success,
@@ -403,10 +403,10 @@ class _StockLedgerPageState extends State<StockLedgerPage> {
     final p=products.firstWhere((x)=>x['id'].toString()==productId);
     final out=<Map<String,Object?>>[
       {
-        'date':'Opening',
-        'type':'Opening Stock',
+        'date':posText('Opening'),
+        'type':posText('Opening Stock'),
         'qty':_n(p['opening_qty']),
-        'note':'Opening quantity',
+        'note':posText('Opening quantity'),
       }
     ];
     final purchases=await db.rawQuery(
@@ -418,9 +418,9 @@ class _StockLedgerPageState extends State<StockLedgerPage> {
     for(final x in purchases) {
       out.add({
         'date':x['date']??'',
-        'type':'Purchase',
+        'type':posText('Purchase'),
         'qty':_n(x['qty']),
-        'note':'Invoice ${x['invoice_no']??''}',
+        'note':posText('Invoice @0', [x['invoice_no']??'']),
       });
     }
     final adjustments=await db.rawQuery(
@@ -431,7 +431,7 @@ class _StockLedgerPageState extends State<StockLedgerPage> {
     for(final x in adjustments) {
       out.add({
         'date':x['date']??'',
-        'type':'Adjustment',
+        'type':posText('Adjustment'),
         'qty':_n(x['qty']),
         'note':x['note']??'',
       });
@@ -445,9 +445,9 @@ class _StockLedgerPageState extends State<StockLedgerPage> {
     for(final x in sales) {
       out.add({
         'date':x['date']??'',
-        'type':'Sale',
+        'type':posText('Sale'),
         'qty':-_n(x['qty']),
-        'note':'Invoice ${x['invoice_no']??''}',
+        'note':posText('Invoice @0', [x['invoice_no']??'']),
       });
     }
     out.sort((a,b)=>a['date'].toString().compareTo(b['date'].toString()));
@@ -465,27 +465,27 @@ class _StockLedgerPageState extends State<StockLedgerPage> {
 
   @override
   Widget build(BuildContext context)=>Scaffold(
-    appBar:AppBar(title:const Text('Stock Ledger')),
+    appBar:AppBar(title:Text(posText('Stock Ledger'))),
     body:ListView(
       padding:QamvioUi.pagePadding,
       children:[
-        const QamvioPageIntro(
+        QamvioPageIntro(
           title:'',
-          subtitle:'Opening, purchases, adjustments and sales movement by product.',
+          subtitle:posText('Opening, purchases, adjustments and sales movement by product.'),
           icon:Icons.format_list_numbered_rounded,
         ),
         const SizedBox(height:16),
         if(products.isEmpty)
-          const QamvioEmptyState(
+          QamvioEmptyState(
             icon:Icons.inventory_2_outlined,
-            title:'No products',
-            subtitle:'Add products first.',
+            title:posText('No products'),
+            subtitle:posText('Add products first.'),
           )
         else ...[
           DropdownButtonFormField<String>(
             initialValue:productId,
-            decoration:const InputDecoration(
-              labelText:'Product',
+            decoration:InputDecoration(
+              labelText:posText('Product'),
               prefixIcon:Icon(Icons.inventory_2_outlined),
             ),
             items:[
@@ -508,18 +508,18 @@ class _StockLedgerPageState extends State<StockLedgerPage> {
               child:SingleChildScrollView(
                 scrollDirection:Axis.horizontal,
                 child:DataTable(
-                  columns:const [
-                    DataColumn(label:Text('Date')),
-                    DataColumn(label:Text('Type')),
-                    DataColumn(label:Text('Qty'),numeric:true),
-                    DataColumn(label:Text('Balance'),numeric:true),
-                    DataColumn(label:Text('Note')),
+                  columns:[
+                    DataColumn(label:Text(posText('Date'))),
+                    DataColumn(label:Text(posText('Type'))),
+                    DataColumn(label:Text(posText('Qty')),numeric:true),
+                    DataColumn(label:Text(posText('Balance')),numeric:true),
+                    DataColumn(label:Text(posText('Note'))),
                   ],
                   rows:[
                     for(final x in rows)
                       DataRow(cells:[
                         DataCell(Text(x['date'].toString())),
-                        DataCell(Text(x['type'].toString())),
+                        DataCell(Text(posText(x['type'].toString()))),
                         DataCell(Text(
                           _money(x['qty']),
                           style:TextStyle(
@@ -567,7 +567,7 @@ class _DiscountReportPageState extends State<DiscountReportPage> {
 
   @override
   Widget build(BuildContext context)=>Scaffold(
-    appBar:AppBar(title:const Text('Discount Report')),
+    appBar:AppBar(title:Text(posText('Discount Report'))),
     body:FutureBuilder<List<Map<String,Object?>>>(
       future:future,
       builder:(context,snapshot) {
@@ -577,13 +577,13 @@ class _DiscountReportPageState extends State<DiscountReportPage> {
         return ListView(
           padding:QamvioUi.pagePadding,
           children:[
-            const Text('Discount Report',style:TextStyle(fontSize:26,fontWeight:FontWeight.w900)),
+            Text(posText('Discount Report'),style:TextStyle(fontSize:26,fontWeight:FontWeight.w900)),
             const SizedBox(height:10),
             Row(
               children:[
                 Expanded(
                   child:QamvioStatCard(
-                    label:'Total Discount',
+                    label:posText('Total Discount'),
                     value:_money(total),
                     icon:Icons.discount_rounded,
                   ),
@@ -591,7 +591,7 @@ class _DiscountReportPageState extends State<DiscountReportPage> {
                 const SizedBox(width:8),
                 Expanded(
                   child:QamvioStatCard(
-                    label:'Discounted Line Items',
+                    label:posText('Discounted Line Items'),
                     value:rows.length.toString(),
                     icon:Icons.format_list_numbered_rounded,
                   ),
@@ -603,12 +603,12 @@ class _DiscountReportPageState extends State<DiscountReportPage> {
               child:SingleChildScrollView(
                 scrollDirection:Axis.horizontal,
                 child:DataTable(
-                  columns:const [
-                    DataColumn(label:Text('Date')),
-                    DataColumn(label:Text('Invoice')),
-                    DataColumn(label:Text('Product')),
-                    DataColumn(label:Text('Qty'),numeric:true),
-                    DataColumn(label:Text('Discount'),numeric:true),
+                  columns:[
+                    DataColumn(label:Text(posText('Date'))),
+                    DataColumn(label:Text(posText('Invoice'))),
+                    DataColumn(label:Text(posText('Product'))),
+                    DataColumn(label:Text(posText('Qty')),numeric:true),
+                    DataColumn(label:Text(posText('Discount')),numeric:true),
                   ],
                   rows:[
                     for(final x in rows)

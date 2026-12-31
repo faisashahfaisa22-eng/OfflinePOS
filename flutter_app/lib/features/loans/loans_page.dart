@@ -1,3 +1,4 @@
+import 'package:qamvio_pos/core/localization/pashto.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/database/app_database.dart';
@@ -64,7 +65,7 @@ class _LoansPageState extends State<LoansPage> {
     if(parties.isEmpty) {
       if(mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content:Text('Add a $partyLabel first.')),
+          SnackBar(content:Text(posText('Add a @0 first.', [partyLabel]))),
         );
       }
       return;
@@ -98,7 +99,7 @@ class _LoansPageState extends State<LoansPage> {
                   ),
                 ),
                 const SizedBox(height:4),
-                Text('Record a ledger transaction for this $partyLabel account.'),
+                Text(posText('Record a ledger transaction for this @0 account.', [partyLabel])),
                 const SizedBox(height:18),
                 DropdownButtonFormField<String>(
                   initialValue:partyId,
@@ -117,8 +118,8 @@ class _LoansPageState extends State<LoansPage> {
                 const SizedBox(height:10),
                 DropdownButtonFormField<String>(
                   initialValue:type,
-                  decoration:const InputDecoration(
-                    labelText:'Transaction type',
+                  decoration:InputDecoration(
+                    labelText:posText('Transaction type'),
                     prefixIcon:Icon(Icons.swap_vert_rounded),
                   ),
                   items:typeItems,
@@ -129,16 +130,16 @@ class _LoansPageState extends State<LoansPage> {
                   controller:amount,
                   autofocus:true,
                   keyboardType:const TextInputType.numberWithOptions(decimal:true),
-                  decoration:const InputDecoration(
-                    labelText:'Amount',
+                  decoration:InputDecoration(
+                    labelText:posText('Amount'),
                     prefixIcon:Icon(Icons.payments_outlined),
                   ),
                 ),
                 const SizedBox(height:10),
                 TextField(
                   controller:note,
-                  decoration:const InputDecoration(
-                    labelText:'Note',
+                  decoration:InputDecoration(
+                    labelText:posText('Note'),
                     prefixIcon:Icon(Icons.notes_rounded),
                   ),
                 ),
@@ -146,12 +147,12 @@ class _LoansPageState extends State<LoansPage> {
                 FilledButton.icon(
                   onPressed:()=>Navigator.pop(sheetContext,true),
                   icon:const Icon(Icons.save_outlined),
-                  label:const Text('Save Transaction'),
+                  label:Text(posText('Save Transaction')),
                 ),
                 const SizedBox(height:8),
                 TextButton(
                   onPressed:()=>Navigator.pop(sheetContext,false),
-                  child:const Text('Cancel'),
+                  child:Text(posText('Cancel')),
                 ),
               ],
             ),
@@ -167,7 +168,7 @@ class _LoansPageState extends State<LoansPage> {
         await load();
       } else if(mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content:Text('Amount must be greater than zero.')),
+          SnackBar(content:Text(posText('Amount must be greater than zero.'))),
         );
       }
     }
@@ -180,13 +181,13 @@ class _LoansPageState extends State<LoansPage> {
     final db=await AppDatabase.instance.database;
     final parties=await db.query('customers',orderBy:'name COLLATE NOCASE');
     await _entryDialog(
-      title:'Customer Loan / Payment',
+      title:posText('Customer Loan / Payment'),
       parties:parties,
       initialType:'loan',
-      partyLabel:'Customer',
-      typeItems:const [
-        DropdownMenuItem(value:'loan',child:Text('Loan / Give credit')),
-        DropdownMenuItem(value:'payment',child:Text('Payment received')),
+      partyLabel:posText('Customer'),
+      typeItems:[
+        DropdownMenuItem(value:'loan',child:Text(posText('Loan / Give credit'))),
+        DropdownMenuItem(value:'payment',child:Text(posText('Payment received'))),
       ],
       save:(partyId,amount,type,note)=>AppDatabase.instance.saveCustomerLoan(
         id:DateTime.now().microsecondsSinceEpoch.toString(),
@@ -208,13 +209,13 @@ class _LoansPageState extends State<LoansPage> {
       ];
     }
     await _entryDialog(
-      title:'Salesman Loan / Payment',
+      title:posText('Salesman Loan / Payment'),
       parties:parties,
       initialType:'loan',
-      partyLabel:'Salesman',
-      typeItems:const [
-        DropdownMenuItem(value:'loan',child:Text('Loan given to salesman')),
-        DropdownMenuItem(value:'payment',child:Text('Payment received from salesman')),
+      partyLabel:posText('Salesman'),
+      typeItems:[
+        DropdownMenuItem(value:'loan',child:Text(posText('Loan given to salesman'))),
+        DropdownMenuItem(value:'payment',child:Text(posText('Payment received from salesman'))),
       ],
       save:(partyId,amount,type,note)=>AppDatabase.instance.saveSalesmanLoan(
         id:DateTime.now().microsecondsSinceEpoch.toString(),
@@ -236,13 +237,13 @@ class _LoansPageState extends State<LoansPage> {
       ];
     }
     await _entryDialog(
-      title:'Supplier Payment / Receipt',
+      title:posText('Supplier Payment / Receipt'),
       parties:parties,
       initialType:'payment',
-      partyLabel:'Supplier',
-      typeItems:const [
-        DropdownMenuItem(value:'payment',child:Text('Paid to supplier')),
-        DropdownMenuItem(value:'received',child:Text('Received from supplier')),
+      partyLabel:posText('Supplier'),
+      typeItems:[
+        DropdownMenuItem(value:'payment',child:Text(posText('Paid to supplier'))),
+        DropdownMenuItem(value:'received',child:Text(posText('Received from supplier'))),
       ],
       save:(partyId,amount,type,note)=>AppDatabase.instance.saveSupplierTransaction(
         id:DateTime.now().microsecondsSinceEpoch.toString(),
@@ -273,14 +274,12 @@ class _LoansPageState extends State<LoansPage> {
         child:Column(
           children:[
             ListTile(
-              title:Text('${salesman['name']} — Ledger'),
+              title:Text(posText('@0 — Ledger', [salesman['name']])),
               subtitle:Text(
-                'Invoice due: ${WhatsAppShare.money(invoiceDue)} • '
-                'Manual loan: ${WhatsAppShare.money(manual)} • '
-                'Total: ${WhatsAppShare.money(invoiceDue+manual)}',
+                posText('Invoice due: @0 • Manual loan: @1 • Total: @2', [WhatsAppShare.money(invoiceDue), WhatsAppShare.money(manual), WhatsAppShare.money(invoiceDue+manual)]),
               ),
               trailing:IconButton(
-                tooltip:'Close',
+                tooltip:posText('Close'),
                 onPressed:()=>Navigator.pop(sheetContext),
                 icon:const Icon(Icons.close),
               ),
@@ -288,7 +287,7 @@ class _LoansPageState extends State<LoansPage> {
             const Divider(height:1),
             Expanded(
               child:rows.isEmpty
-                ?const Center(child:Text('No salesman loan transactions.'))
+                ?Center(child:Text(posText('No salesman loan transactions.')))
                 :ListView.separated(
                     itemCount:rows.length,
                     separatorBuilder:(_,__)=>const Divider(height:1),
@@ -297,7 +296,7 @@ class _LoansPageState extends State<LoansPage> {
                       final payment=x['type']=='payment';
                       return ListTile(
                         leading:Icon(payment?Icons.south_west:Icons.north_east),
-                        title:Text(payment?'Payment received':'Loan given'),
+                        title:Text(payment?posText('Payment received'):posText('Loan given')),
                         subtitle:Text(
                           '${x['created_at']??''}\n${x['note']??''}',
                         ),
@@ -332,12 +331,12 @@ class _LoansPageState extends State<LoansPage> {
         child:Column(
           children:[
             ListTile(
-              title:Text('${supplier['name']} — Supplier Ledger'),
+              title:Text(posText('@0 — Supplier Ledger', [supplier['name']])),
               subtitle:Text(
-                'Current payable balance: ${WhatsAppShare.money(supplier['balance'])}',
+                posText('Current payable balance: @0', [WhatsAppShare.money(supplier['balance'])]),
               ),
               trailing:IconButton(
-                tooltip:'Close',
+                tooltip:posText('Close'),
                 onPressed:()=>Navigator.pop(sheetContext),
                 icon:const Icon(Icons.close),
               ),
@@ -345,7 +344,7 @@ class _LoansPageState extends State<LoansPage> {
             const Divider(height:1),
             Expanded(
               child:rows.isEmpty
-                ?const Center(child:Text('No supplier payment transactions.'))
+                ?Center(child:Text(posText('No supplier payment transactions.')))
                 :ListView.separated(
                     itemCount:rows.length,
                     separatorBuilder:(_,__)=>const Divider(height:1),
@@ -354,7 +353,7 @@ class _LoansPageState extends State<LoansPage> {
                       final paid=x['type']=='payment';
                       return ListTile(
                         leading:Icon(paid?Icons.north_east:Icons.south_west),
-                        title:Text(paid?'Paid to supplier':'Received from supplier'),
+                        title:Text(paid?posText('Paid to supplier'):posText('Received from supplier')),
                         subtitle:Text(
                           '${x['created_at']??''}\n${x['note']??''}',
                         ),
@@ -378,7 +377,7 @@ class _LoansPageState extends State<LoansPage> {
     } catch(e) {
       if(!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content:Text('WhatsApp: $e')),
+        SnackBar(content:Text(posText('WhatsApp: @0', [posError(e)]))),
       );
     }
   }
@@ -401,12 +400,12 @@ class _LoansPageState extends State<LoansPage> {
   Widget customerTab()=>ListView(
     padding:const EdgeInsets.fromLTRB(16,0,16,96),
     children:[
-      _addButton(label:'Add Customer Loan / Payment',onPressed:addCustomerLoan),
+      _addButton(label:posText('Add Customer Loan / Payment'),onPressed:addCustomerLoan),
       if(customerRows.isEmpty)
-        const QamvioEmptyState(
+        QamvioEmptyState(
           icon:Icons.person_outline_rounded,
-          title:'No customer loan transactions',
-          subtitle:'Loan and payment entries will appear here.',
+          title:posText('No customer loan transactions'),
+          subtitle:posText('Loan and payment entries will appear here.'),
         )
       else
         ...customerRows.map((x)=>Padding(
@@ -439,7 +438,7 @@ class _LoansPageState extends State<LoansPage> {
                         ),
                         const SizedBox(height:3),
                         Text(
-                          '${x['type']??''} • ${x['note']??''}',
+                          '${posText(x['type']?.toString()??'')} • ${x['note']??''}',
                           maxLines:1,
                           overflow:TextOverflow.ellipsis,
                           style:Theme.of(context).textTheme.bodySmall?.copyWith(
@@ -472,14 +471,14 @@ class _LoansPageState extends State<LoansPage> {
     padding:const EdgeInsets.fromLTRB(16,0,16,96),
     children:[
       _addButton(
-        label:'Add Salesman Loan / Payment',
+        label:posText('Add Salesman Loan / Payment'),
         onPressed:()=>addSalesmanLoan(),
       ),
       if(salesmen.isEmpty)
-        const QamvioEmptyState(
+        QamvioEmptyState(
           icon:Icons.badge_outlined,
-          title:'No salesmen found',
-          subtitle:'Add salesmen before recording salesman loans or payments.',
+          title:posText('No salesmen found'),
+          subtitle:posText('Add salesmen before recording salesman loans or payments.'),
         )
       else
         ...salesmen.map((x) {
@@ -544,8 +543,8 @@ class _LoansPageState extends State<LoansPage> {
                         spacing:8,
                         runSpacing:8,
                         children:[
-                          QamvioAmountPill(label:'Invoice due',amount:invoiceDue),
-                          QamvioAmountPill(label:'Manual loan',amount:manual),
+                          QamvioAmountPill(label:posText('Invoice due'),amount:invoiceDue),
+                          QamvioAmountPill(label:posText('Manual loan'),amount:manual),
                         ],
                       ),
                       const Divider(height:22),
@@ -555,7 +554,7 @@ class _LoansPageState extends State<LoansPage> {
                             child:OutlinedButton.icon(
                               onPressed:()=>addSalesmanLoan(x['id'].toString()),
                               icon:const Icon(Icons.add_card_rounded),
-                              label:const Text('Transaction'),
+                              label:Text(posText('Transaction')),
                             ),
                           ),
                           const SizedBox(width:10),
@@ -565,7 +564,7 @@ class _LoansPageState extends State<LoansPage> {
                                 ()=>WhatsAppShare.shareSalesmanCredit(x),
                               ),
                               icon:const Icon(Icons.chat_rounded),
-                              label:const Text('WhatsApp'),
+                              label:Text(posText('WhatsApp')),
                             ),
                           ),
                         ],
@@ -584,14 +583,14 @@ class _LoansPageState extends State<LoansPage> {
     padding:const EdgeInsets.fromLTRB(16,0,16,96),
     children:[
       _addButton(
-        label:'Add Supplier Payment / Receipt',
+        label:posText('Add Supplier Payment / Receipt'),
         onPressed:()=>addSupplierTransaction(),
       ),
       if(suppliers.isEmpty)
-        const QamvioEmptyState(
+        QamvioEmptyState(
           icon:Icons.local_shipping_outlined,
-          title:'No suppliers found',
-          subtitle:'Add suppliers before recording payment transactions.',
+          title:posText('No suppliers found'),
+          subtitle:posText('Add suppliers before recording payment transactions.'),
         )
       else
         ...suppliers.map((x)=>Padding(
@@ -648,8 +647,8 @@ class _LoansPageState extends State<LoansPage> {
                                 color:Theme.of(context).colorScheme.primary,
                               ),
                             ),
-                            const Text(
-                              'Payable',
+                            Text(
+                              posText('Payable'),
                               style:TextStyle(fontSize:11,color:Color(0xFF667085)),
                             ),
                           ],
@@ -663,7 +662,7 @@ class _LoansPageState extends State<LoansPage> {
                           child:OutlinedButton.icon(
                             onPressed:()=>addSupplierTransaction(x['id'].toString()),
                             icon:const Icon(Icons.payments_outlined),
-                            label:const Text('Payment'),
+                            label:Text(posText('Payment')),
                           ),
                         ),
                         const SizedBox(width:10),
@@ -673,7 +672,7 @@ class _LoansPageState extends State<LoansPage> {
                               ()=>WhatsAppShare.shareSupplierCredit(x),
                             ),
                             icon:const Icon(Icons.chat_rounded),
-                            label:const Text('WhatsApp'),
+                            label:Text(posText('WhatsApp')),
                           ),
                         ),
                       ],
@@ -691,16 +690,16 @@ class _LoansPageState extends State<LoansPage> {
   Widget build(BuildContext context)=>DefaultTabController(
     length:3,
     child:Scaffold(
-      appBar:AppBar(title:const Text('Loans / Credit')),
+      appBar:AppBar(title:Text(posText('Loans / Credit'))),
       body:loading
         ?const Center(child:CircularProgressIndicator())
         :Column(
           children:[
-            const Padding(
+            Padding(
               padding:EdgeInsets.fromLTRB(16,6,16,12),
               child:QamvioPageIntro(
-                title:'Loans & Credit',
-                subtitle:'Customer loans, salesman outstanding balances and supplier payments.',
+                title:posText('Loans & Credit'),
+                subtitle:posText('Customer loans, salesman outstanding balances and supplier payments.'),
                 icon:Icons.account_balance_wallet_rounded,
               ),
             ),
@@ -712,12 +711,12 @@ class _LoansPageState extends State<LoansPage> {
                   borderRadius:BorderRadius.circular(16),
                   border:Border.all(color:const Color(0xFFE7ECF3)),
                 ),
-                child:const TabBar(
+                child:TabBar(
                   dividerColor:Colors.transparent,
                   tabs:[
-                    Tab(text:'Customer'),
-                    Tab(text:'Salesman'),
-                    Tab(text:'Supplier'),
+                    Tab(text:posText('Customer')),
+                    Tab(text:posText('Salesman')),
+                    Tab(text:posText('Supplier')),
                   ],
                 ),
               ),

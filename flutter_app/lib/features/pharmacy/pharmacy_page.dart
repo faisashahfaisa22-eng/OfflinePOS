@@ -1,3 +1,4 @@
+import 'package:qamvio_pos/core/localization/pashto.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/database/app_database.dart';
@@ -87,35 +88,35 @@ class _PharmacyPageState extends State<PharmacyPage> {
             crossAxisAlignment:CrossAxisAlignment.stretch,
             children:[
               Text(
-                'Add Medicine',
+                posText('Add Medicine'),
                 style:Theme.of(sheetContext).textTheme.headlineSmall?.copyWith(
                   fontWeight:FontWeight.w900,
                 ),
               ),
               const SizedBox(height:4),
-              const Text('Record medicine stock, batch and expiry information.'),
+              Text(posText('Record medicine stock, batch and expiry information.')),
               const SizedBox(height:18),
               TextField(
                 controller:name,
                 autofocus:true,
-                decoration:const InputDecoration(
-                  labelText:'Medicine name',
+                decoration:InputDecoration(
+                  labelText:posText('Medicine name'),
                   prefixIcon:Icon(Icons.medication_outlined),
                 ),
               ),
               const SizedBox(height:10),
               TextField(
                 controller:batch,
-                decoration:const InputDecoration(
-                  labelText:'Batch number',
+                decoration:InputDecoration(
+                  labelText:posText('Batch number'),
                   prefixIcon:Icon(Icons.numbers_rounded),
                 ),
               ),
               const SizedBox(height:10),
               TextField(
                 controller:expiry,
-                decoration:const InputDecoration(
-                  labelText:'Expiry date',
+                decoration:InputDecoration(
+                  labelText:posText('Expiry date'),
                   hintText:'YYYY-MM-DD',
                   prefixIcon:Icon(Icons.event_outlined),
                 ),
@@ -127,7 +128,7 @@ class _PharmacyPageState extends State<PharmacyPage> {
                     child:TextField(
                       controller:price,
                       keyboardType:const TextInputType.numberWithOptions(decimal:true),
-                      decoration:const InputDecoration(labelText:'Sale price'),
+                      decoration:InputDecoration(labelText:posText('Sale price')),
                     ),
                   ),
                   const SizedBox(width:10),
@@ -135,7 +136,7 @@ class _PharmacyPageState extends State<PharmacyPage> {
                     child:TextField(
                       controller:stock,
                       keyboardType:const TextInputType.numberWithOptions(decimal:true),
-                      decoration:const InputDecoration(labelText:'Stock'),
+                      decoration:InputDecoration(labelText:posText('Stock')),
                     ),
                   ),
                 ],
@@ -144,12 +145,12 @@ class _PharmacyPageState extends State<PharmacyPage> {
               FilledButton.icon(
                 onPressed:()=>Navigator.pop(sheetContext,true),
                 icon:const Icon(Icons.save_outlined),
-                label:const Text('Save Medicine'),
+                label:Text(posText('Save Medicine')),
               ),
               const SizedBox(height:8),
               TextButton(
                 onPressed:()=>Navigator.pop(sheetContext,false),
-                child:const Text('Cancel'),
+                child:Text(posText('Cancel')),
               ),
             ],
           ),
@@ -178,11 +179,11 @@ class _PharmacyPageState extends State<PharmacyPage> {
 
   @override
   Widget build(BuildContext context)=>Scaffold(
-    appBar:AppBar(title:const Text('Pharmacy')),
+    appBar:AppBar(title:Text(posText('Pharmacy'))),
     floatingActionButton:FloatingActionButton.extended(
       onPressed:add,
       icon:const Icon(Icons.add_rounded),
-      label:const Text('Add Medicine'),
+      label:Text(posText('Add Medicine')),
     ),
     body:loading
       ?const Center(child:CircularProgressIndicator())
@@ -192,9 +193,9 @@ class _PharmacyPageState extends State<PharmacyPage> {
           physics:const AlwaysScrollableScrollPhysics(),
           padding:QamvioUi.pagePadding,
           children:[
-            const QamvioPageIntro(
-              title:'Pharmacy',
-              subtitle:'Medicine stock with batch and expiry visibility.',
+            QamvioPageIntro(
+              title:posText('Pharmacy'),
+              subtitle:posText('Medicine stock with batch and expiry visibility.'),
               icon:Icons.local_pharmacy_rounded,
             ),
             const SizedBox(height:18),
@@ -203,7 +204,7 @@ class _PharmacyPageState extends State<PharmacyPage> {
                 Expanded(
                   child:_summary(
                     context,
-                    'Medicines',
+                    posText('Medicines'),
                     rows.length.toString(),
                     Icons.medication_outlined,
                   ),
@@ -212,7 +213,7 @@ class _PharmacyPageState extends State<PharmacyPage> {
                 Expanded(
                   child:_summary(
                     context,
-                    'Expiring ≤60d',
+                    posText('Expiring ≤60d'),
                     expiringSoon.toString(),
                     Icons.event_busy_outlined,
                   ),
@@ -223,7 +224,7 @@ class _PharmacyPageState extends State<PharmacyPage> {
             TextField(
               controller:search,
               decoration:InputDecoration(
-                hintText:'Search medicine, batch or expiry',
+                hintText:posText('Search medicine, batch or expiry'),
                 prefixIcon:const Icon(Icons.search_rounded),
                 suffixIcon:search.text.isEmpty
                   ?null
@@ -235,17 +236,17 @@ class _PharmacyPageState extends State<PharmacyPage> {
             ),
             const SizedBox(height:18),
             QamvioSectionTitle(
-              'Medicine inventory',
-              subtitle:'${filtered.length} matching medicines',
+              posText('Medicine inventory'),
+              subtitle:posText('@0 matching medicines', [filtered.length]),
             ),
             if(filtered.isEmpty)
               QamvioEmptyState(
                 icon:Icons.medication_outlined,
-                title:rows.isEmpty?'No medicines yet':'No medicine found',
+                title:rows.isEmpty?posText('No medicines yet'):posText('No medicine found'),
                 subtitle:rows.isEmpty
-                  ?'Add medicine stock with batch and expiry information.'
-                  :'Try a different search term.',
-                actionLabel:rows.isEmpty?'Add Medicine':null,
+                  ?posText('Add medicine stock with batch and expiry information.')
+                  :posText('Try a different search term.'),
+                actionLabel:rows.isEmpty?posText('Add Medicine'):null,
                 onAction:rows.isEmpty?add:null,
               )
             else
@@ -312,7 +313,7 @@ class _PharmacyPageState extends State<PharmacyPage> {
     final soon=expiry!=null &&
       !expired &&
       expiry.isBefore(now.add(const Duration(days:60)));
-    final status=expired?'EXPIRED':soon?'EXPIRING SOON':'OK';
+    final status=expired?posText('EXPIRED'):soon?posText('EXPIRING SOON'):posText('OK');
     final statusColor=expired
       ?QamvioUi.danger
       :soon
@@ -343,7 +344,7 @@ class _PharmacyPageState extends State<PharmacyPage> {
                   ),
                   const SizedBox(height:3),
                   Text(
-                    'Batch ${x['batch_no']??'-'} • Expiry ${x['expiry_date']??'-'}',
+                    posText('Batch @0 • Expiry @1', [x['batch_no']??'-', x['expiry_date']??'-']),
                     style:Theme.of(context).textTheme.bodySmall?.copyWith(
                       color:const Color(0xFF667085),
                     ),
@@ -352,7 +353,7 @@ class _PharmacyPageState extends State<PharmacyPage> {
                   Wrap(
                     spacing:8,
                     children:[
-                      QamvioAmountPill(label:'Price',amount:x['price'],strong:true),
+                      QamvioAmountPill(label:posText('Price'),amount:x['price'],strong:true),
                       Container(
                         padding:const EdgeInsets.symmetric(horizontal:9,vertical:6),
                         decoration:BoxDecoration(
@@ -380,7 +381,7 @@ class _PharmacyPageState extends State<PharmacyPage> {
                   QamvioUi.money(x['stock']),
                   style:const TextStyle(fontWeight:FontWeight.w900,fontSize:18),
                 ),
-                const Text('Stock',style:TextStyle(fontSize:11,color:Color(0xFF667085))),
+                Text(posText('Stock'),style:TextStyle(fontSize:11,color:Color(0xFF667085))),
               ],
             ),
           ],

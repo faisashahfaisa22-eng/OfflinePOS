@@ -1,3 +1,4 @@
+import 'package:qamvio_pos/core/localization/pashto.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/migration/legacy_migration_service.dart';
@@ -48,7 +49,7 @@ class _LegacyMigrationGateState extends State<LegacyMigrationGate> {
       });
     } catch(e) {
       if(mounted) {
-        setState(()=>message='Migration failed safely: $e');
+        setState(()=>message=posText('Migration failed safely: @0', [posError(e)]));
       }
     } finally {
       if(mounted) setState(()=>busy=false);
@@ -79,9 +80,9 @@ class _LegacyMigrationGateState extends State<LegacyMigrationGate> {
                   child:Column(
                     crossAxisAlignment:CrossAxisAlignment.stretch,
                     children:[
-                      const QamvioPageIntro(
-                        title:'Legacy Backup Found',
-                        subtitle:'Move your old QAMVIO business data into the new Flutter database safely.',
+                      QamvioPageIntro(
+                        title:posText('Legacy Backup Found'),
+                        subtitle:posText('Move your old QAMVIO business data into the new Flutter database safely.'),
                         icon:Icons.move_to_inbox_rounded,
                       ),
                       const SizedBox(height:18),
@@ -92,14 +93,14 @@ class _LegacyMigrationGateState extends State<LegacyMigrationGate> {
                             crossAxisAlignment:CrossAxisAlignment.stretch,
                             children:[
                               Text(
-                                'Protected migration',
+                                posText('Protected migration'),
                                 style:Theme.of(context).textTheme.titleLarge?.copyWith(
                                   fontWeight:FontWeight.w900,
                                 ),
                               ),
                               const SizedBox(height:6),
                               Text(
-                                'Your old encrypted cloud backup is opened only with the original local QAMVIO password. The Flutter business database must be empty before import.',
+                                posText('Your old encrypted cloud backup is opened only with the original local QAMVIO password. The Flutter business database must be empty before import.'),
                                 style:Theme.of(context).textTheme.bodyMedium?.copyWith(
                                   color:const Color(0xFF667085),
                                   height:1.4,
@@ -109,25 +110,25 @@ class _LegacyMigrationGateState extends State<LegacyMigrationGate> {
                               _safetyRow(
                                 context,
                                 Icons.lock_outline_rounded,
-                                'Encrypted backup remains protected',
+                                posText('Encrypted backup remains protected'),
                               ),
                               const SizedBox(height:10),
                               _safetyRow(
                                 context,
                                 Icons.sync_alt_rounded,
-                                'Import runs in one SQLite transaction',
+                                posText('Import runs in one SQLite transaction'),
                               ),
                               const SizedBox(height:10),
                               _safetyRow(
                                 context,
                                 Icons.fact_check_outlined,
-                                'Row counts are validated before commit',
+                                posText('Row counts are validated before commit'),
                               ),
                               const SizedBox(height:10),
                               _safetyRow(
                                 context,
                                 Icons.cloud_done_outlined,
-                                'Old cloud backup is never deleted or overwritten',
+                                posText('Old cloud backup is never deleted or overwritten'),
                               ),
                             ],
                           ),
@@ -139,8 +140,8 @@ class _LegacyMigrationGateState extends State<LegacyMigrationGate> {
                         obscureText:obscure,
                         enabled:!busy,
                         decoration:InputDecoration(
-                          labelText:'Original local QAMVIO password',
-                          helperText:'This may differ from your cloud account password.',
+                          labelText:posText('Original local QAMVIO password'),
+                          helperText:posText('This may differ from your cloud account password.'),
                           prefixIcon:const Icon(Icons.lock_outline_rounded),
                           suffixIcon:IconButton(
                             onPressed:busy
@@ -166,8 +167,8 @@ class _LegacyMigrationGateState extends State<LegacyMigrationGate> {
                           :const Icon(Icons.shield_outlined),
                         label:Text(
                           busy
-                            ?'Migrating & validating…'
-                            :'Import Legacy Data Safely',
+                            ?posText('Migrating & validating…')
+                            :posText('Import Legacy Data Safely'),
                         ),
                       ),
                       const SizedBox(height:8),
@@ -176,7 +177,7 @@ class _LegacyMigrationGateState extends State<LegacyMigrationGate> {
                           ?null
                           :()=>setState(()=>continueWithoutImport=true),
                         icon:const Icon(Icons.schedule_rounded),
-                        label:const Text('Continue Without Importing Now'),
+                        label:Text(posText('Continue Without Importing Now')),
                       ),
                       if(message.isNotEmpty) ...[
                         const SizedBox(height:16),
@@ -195,7 +196,7 @@ class _LegacyMigrationGateState extends State<LegacyMigrationGate> {
                                     :QamvioUi.brand,
                                 ),
                                 const SizedBox(width:10),
-                                Expanded(child:Text(message)),
+                                Expanded(child:Text(posError(message))),
                               ],
                             ),
                           ),

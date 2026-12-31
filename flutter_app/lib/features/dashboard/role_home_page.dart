@@ -1,3 +1,5 @@
+import '../../core/localization/language_menu.dart';
+import 'package:qamvio_pos/core/localization/pashto.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/security/local_auth_service.dart';
@@ -16,6 +18,7 @@ class RoleHomePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    Localizations.localeOf(context);
     final user = LocalAuthService.instance.current;
 
     // A Salesman login without a linked salesman record would open pages that
@@ -24,49 +27,48 @@ class RoleHomePage extends StatelessWidget {
         (user?.salesmanId.isEmpty ?? true)) {
       return Scaffold(
         appBar: AppBar(
-          title: Text('QAMVIO • ${user?.role.label ?? ''}'),
-          actions: [
+          title: Text(posText('QAMVIO • @0', [posText(user?.role.label ?? '')])),
+          actions: [const LanguageMenu(compact:true),
             IconButton(
-              tooltip: 'Lock / Logout',
+              tooltip: posText('Lock / Logout'),
               onPressed: () => LocalAuthService.instance.logout(),
               icon: const Icon(Icons.lock_outline_rounded),
             ),
           ],
         ),
-        body: const QamvioEmptyState(
+        body: QamvioEmptyState(
           icon: Icons.link_off_rounded,
-          title: 'Account not linked',
+          title: posText('Account not linked'),
           subtitle:
-              'This Salesman login is not linked to a Salesman record. '
-              'Ask the Admin to link it from Users / Login.',
+              posText('This Salesman login is not linked to a Salesman record. Ask the Admin to link it from Users / Login.'),
         ),
       );
     }
 
     final items = <(AppPage, IconData, String, Widget)>[
-      (AppPage.saleInvoice,Icons.point_of_sale_rounded,'Sales / Cash Report',const SalesPage()),
-      (AppPage.customers,Icons.groups_rounded,'Customers',const PartyPage(type:PartyType.customer)),
-      (AppPage.customerLoans,Icons.credit_score_rounded,'Customer Loans',const CustomerLoansV15Page()),
-      (AppPage.customerStatement,Icons.receipt_long_rounded,'Customer Statement',const CustomerStatementPage()),
-      (AppPage.salesmanStatement,Icons.assignment_ind_rounded,'Salesman Statement',const SalesmanStatementPage()),
-      (AppPage.stock,Icons.inventory_2_rounded,'Stock',const StockPage()),
-      (AppPage.stockLedger,Icons.format_list_numbered_rounded,'Stock Ledger',const StockLedgerPage()),
-      (AppPage.reports,Icons.analytics_rounded,'Reports',const ReportsPage()),
+      (AppPage.saleInvoice,Icons.point_of_sale_rounded,posText('Sales / Cash Report'),const SalesPage()),
+      (AppPage.customers,Icons.groups_rounded,posText('Customers'),const PartyPage(type:PartyType.customer)),
+      (AppPage.customerLoans,Icons.credit_score_rounded,posText('Customer Loans'),const CustomerLoansV15Page()),
+      (AppPage.customerStatement,Icons.receipt_long_rounded,posText('Customer Statement'),const CustomerStatementPage()),
+      (AppPage.salesmanStatement,Icons.assignment_ind_rounded,posText('Salesman Statement'),const SalesmanStatementPage()),
+      (AppPage.stock,Icons.inventory_2_rounded,posText('Stock'),const StockPage()),
+      (AppPage.stockLedger,Icons.format_list_numbered_rounded,posText('Stock Ledger'),const StockLedgerPage()),
+      (AppPage.reports,Icons.analytics_rounded,posText('Reports'),const ReportsPage()),
     ];
 
     return Scaffold(
       backgroundColor: const Color(0xFFF2F5FB),
       appBar: AppBar(
-        title: Text('QAMVIO • ${user?.role.label ?? ''}'),
-        actions: [
+        title: Text(posText('QAMVIO • @0', [posText(user?.role.label ?? '')])),
+        actions: [const LanguageMenu(compact:true),
           if(Permissions.canOpen(AppPage.quickSearch))
             IconButton(
-              tooltip:'Quick Search',
+              tooltip:posText('Quick Search'),
               onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const QuickSearchPage())),
               icon:const Icon(Icons.search_rounded),
             ),
           IconButton(
-            tooltip: 'Lock / Logout',
+            tooltip: posText('Lock / Logout'),
             onPressed: () => LocalAuthService.instance.logout(),
             icon: const Icon(Icons.lock_outline_rounded),
           ),
@@ -77,7 +79,7 @@ class RoleHomePage extends StatelessWidget {
         onDestinationSelected:(index) async {
           Future<void> open(AppPage page,Widget widget) async {
             if(!Permissions.canOpen(page)){
-              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('This page is not available for your login role.')));
+              ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(posText('This page is not available for your login role.'))));
               return;
             }
             await Navigator.push(context,MaterialPageRoute(builder:(_)=>widget));
@@ -99,13 +101,13 @@ class RoleHomePage extends StatelessWidget {
               await showModalBottomSheet<void>(
                 context:context,showDragHandle:true,
                 builder:(sheetContext)=>SafeArea(child:Wrap(children:[
-                  const ListTile(title:Text('More',style:TextStyle(fontWeight:FontWeight.w900))),
+                  ListTile(title:Text(posText('More'),style:TextStyle(fontWeight:FontWeight.w900))),
                   for(final item in items.where((e)=>Permissions.canOpen(e.$1)))
                     ListTile(leading:Icon(item.$2),title:Text(item.$3),onTap:(){
                       Navigator.pop(sheetContext);
                       Navigator.push(context,MaterialPageRoute(builder:(_)=>item.$4));
                     }),
-                  ListTile(leading:const Icon(Icons.logout_rounded),title:const Text('Login / Logout'),onTap:(){
+                  ListTile(leading:const Icon(Icons.logout_rounded),title:Text(posText('Login / Logout')),onTap:(){
                     Navigator.pop(sheetContext);LocalAuthService.instance.logout();
                   }),
                 ])),
@@ -113,12 +115,12 @@ class RoleHomePage extends StatelessWidget {
               break;
           }
         },
-        destinations:const [
-          NavigationDestination(icon:Icon(Icons.home_outlined),selectedIcon:Icon(Icons.home_rounded),label:'Home'),
-          NavigationDestination(icon:Icon(Icons.point_of_sale_outlined),selectedIcon:Icon(Icons.point_of_sale_rounded),label:'Sale'),
-          NavigationDestination(icon:Icon(Icons.inventory_2_outlined),selectedIcon:Icon(Icons.inventory_2_rounded),label:'Stock'),
-          NavigationDestination(icon:Icon(Icons.people_outline_rounded),selectedIcon:Icon(Icons.people_rounded),label:'People'),
-          NavigationDestination(icon:Icon(Icons.more_horiz_rounded),label:'More'),
+        destinations:[
+          NavigationDestination(icon:Icon(Icons.home_outlined),selectedIcon:Icon(Icons.home_rounded),label:posText('Home')),
+          NavigationDestination(icon:Icon(Icons.point_of_sale_outlined),selectedIcon:Icon(Icons.point_of_sale_rounded),label:posText('Sale')),
+          NavigationDestination(icon:Icon(Icons.inventory_2_outlined),selectedIcon:Icon(Icons.inventory_2_rounded),label:posText('Stock')),
+          NavigationDestination(icon:Icon(Icons.people_outline_rounded),selectedIcon:Icon(Icons.people_rounded),label:posText('People')),
+          NavigationDestination(icon:Icon(Icons.more_horiz_rounded),label:posText('More')),
         ],
       ),
       body: ListView(
@@ -147,7 +149,7 @@ class RoleHomePage extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'SIGNED IN • ${user?.loginId ?? ''} • ${user?.role.label ?? ''}',
+                  posText('SIGNED IN • @0 • @1', [user?.loginId ?? '', posText(user?.role.label ?? '')]),
                   style: const TextStyle(
                     color: Color(0xFFCBD5E1),
                     fontSize: 11,
@@ -155,7 +157,7 @@ class RoleHomePage extends StatelessWidget {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  user?.role==UserRole.viewer?'View only':'Restricted pages',
+                  user?.role==UserRole.viewer?posText('View only'):posText('Restricted pages'),
                   style: TextStyle(
                     color: Color(0xFF94A3B8),
                     fontSize: 10,

@@ -1,6 +1,7 @@
+import 'package:qamvio_pos/core/localization/pashto.dart';
 // The stored balance already includes opening credit, sales and recoveries.
 String? customerLoanSummary(Iterable<Map<String, Object?>> customers) {
-  final lines = StringBuffer('QAMVIO POS — Customer Loans\n\n');
+  final lines = StringBuffer(posText('QAMVIO POS — Customer Loans\n\n'));
   var cents = 0;
   for (final row in customers) {
     final balance = double.tryParse('${row['balance']}') ?? 0;
@@ -11,7 +12,7 @@ String? customerLoanSummary(Iterable<Map<String, Object?>> customers) {
     lines.writeln("${row['name']}: ${(due / 100).toStringAsFixed(2)}");
   }
   if (cents == 0) return null;
-  lines.write('\nTotal: ${(cents / 100).toStringAsFixed(2)}');
+  lines.write(posText('\nTotal: @0', [(cents / 100).toStringAsFixed(2)]));
   return lines.toString();
 }
 

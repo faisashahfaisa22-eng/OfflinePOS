@@ -1,3 +1,4 @@
+import 'package:qamvio_pos/core/localization/pashto.dart';
 import 'package:cryptography/cryptography.dart'
     show SecretBoxAuthenticationError;
 import 'package:material_ui/material_ui.dart';
@@ -63,7 +64,7 @@ class _RecycleBinPageState extends State<RecycleBinPage> {
       await load();
     } catch(e) {
       if(!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Restore failed: $e')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(posText('Restore failed: @0', [posError(e)]))));
     }
   }
 
@@ -71,11 +72,11 @@ class _RecycleBinPageState extends State<RecycleBinPage> {
     final ok=await showDialog<bool>(
       context:context,
       builder:(ctx)=>AlertDialog(
-        title:const Text('Delete Forever?'),
-        content:const Text('This removes the recycle record permanently. It cannot be restored.'),
+        title:Text(posText('Delete Forever?')),
+        content:Text(posText('This removes the recycle record permanently. It cannot be restored.')),
         actions:[
-          TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Cancel')),
-          FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Delete Forever')),
+          TextButton(onPressed:()=>Navigator.pop(ctx,false),child:Text(posText('Cancel'))),
+          FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:Text(posText('Delete Forever'))),
         ],
       ),
     );
@@ -90,11 +91,11 @@ class _RecycleBinPageState extends State<RecycleBinPage> {
     final ok=await showDialog<bool>(
       context:context,
       builder:(ctx)=>AlertDialog(
-        title:const Text('Empty Recycle Bin?'),
-        content:Text('Permanently delete all ${rows.length} recycle records?'),
+        title:Text(posText('Empty Recycle Bin?')),
+        content:Text(posText('Permanently delete all @0 recycle records?', [rows.length])),
         actions:[
-          TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Cancel')),
-          FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Empty Recycle Bin')),
+          TextButton(onPressed:()=>Navigator.pop(ctx,false),child:Text(posText('Cancel'))),
+          FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:Text(posText('Empty Recycle Bin'))),
         ],
       ),
     );
@@ -108,10 +109,10 @@ class _RecycleBinPageState extends State<RecycleBinPage> {
   @override
   Widget build(BuildContext context)=>Scaffold(
     appBar:AppBar(
-      title:const Text('Recycle Bin'),
+      title:Text(posText('Recycle Bin')),
       actions:[
         IconButton(
-          tooltip:'Empty Recycle Bin',
+          tooltip:posText('Empty Recycle Bin'),
           onPressed:rows.isEmpty?null:empty,
           icon:const Icon(Icons.delete_forever_outlined),
         ),
@@ -122,25 +123,25 @@ class _RecycleBinPageState extends State<RecycleBinPage> {
       :ListView(
         padding:QamvioUi.pagePadding,
         children:[
-          const QamvioPageIntro(
-            title:'Recycle Bin',
-            subtitle:'Restore deleted business records or delete them forever.',
+          QamvioPageIntro(
+            title:posText('Recycle Bin'),
+            subtitle:posText('Restore deleted business records or delete them forever.'),
             icon:Icons.recycling_rounded,
           ),
           const SizedBox(height:16),
           TextField(
             controller:search,
-            decoration:const InputDecoration(
-              labelText:'Search recycle bin',
+            decoration:InputDecoration(
+              labelText:posText('Search recycle bin'),
               prefixIcon:Icon(Icons.search_rounded),
             ),
           ),
           const SizedBox(height:14),
           if(filtered.isEmpty)
-            const QamvioEmptyState(
+            QamvioEmptyState(
               icon:Icons.recycling_outlined,
-              title:'Recycle Bin is empty',
-              subtitle:'Soft-deleted records will appear here.',
+              title:posText('Recycle Bin is empty'),
+              subtitle:posText('Soft-deleted records will appear here.'),
             )
           else
             ...filtered.map((x)=>Card(
@@ -173,7 +174,7 @@ class _RecycleBinPageState extends State<RecycleBinPage> {
                     ),
                     const SizedBox(height:4),
                     Text(
-                      'Deleted: ${x['deleted_at']}',
+                      posText('Deleted: @0', [x['deleted_at']]),
                       style:Theme.of(context).textTheme.bodySmall,
                     ),
                     const SizedBox(height:10),
@@ -183,7 +184,7 @@ class _RecycleBinPageState extends State<RecycleBinPage> {
                           child:OutlinedButton.icon(
                             onPressed:()=>restore(x),
                             icon:const Icon(Icons.restore_rounded),
-                            label:const Text('Restore'),
+                            label:Text(posText('Restore')),
                           ),
                         ),
                         const SizedBox(width:8),
@@ -191,7 +192,7 @@ class _RecycleBinPageState extends State<RecycleBinPage> {
                           child:OutlinedButton.icon(
                             onPressed:()=>forever(x),
                             icon:const Icon(Icons.delete_forever_outlined),
-                            label:const Text('Delete Forever'),
+                            label:Text(posText('Delete Forever')),
                           ),
                         ),
                       ],
@@ -213,19 +214,19 @@ class DeleteEntryPage extends StatefulWidget {
 }
 
 class _DeleteEntryPageState extends State<DeleteEntryPage> {
-  static const sections=<String,String>{
-    'sales':'Sales',
-    'purchases':'Purchases',
-    'salesmen':'Salesmen',
-    'customerLoans':'Customer Loans',
-    'salesmanLoans':'Salesman Loans',
-    'supplierTransactions':'Supplier Payment / Receipt',
-    'expenses':'Expenses',
-    'capital':'Owner / Partner Money',
-    'stockAdjustments':'Stock Adjustments',
-    'customers':'Customers',
-    'suppliers':'Suppliers',
-    'products':'Products',
+  static Map<String,String> get sections=><String,String>{
+    'sales':posText('Sales'),
+    'purchases':posText('Purchases'),
+    'salesmen':posText('Salesmen'),
+    'customerLoans':posText('Customer Loans'),
+    'salesmanLoans':posText('Salesman Loans'),
+    'supplierTransactions':posText('Supplier Payment / Receipt'),
+    'expenses':posText('Expenses'),
+    'capital':posText('Owner / Partner Money'),
+    'stockAdjustments':posText('Stock Adjustments'),
+    'customers':posText('Customers'),
+    'suppliers':posText('Suppliers'),
+    'products':posText('Products'),
   };
   String section='sales';
   String clearSection='sales';
@@ -246,7 +247,7 @@ class _DeleteEntryPageState extends State<DeleteEntryPage> {
       id.clear();
       if(mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content:Text('Record moved to Recycle Bin.')),
+          SnackBar(content:Text(posText('Record moved to Recycle Bin.'))),
         );
       }
     } catch(e) {
@@ -261,14 +262,13 @@ class _DeleteEntryPageState extends State<DeleteEntryPage> {
     final ok=await showDialog<bool>(
       context:context,
       builder:(ctx)=>AlertDialog(
-        title:Text('Clear ${sections[clearSection]}?'),
-        content:const Text(
-          'Every record in this section will be moved to Recycle Bin one by one. '
-          'Make a backup first.',
+        title:Text(posText('Clear @0?', [posText(sections[clearSection] ?? '')])),
+        content:Text(
+          posText('Every record in this section will be moved to Recycle Bin one by one. Make a backup first.'),
         ),
         actions:[
-          TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Cancel')),
-          FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Clear Section')),
+          TextButton(onPressed:()=>Navigator.pop(ctx,false),child:Text(posText('Cancel'))),
+          FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:Text(posText('Clear Section'))),
         ],
       ),
     );
@@ -278,7 +278,7 @@ class _DeleteEntryPageState extends State<DeleteEntryPage> {
       await AppDatabase.instance.clearSectionToRecycle(clearSection);
       if(mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content:Text('Section moved to Recycle Bin.')),
+          SnackBar(content:Text(posText('Section moved to Recycle Bin.'))),
         );
       }
     } catch(e) {
@@ -290,13 +290,13 @@ class _DeleteEntryPageState extends State<DeleteEntryPage> {
 
   @override
   Widget build(BuildContext context)=>Scaffold(
-    appBar:AppBar(title:const Text('Delete Entry')),
+    appBar:AppBar(title:Text(posText('Delete Entry'))),
     body:ListView(
       padding:QamvioUi.pagePadding,
       children:[
-        const QamvioPageIntro(
-          title:'Delete Entry',
-          subtitle:'Delete one wrong entry or clear a data section. Always make a backup first.',
+        QamvioPageIntro(
+          title:posText('Delete Entry'),
+          subtitle:posText('Delete one wrong entry or clear a data section. Always make a backup first.'),
           icon:Icons.delete_sweep_rounded,
         ),
         const SizedBox(height:16),
@@ -306,11 +306,11 @@ class _DeleteEntryPageState extends State<DeleteEntryPage> {
             child:Column(
               crossAxisAlignment:CrossAxisAlignment.stretch,
               children:[
-                const Text('Delete by Record ID',style:TextStyle(fontWeight:FontWeight.w900,fontSize:18)),
+                Text(posText('Delete by Record ID'),style:TextStyle(fontWeight:FontWeight.w900,fontSize:18)),
                 const SizedBox(height:12),
                 DropdownButtonFormField<String>(
                   initialValue:section,
-                  decoration:const InputDecoration(labelText:'Section'),
+                  decoration:InputDecoration(labelText:posText('Section')),
                   items:[
                     for(final e in sections.entries)
                       DropdownMenuItem(value:e.key,child:Text(e.value)),
@@ -320,8 +320,8 @@ class _DeleteEntryPageState extends State<DeleteEntryPage> {
                 const SizedBox(height:10),
                 TextField(
                   controller:id,
-                  decoration:const InputDecoration(
-                    labelText:'Record ID',
+                  decoration:InputDecoration(
+                    labelText:posText('Record ID'),
                     prefixIcon:Icon(Icons.tag_rounded),
                   ),
                 ),
@@ -329,7 +329,7 @@ class _DeleteEntryPageState extends State<DeleteEntryPage> {
                 FilledButton.icon(
                   onPressed:busy?null:deleteOne,
                   icon:const Icon(Icons.delete_outline_rounded),
-                  label:const Text('Delete Record'),
+                  label:Text(posText('Delete Record')),
                 ),
               ],
             ),
@@ -342,11 +342,11 @@ class _DeleteEntryPageState extends State<DeleteEntryPage> {
             child:Column(
               crossAxisAlignment:CrossAxisAlignment.stretch,
               children:[
-                const Text('Clear Whole Section',style:TextStyle(fontWeight:FontWeight.w900,fontSize:18)),
+                Text(posText('Clear Whole Section'),style:TextStyle(fontWeight:FontWeight.w900,fontSize:18)),
                 const SizedBox(height:12),
                 DropdownButtonFormField<String>(
                   initialValue:clearSection,
-                  decoration:const InputDecoration(labelText:'Section'),
+                  decoration:InputDecoration(labelText:posText('Section')),
                   items:[
                     for(final e in sections.entries)
                       DropdownMenuItem(value:e.key,child:Text(e.value)),
@@ -357,7 +357,7 @@ class _DeleteEntryPageState extends State<DeleteEntryPage> {
                 OutlinedButton.icon(
                   onPressed:busy?null:clearAll,
                   icon:const Icon(Icons.delete_forever_outlined),
-                  label:const Text('Clear Section'),
+                  label:Text(posText('Clear Section')),
                 ),
               ],
             ),
@@ -409,26 +409,26 @@ class _SafetyCenterPageState extends State<SafetyCenterPage> {
     final ok=await showDialog<bool>(
       context:context,
       builder:(ctx)=>AlertDialog(
-        title:const Text('Business Setup'),
+        title:Text(posText('Business Setup')),
         content:SingleChildScrollView(
           child:Column(
             mainAxisSize:MainAxisSize.min,
             children:[
-              TextField(controller:name,decoration:const InputDecoration(labelText:'Business Name')),
+              TextField(controller:name,decoration:InputDecoration(labelText:posText('Business Name'))),
               const SizedBox(height:10),
-              TextField(controller:phone,decoration:const InputDecoration(labelText:'Phone')),
+              TextField(controller:phone,decoration:InputDecoration(labelText:posText('Phone'))),
               const SizedBox(height:10),
-              TextField(controller:address,decoration:const InputDecoration(labelText:'Address')),
+              TextField(controller:address,decoration:InputDecoration(labelText:posText('Address'))),
               const SizedBox(height:10),
-              TextField(controller:currency,decoration:const InputDecoration(labelText:'Currency')),
+              TextField(controller:currency,decoration:InputDecoration(labelText:posText('Currency'))),
               const SizedBox(height:10),
-              TextField(controller:type,decoration:const InputDecoration(labelText:'Business Type')),
+              TextField(controller:type,decoration:InputDecoration(labelText:posText('Business Type'))),
             ],
           ),
         ),
         actions:[
-          TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Cancel')),
-          FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Save')),
+          TextButton(onPressed:()=>Navigator.pop(ctx,false),child:Text(posText('Cancel'))),
+          FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:Text(posText('Save'))),
         ],
       ),
     );
@@ -467,16 +467,16 @@ class _SafetyCenterPageState extends State<SafetyCenterPage> {
       context:context,
       builder:(ctx)=>StatefulBuilder(
         builder:(ctx,setLocal)=>AlertDialog(
-          title:const Text('Opening Cash'),
+          title:Text(posText('Opening Cash')),
           content:Column(mainAxisSize:MainAxisSize.min,children:[
-            const Text('Enter only the actual cash available when you started using QAMVIO. Enter 0 if there was no cash.'),
+            Text(posText('Enter only the actual cash available when you started using QAMVIO. Enter 0 if there was no cash.')),
             const SizedBox(height:14),
-            TextField(controller:amount,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'Opening Cash Amount',prefixIcon:Icon(Icons.payments_outlined))),
+            TextField(controller:amount,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:InputDecoration(labelText:posText('Opening Cash Amount'),prefixIcon:Icon(Icons.payments_outlined))),
             const SizedBox(height:10),
             ListTile(
               contentPadding:EdgeInsets.zero,
               leading:const Icon(Icons.calendar_month_outlined),
-              title:const Text('Opening Date'),
+              title:Text(posText('Opening Date')),
               subtitle:Text(date.toIso8601String().substring(0,10)),
               onTap:() async {
                 final picked=await showDatePicker(context:ctx,firstDate:DateTime(2000),lastDate:DateTime(2100),initialDate:date);
@@ -485,8 +485,8 @@ class _SafetyCenterPageState extends State<SafetyCenterPage> {
             ),
           ]),
           actions:[
-            TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Cancel')),
-            FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Save Opening Cash')),
+            TextButton(onPressed:()=>Navigator.pop(ctx,false),child:Text(posText('Cancel'))),
+            FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:Text(posText('Save Opening Cash'))),
           ],
         ),
       ),
@@ -494,7 +494,7 @@ class _SafetyCenterPageState extends State<SafetyCenterPage> {
     if(ok==true) {
       final value=double.tryParse(amount.text.trim().replaceAll(',',''));
       if(value==null||value<0) {
-        if(mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Enter a valid amount of 0 or more.')));
+        if(mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(posText('Enter a valid amount of 0 or more.'))));
       } else {
         final db=await AppDatabase.instance.database;
         final now=DateTime.now().toUtc().toIso8601String();
@@ -509,7 +509,7 @@ class _SafetyCenterPageState extends State<SafetyCenterPage> {
   }
 
   Future<void> selfTest() async {
-    setState(() => testResult = 'Running…');
+    setState(() => testResult = posText('Running…'));
     final lines = <String>[];
 
     // 1) SQLCipher integrity + schema
@@ -519,7 +519,7 @@ class _SafetyCenterPageState extends State<SafetyCenterPage> {
       final value = integrity.isEmpty
           ? 'unknown'
           : integrity.first.values.first?.toString() ?? 'unknown';
-      lines.add('SQLCipher DB integrity: $value');
+      lines.add(posText('SQLCipher DB integrity: @0', [value]));
 
       final tables = Sqflite.firstIntValue(
             await db.rawQuery(
@@ -527,15 +527,15 @@ class _SafetyCenterPageState extends State<SafetyCenterPage> {
             ),
           ) ??
           0;
-      lines.add('Schema tables present: $tables');
+      lines.add(posText('Schema tables present: @0', [tables]));
     } catch (e) {
-      lines.add('SQLCipher DB check FAILED: $e');
+      lines.add(posText('SQLCipher DB check FAILED: @0', [posError(e)]));
     }
 
     // 2) Auth state
     final auth = LocalAuthService.instance;
-    lines.add('Local login unlocked: ${auth.unlocked ? 'YES' : 'NO'}');
-    lines.add('Active users: ${auth.users.where((u) => u.active).length}');
+    lines.add(posText('Local login unlocked: @0', [auth.unlocked ? posText('YES') : posText('NO')]));
+    lines.add(posText('Active users: @0', [auth.users.where((u) => u.active).length]));
 
     // 3) PBKDF2 determinism
     try {
@@ -550,15 +550,14 @@ class _SafetyCenterPageState extends State<SafetyCenterPage> {
         iterations: 1000,
       );
       lines.add(
-        'PBKDF2 iterations (production): ${CryptoUtils.kdfIterations}',
+        posText('PBKDF2 iterations (production): @0', [CryptoUtils.kdfIterations]),
       );
       lines.add(
-        'PBKDF2 deterministic: '
-        '${CryptoUtils.constantTimeEquals(k1, k2) ? 'YES' : 'NO'}',
+        posText('PBKDF2 deterministic: @0', [CryptoUtils.constantTimeEquals(k1, k2) ? posText('YES') : posText('NO')]),
       );
-      lines.add('PBKDF2 key length: ${k1.length} bytes');
+      lines.add(posText('PBKDF2 key length: @0 bytes', [k1.length]));
     } catch (e) {
-      lines.add('PBKDF2 FAILED: $e');
+      lines.add(posText('PBKDF2 FAILED: @0', [posError(e)]));
     }
 
     // 4) AES-GCM round trip + wrong-key rejection
@@ -573,7 +572,7 @@ class _SafetyCenterPageState extends State<SafetyCenterPage> {
         clear,
         const [1, 2, 3, 4, 5, 6, 7, 8],
       );
-      lines.add('AES-GCM round trip: ${ok ? 'YES' : 'NO'}');
+      lines.add(posText('AES-GCM round trip: @0', [ok ? posText('YES') : posText('NO')]));
 
       var wrongKeyRejected = false;
       try {
@@ -587,11 +586,10 @@ class _SafetyCenterPageState extends State<SafetyCenterPage> {
         // A non-authentication crypto error is still a failed self-test.
       }
       lines.add(
-        'AES-GCM wrong-key rejected: '
-        '${wrongKeyRejected ? 'YES' : 'NO'}',
+        posText('AES-GCM wrong-key rejected: @0', [wrongKeyRejected ? posText('YES') : posText('NO')]),
       );
     } catch (e) {
-      lines.add('AES-GCM FAILED: $e');
+      lines.add(posText('AES-GCM FAILED: @0', [posError(e)]));
     }
 
     // 5) Recovery code format
@@ -601,32 +599,31 @@ class _SafetyCenterPageState extends State<SafetyCenterPage> {
           CryptoUtils.normalizeRecoveryCode(code.toLowerCase());
       final okFormat =
           RegExp(r'^[A-Z2-9]{4}(-[A-Z2-9]{4}){3}$').hasMatch(code);
-      lines.add('Recovery code format: ${okFormat ? 'OK' : 'BAD'}');
+      lines.add(posText('Recovery code format: @0', [okFormat ? posText('OK') : posText('BAD')]));
       lines.add(
-        'Recovery code normalized length: ${normalized.length}',
+        posText('Recovery code normalized length: @0', [normalized.length]),
       );
     } catch (e) {
-      lines.add('Recovery code FAILED: $e');
+      lines.add(posText('Recovery code FAILED: @0', [posError(e)]));
     }
 
     // 6) Password policy
     final weak = CryptoUtils.validatePasswordStrength('short');
     final strong = CryptoUtils.validatePasswordStrength('abcd1234');
     lines.add(
-      'Password policy: weak rejected=${weak != null}, '
-      'strong accepted=${strong == null}',
+      posText('Password policy: weak rejected=@0, strong accepted=@1', [posText((weak != null).toString()), posText((strong == null).toString())]),
     );
 
     // 7) Cloud backup key derivation (only while unlocked)
     if (auth.unlocked) {
       try {
         final bk = await auth.backupKey();
-        lines.add('Cloud backup key derived: ${bk.length} bytes');
+        lines.add(posText('Cloud backup key derived: @0 bytes', [bk.length]));
       } catch (e) {
-        lines.add('Cloud backup key FAILED: $e');
+        lines.add(posText('Cloud backup key FAILED: @0', [posError(e)]));
       }
     } else {
-      lines.add('Cloud backup key: not available (locked)');
+      lines.add(posText('Cloud backup key: not available (locked)'));
     }
 
     if (mounted) {
@@ -636,15 +633,15 @@ class _SafetyCenterPageState extends State<SafetyCenterPage> {
 
   @override
   Widget build(BuildContext context)=>Scaffold(
-    appBar:AppBar(title:const Text('Safety Center')),
+    appBar:AppBar(title:Text(posText('Safety Center'))),
     body:loading
       ?const Center(child:CircularProgressIndicator())
       :ListView(
         padding:QamvioUi.pagePadding,
         children:[
-          const QamvioPageIntro(
+          QamvioPageIntro(
             title:'',
-            subtitle:'Security status, business setup and local data protection.',
+            subtitle:posText('Security status, business setup and local data protection.'),
             icon:Icons.shield_rounded,
           ),
           const SizedBox(height:16),
@@ -658,23 +655,23 @@ class _SafetyCenterPageState extends State<SafetyCenterPage> {
             child:Column(
               crossAxisAlignment:CrossAxisAlignment.start,
               children:[
-                const Text('🔒 Security Status',style:TextStyle(fontWeight:FontWeight.w900,fontSize:19)),
+                Text(posText('🔒 Security Status'),style:TextStyle(fontWeight:FontWeight.w900,fontSize:19)),
                 const SizedBox(height:12),
                 Wrap(
                   spacing:8,
                   runSpacing:8,
-                  children:const [
-                    _SecurityBadge('✓ SQLCipher','Encrypted DB'),
-                    _SecurityBadge('✓ PBKDF2-600k','Password KDF'),
-                    _SecurityBadge('✓ AES-GCM-256','Cloud Backup'),
-                    _SecurityBadge('✓ Secure Storage','Key Wrapping'),
+                  children:[
+                    _SecurityBadge('✓ SQLCipher',posText('Encrypted DB')),
+                    _SecurityBadge('✓ PBKDF2-600k',posText('Password KDF')),
+                    _SecurityBadge('✓ AES-GCM-256',posText('Cloud Backup')),
+                    _SecurityBadge(posText('✓ Secure Storage'),posText('Key Wrapping')),
                   ],
                 ),
                 const SizedBox(height:12),
                 FilledButton.icon(
                   onPressed:selfTest,
                   icon:const Icon(Icons.science_outlined),
-                  label:const Text('Run Security Self-Test'),
+                  label:Text(posText('Run Security Self-Test')),
                 ),
                 if(testResult.isNotEmpty) ...[
                   const SizedBox(height:10),
@@ -690,27 +687,27 @@ class _SafetyCenterPageState extends State<SafetyCenterPage> {
               child:Column(
                 crossAxisAlignment:CrossAxisAlignment.start,
                 children:[
-                  const Text('Business Settings',style:TextStyle(fontWeight:FontWeight.w900,fontSize:18)),
+                  Text(posText('Business Settings'),style:TextStyle(fontWeight:FontWeight.w900,fontSize:18)),
                   const SizedBox(height:10),
-                  _row('Business Name',settings['business_name']??'Not set'),
-                  _row('Phone',settings['business_phone']??'—'),
-                  _row('Address',settings['business_address']??'—'),
-                  _row('Currency',settings['currency']??'AFN'),
-                  _row('Business Type',settings['business_type']??'General'),
+                  _row(posText('Business Name'),settings['business_name']??posText('Not set')),
+                  _row(posText('Phone'),settings['business_phone']??'—'),
+                  _row(posText('Address'),settings['business_address']??'—'),
+                  _row(posText('Currency'),settings['currency']??'AFN'),
+                  _row(posText('Business Type'),settings['business_type']??posText('General')),
                   const SizedBox(height:12),
                   OutlinedButton.icon(
                     onPressed:editBusiness,
                     icon:const Icon(Icons.edit_outlined),
-                    label:const Text('Edit Business Setup'),
+                    label:Text(posText('Edit Business Setup')),
                   ),
                   const Divider(height:24),
-                  _row('Opening Cash',settings['opening_cash']??'0'),
-                  _row('Opening Date',settings['opening_cash_date']??'—'),
+                  _row(posText('Opening Cash'),settings['opening_cash']??'0'),
+                  _row(posText('Opening Date'),settings['opening_cash_date']??'—'),
                   const SizedBox(height:8),
                   OutlinedButton.icon(
                     onPressed:editOpeningCash,
                     icon:const Icon(Icons.account_balance_wallet_outlined),
-                    label:const Text('Set Opening Cash'),
+                    label:Text(posText('Set Opening Cash')),
                   ),
                 ],
               ),
@@ -724,9 +721,9 @@ class _SafetyCenterPageState extends State<SafetyCenterPage> {
                 radius:26,
                 backgroundImage:AssetImage('assets/shah_faisal_safi.webp'),
               ),
-              title:const Text('About QAMVIO POS',
+              title:Text(posText('About QAMVIO POS'),
                 style:TextStyle(fontWeight:FontWeight.w800)),
-              subtitle:const Text('Founder, developer and contact details'),
+              subtitle:Text(posText('Founder, developer and contact details')),
               trailing:const Icon(Icons.arrow_forward_ios_rounded,size:16),
               onTap:()=>showPosAbout(context),
             ),

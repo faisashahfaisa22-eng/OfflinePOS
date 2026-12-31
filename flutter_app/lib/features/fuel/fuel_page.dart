@@ -1,3 +1,4 @@
+import 'package:qamvio_pos/core/localization/pashto.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 
@@ -126,16 +127,16 @@ class _FuelPageState extends State<FuelPage> {
       context:context,
       builder:(ctx)=>StatefulBuilder(
         builder:(ctx,setLocal)=>AlertDialog(
-          title:Text(existing==null?'Fuel Tanks':'Edit Fuel Tank'),
+          title:Text(existing==null?posText('Fuel Tanks'):posText('Edit Fuel Tank')),
           content:SingleChildScrollView(
             child:Column(
               mainAxisSize:MainAxisSize.min,
               children:[
-                TextField(controller:name,decoration:const InputDecoration(labelText:'Tank Name')),
+                TextField(controller:name,decoration:InputDecoration(labelText:posText('Tank Name'))),
                 const SizedBox(height:10),
                 DropdownButtonFormField<String>(
                   initialValue:productId,
-                  decoration:const InputDecoration(labelText:'Fuel Product'),
+                  decoration:InputDecoration(labelText:posText('Fuel Product')),
                   items:[
                     for(final p in products)
                       DropdownMenuItem(value:p['id'].toString(),child:Text(p['name'].toString())),
@@ -143,17 +144,17 @@ class _FuelPageState extends State<FuelPage> {
                   onChanged:(v)=>setLocal(()=>productId=v??productId),
                 ),
                 const SizedBox(height:10),
-                TextField(controller:capacity,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'Capacity (L)')),
+                TextField(controller:capacity,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:InputDecoration(labelText:posText('Capacity (L)'))),
                 const SizedBox(height:10),
-                TextField(controller:opening,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'Opening Liters')),
+                TextField(controller:opening,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:InputDecoration(labelText:posText('Opening Liters'))),
                 const SizedBox(height:10),
-                TextField(controller:note,decoration:const InputDecoration(labelText:'Note')),
+                TextField(controller:note,decoration:InputDecoration(labelText:posText('Note'))),
               ],
             ),
           ),
           actions:[
-            TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Cancel')),
-            FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:Text(existing==null?'Save Tank':'Update Tank')),
+            TextButton(onPressed:()=>Navigator.pop(ctx,false),child:Text(posText('Cancel'))),
+            FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:Text(existing==null?posText('Save Tank'):posText('Update Tank'))),
           ],
         ),
       ),
@@ -185,16 +186,16 @@ class _FuelPageState extends State<FuelPage> {
       context:context,
       builder:(ctx)=>StatefulBuilder(
         builder:(ctx,setLocal)=>AlertDialog(
-          title:Text(existing==null?'Pumps / Nozzles':'Edit Nozzle'),
+          title:Text(existing==null?posText('Pumps / Nozzles'):posText('Edit Nozzle')),
           content:SingleChildScrollView(
             child:Column(
               mainAxisSize:MainAxisSize.min,
               children:[
-                TextField(controller:name,decoration:const InputDecoration(labelText:'Nozzle / Pump Name')),
+                TextField(controller:name,decoration:InputDecoration(labelText:posText('Nozzle / Pump Name'))),
                 const SizedBox(height:10),
                 DropdownButtonFormField<String>(
                   initialValue:tankId,
-                  decoration:const InputDecoration(labelText:'Tank'),
+                  decoration:InputDecoration(labelText:posText('Tank')),
                   items:[
                     for(final t in tanks)
                       DropdownMenuItem(value:t['id'].toString(),child:Text(t['name'].toString())),
@@ -202,15 +203,15 @@ class _FuelPageState extends State<FuelPage> {
                   onChanged:(v)=>setLocal(()=>tankId=v??tankId),
                 ),
                 const SizedBox(height:10),
-                TextField(controller:opening,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'Opening Meter')),
+                TextField(controller:opening,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:InputDecoration(labelText:posText('Opening Meter'))),
                 const SizedBox(height:10),
-                TextField(controller:note,decoration:const InputDecoration(labelText:'Note')),
+                TextField(controller:note,decoration:InputDecoration(labelText:posText('Note'))),
               ],
             ),
           ),
           actions:[
-            TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Cancel')),
-            FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:Text(existing==null?'Save Nozzle':'Update Nozzle')),
+            TextButton(onPressed:()=>Navigator.pop(ctx,false),child:Text(posText('Cancel'))),
+            FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:Text(existing==null?posText('Save Nozzle'):posText('Update Nozzle'))),
           ],
         ),
       ),
@@ -244,14 +245,14 @@ class _FuelPageState extends State<FuelPage> {
       context:context,
       builder:(ctx)=>StatefulBuilder(
         builder:(ctx,setLocal)=>AlertDialog(
-          title:const Text('Fuel Purchase / Tank Delivery'),
+          title:Text(posText('Fuel Purchase / Tank Delivery')),
           content:SingleChildScrollView(
             child:Column(
               mainAxisSize:MainAxisSize.min,
               children:[
                 ListTile(
                   contentPadding:EdgeInsets.zero,
-                  title:const Text('Date'),
+                  title:Text(posText('Date')),
                   subtitle:Text(_day(date)),
                   trailing:const Icon(Icons.calendar_month_outlined),
                   onTap:() async {
@@ -261,33 +262,33 @@ class _FuelPageState extends State<FuelPage> {
                 ),
                 DropdownButtonFormField<String>(
                   initialValue:supplierId,
-                  decoration:const InputDecoration(labelText:'Supplier'),
+                  decoration:InputDecoration(labelText:posText('Supplier')),
                   items:[for(final x in suppliers) DropdownMenuItem(value:x['id'].toString(),child:Text(x['name'].toString()))],
                   onChanged:(v)=>setLocal(()=>supplierId=v??supplierId),
                 ),
                 const SizedBox(height:10),
                 DropdownButtonFormField<String>(
                   initialValue:tankId,
-                  decoration:const InputDecoration(labelText:'Tank'),
+                  decoration:InputDecoration(labelText:posText('Tank')),
                   items:[for(final x in tanks) DropdownMenuItem(value:x['id'].toString(),child:Text(x['name'].toString()))],
                   onChanged:(v)=>setLocal(()=>tankId=v??tankId),
                 ),
                 const SizedBox(height:10),
-                TextField(controller:invoice,decoration:const InputDecoration(labelText:'Invoice No')),
+                TextField(controller:invoice,decoration:InputDecoration(labelText:posText('Invoice No'))),
                 const SizedBox(height:10),
-                TextField(controller:liters,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'Liters')),
+                TextField(controller:liters,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:InputDecoration(labelText:posText('Liters'))),
                 const SizedBox(height:10),
-                TextField(controller:cost,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'Cost / Liter')),
+                TextField(controller:cost,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:InputDecoration(labelText:posText('Cost / Liter'))),
                 const SizedBox(height:10),
-                TextField(controller:paid,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'Paid')),
+                TextField(controller:paid,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:InputDecoration(labelText:posText('Paid'))),
                 const SizedBox(height:10),
-                TextField(controller:note,decoration:const InputDecoration(labelText:'Note')),
+                TextField(controller:note,decoration:InputDecoration(labelText:posText('Note'))),
               ],
             ),
           ),
           actions:[
-            TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Cancel')),
-            FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Save Fuel Delivery')),
+            TextButton(onPressed:()=>Navigator.pop(ctx,false),child:Text(posText('Cancel'))),
+            FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:Text(posText('Save Fuel Delivery'))),
           ],
         ),
       ),
@@ -310,7 +311,7 @@ class _FuelPageState extends State<FuelPage> {
         );
         await load();
         } catch(e) {
-          if(mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Fuel entry failed: $e')));
+          if(mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(posText('Fuel entry failed: @0', [posError(e)]))));
         }
       }
     }
@@ -326,7 +327,7 @@ class _FuelPageState extends State<FuelPage> {
     final auth=LocalAuthService.instance;
     if(auth.isSalesmanUser&&auth.ownSalesmanId.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content:Text('This login is not linked to a Salesman account.')),
+        SnackBar(content:Text(posText('This login is not linked to a Salesman account.'))),
       );
       return;
     }
@@ -350,14 +351,14 @@ class _FuelPageState extends State<FuelPage> {
           final due=(gross-_n(cash.text)).clamp(0,double.infinity).toDouble();
           final recovery=(_n(cash.text)-gross).clamp(0,double.infinity).toDouble();
           return AlertDialog(
-            title:const Text('Nozzle Meter Sale / Shift'),
+            title:Text(posText('Nozzle Meter Sale / Shift')),
             content:SingleChildScrollView(
               child:Column(
                 mainAxisSize:MainAxisSize.min,
                 children:[
                   ListTile(
                     contentPadding:EdgeInsets.zero,
-                    title:const Text('Date'),
+                    title:Text(posText('Date')),
                     subtitle:Text(_day(date)),
                     trailing:const Icon(Icons.calendar_month_outlined),
                     onTap:() async {
@@ -365,11 +366,11 @@ class _FuelPageState extends State<FuelPage> {
                       if(d!=null) setLocal(()=>date=d);
                     },
                   ),
-                  TextField(controller:shift,decoration:const InputDecoration(labelText:'Shift',hintText:'Morning / Evening / Night')),
+                  TextField(controller:shift,decoration:InputDecoration(labelText:posText('Shift'),hintText:posText('Morning / Evening / Night'))),
                   const SizedBox(height:10),
                   DropdownButtonFormField<String>(
                     initialValue:nozzleId,
-                    decoration:const InputDecoration(labelText:'Nozzle'),
+                    decoration:InputDecoration(labelText:posText('Nozzle')),
                     items:[for(final x in nozzles) DropdownMenuItem(value:x['id'].toString(),child:Text(x['name'].toString()))],
                     onChanged:(v) {
                       nozzleId=v??nozzleId;
@@ -380,14 +381,14 @@ class _FuelPageState extends State<FuelPage> {
                     },
                   ),
                   const SizedBox(height:10),
-                  TextField(controller:invoice,decoration:const InputDecoration(labelText:'Invoice No',hintText:'Auto if blank')),
+                  TextField(controller:invoice,decoration:InputDecoration(labelText:posText('Invoice No'),hintText:posText('Auto if blank'))),
                   const SizedBox(height:10),
                   DropdownButtonFormField<String>(
                     initialValue:salesmanId,
-                    decoration:const InputDecoration(labelText:'Salesman'),
+                    decoration:InputDecoration(labelText:posText('Salesman')),
                     items:[
                       if(!LocalAuthService.instance.isSalesmanUser)
-                        const DropdownMenuItem(value:'',child:Text('Select Salesman')),
+                        DropdownMenuItem(value:'',child:Text(posText('Select Salesman'))),
                       for(final x in salesmen) DropdownMenuItem(value:x['id'].toString(),child:Text(x['name'].toString())),
                     ],
                     onChanged:LocalAuthService.instance.isSalesmanUser
@@ -397,33 +398,33 @@ class _FuelPageState extends State<FuelPage> {
                   const SizedBox(height:10),
                   DropdownButtonFormField<String>(
                     initialValue:customerId,
-                    decoration:const InputDecoration(labelText:'Customer'),
+                    decoration:InputDecoration(labelText:posText('Customer')),
                     items:[
-                      const DropdownMenuItem(value:'',child:Text('Select Customer')),
+                      DropdownMenuItem(value:'',child:Text(posText('Select Customer'))),
                       for(final x in customers.where((c)=>salesmanId.isEmpty||c['salesman_id']?.toString()==salesmanId))
                         DropdownMenuItem(value:x['id'].toString(),child:Text(x['name'].toString())),
                     ],
                     onChanged:(v)=>setLocal(()=>customerId=v??''),
                   ),
                   const SizedBox(height:10),
-                  TextField(controller:opening,onChanged:(_)=>setLocal(() {}),keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'Opening Meter')),
+                  TextField(controller:opening,onChanged:(_)=>setLocal(() {}),keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:InputDecoration(labelText:posText('Opening Meter'))),
                   const SizedBox(height:10),
-                  TextField(controller:closing,onChanged:(_)=>setLocal(() {}),keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'Closing Meter')),
+                  TextField(controller:closing,onChanged:(_)=>setLocal(() {}),keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:InputDecoration(labelText:posText('Closing Meter'))),
                   const SizedBox(height:10),
-                  TextField(controller:price,onChanged:(_)=>setLocal(() {}),keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'Price / Liter')),
+                  TextField(controller:price,onChanged:(_)=>setLocal(() {}),keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:InputDecoration(labelText:posText('Price / Liter'))),
                   const SizedBox(height:10),
-                  TextField(controller:cash,onChanged:(_)=>setLocal(() {}),keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'Cash Received')),
+                  TextField(controller:cash,onChanged:(_)=>setLocal(() {}),keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:InputDecoration(labelText:posText('Cash Received'))),
                   const SizedBox(height:10),
-                  TextField(controller:note,decoration:const InputDecoration(labelText:'Note')),
+                  TextField(controller:note,decoration:InputDecoration(labelText:posText('Note'))),
                   const SizedBox(height:12),
                   Wrap(
                     spacing:8,
                     runSpacing:8,
                     children:[
-                      _small('Liters Sold',liters),
-                      _small('Gross Amount',gross),
-                      _small('Due',due),
-                      _small('Recovery',recovery),
+                      _small(posText('Liters Sold'),liters),
+                      _small(posText('Gross Amount'),gross),
+                      _small(posText('Due'),due),
+                      _small(posText('Recovery'),recovery),
                     ],
                   ),
                   const SizedBox(height:10),
@@ -432,14 +433,14 @@ class _FuelPageState extends State<FuelPage> {
                       cash.text=_m(gross);
                       setLocal(() {});
                     },
-                    child:const Text('Cash = Total'),
+                    child:Text(posText('Cash = Total')),
                   ),
                 ],
               ),
             ),
             actions:[
-              TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Cancel')),
-              FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Save Meter Sale')),
+              TextButton(onPressed:()=>Navigator.pop(ctx,false),child:Text(posText('Cancel'))),
+              FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:Text(posText('Save Meter Sale'))),
             ],
           );
         },
@@ -455,7 +456,7 @@ class _FuelPageState extends State<FuelPage> {
         )) {
           if(mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content:Text('You can only use customers linked to your Salesman account.')),
+              SnackBar(content:Text(posText('You can only use customers linked to your Salesman account.'))),
             );
           }
           return;
@@ -467,7 +468,7 @@ class _FuelPageState extends State<FuelPage> {
       if((gross-_n(cash.text)).abs()>0.0001&&customerId.isEmpty&&salesmanId.isEmpty) {
         if(mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content:Text('Select Customer or Salesman for due/recovery.')),
+            SnackBar(content:Text(posText('Select Customer or Salesman for due/recovery.'))),
           );
         }
       } else {
@@ -488,7 +489,7 @@ class _FuelPageState extends State<FuelPage> {
         );
         await load();
         } catch(e) {
-          if(mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Fuel entry failed: $e')));
+          if(mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(posText('Fuel entry failed: @0', [posError(e)]))));
         }
       }
     }
@@ -513,35 +514,35 @@ class _FuelPageState extends State<FuelPage> {
       context:context,
       builder:(ctx)=>StatefulBuilder(
         builder:(ctx,setLocal)=>AlertDialog(
-          title:const Text('Fuel Daily Closing'),
+          title:Text(posText('Fuel Daily Closing')),
           content:SingleChildScrollView(
             child:Column(
               mainAxisSize:MainAxisSize.min,
               children:[
                 ListTile(
                   contentPadding:EdgeInsets.zero,
-                  title:const Text('Date'),
+                  title:Text(posText('Date')),
                   subtitle:Text(_day(date)),
                   onTap:() async {
                     final d=await showDatePicker(context:ctx,firstDate:DateTime(2000),lastDate:DateTime(2100),initialDate:date);
                     if(d!=null) setLocal(()=>date=d);
                   },
                 ),
-                TextField(controller:opening,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'Opening Cash')),
+                TextField(controller:opening,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:InputDecoration(labelText:posText('Opening Cash'))),
                 const SizedBox(height:10),
-                TextField(controller:cashIn,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'Cash In')),
+                TextField(controller:cashIn,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:InputDecoration(labelText:posText('Cash In'))),
                 const SizedBox(height:10),
-                TextField(controller:cashOut,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'Cash Out')),
+                TextField(controller:cashOut,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:InputDecoration(labelText:posText('Cash Out'))),
                 const SizedBox(height:10),
-                TextField(controller:actual,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'Actual Cash')),
+                TextField(controller:actual,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:InputDecoration(labelText:posText('Actual Cash'))),
                 const SizedBox(height:10),
-                TextField(controller:note,decoration:const InputDecoration(labelText:'Note')),
+                TextField(controller:note,decoration:InputDecoration(labelText:posText('Note'))),
               ],
             ),
           ),
           actions:[
-            TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Cancel')),
-            FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Save Closing')),
+            TextButton(onPressed:()=>Navigator.pop(ctx,false),child:Text(posText('Cancel'))),
+            FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:Text(posText('Save Closing'))),
           ],
         ),
       ),
@@ -574,13 +575,13 @@ class _FuelPageState extends State<FuelPage> {
     final due=(sales-cash).clamp(0,double.infinity).toDouble();
 
     return Scaffold(
-      appBar:AppBar(title:const Text('⛽ Fuel / Oil Pump Control')),
+      appBar:AppBar(title:Text(posText('⛽ Fuel / Oil Pump Control'))),
       body:loading
         ?const Center(child:CircularProgressIndicator())
         :ListView(
           padding:QamvioUi.pagePadding,
           children:[
-            const Text('⛽ Fuel / Oil Pump Control',style:TextStyle(fontSize:25,fontWeight:FontWeight.w900)),
+            Text(posText('⛽ Fuel / Oil Pump Control'),style:TextStyle(fontSize:25,fontWeight:FontWeight.w900)),
             const SizedBox(height:8),
             Container(
               padding:const EdgeInsets.all(12),
@@ -589,10 +590,8 @@ class _FuelPageState extends State<FuelPage> {
                 borderRadius:BorderRadius.circular(10),
                 border:Border.all(color:const Color(0xFFBFDBFE)),
               ),
-              child:const Text(
-                'Fuel-pump mode connects meter sales, fuel deliveries, tank stock, customers, salesmen, '
-                'suppliers, expenses, invoices and cash book. Use this page for nozzle meter sales so tank '
-                'and product stock stay synchronized.',
+              child:Text(
+                posText('Fuel-pump mode connects meter sales, fuel deliveries, tank stock, customers, salesmen, suppliers, expenses, invoices and cash book. Use this page for nozzle meter sales so tank and product stock stay synchronized.'),
               ),
             ),
             const SizedBox(height:8),
@@ -600,13 +599,13 @@ class _FuelPageState extends State<FuelPage> {
               spacing:7,
               runSpacing:7,
               children:[
-                FilledButton(onPressed:()=>_open(const SalesPage()),child:const Text('Sales Invoice')),
-                OutlinedButton(onPressed:()=>_open(const PartyPage(type:PartyType.customer)),child:const Text('Customers')),
-                OutlinedButton(onPressed:()=>_open(const SalesmenPage()),child:const Text('Salesmen')),
-                if(admin) OutlinedButton(onPressed:()=>_open(const PartyPage(type:PartyType.supplier)),child:const Text('Suppliers')),
-                if(admin) OutlinedButton(onPressed:()=>_open(const ExpensesPage()),child:const Text('Expenses')),
-                if(admin) OutlinedButton(onPressed:()=>_open(const CashBookPage()),child:const Text('Cash Book')),
-                if(admin) OutlinedButton(onPressed:()=>_open(const ReportsPage()),child:const Text('Reports')),
+                FilledButton(onPressed:()=>_open(const SalesPage()),child:Text(posText('Sales Invoice'))),
+                OutlinedButton(onPressed:()=>_open(const PartyPage(type:PartyType.customer)),child:Text(posText('Customers'))),
+                OutlinedButton(onPressed:()=>_open(const SalesmenPage()),child:Text(posText('Salesmen'))),
+                if(admin) OutlinedButton(onPressed:()=>_open(const PartyPage(type:PartyType.supplier)),child:Text(posText('Suppliers'))),
+                if(admin) OutlinedButton(onPressed:()=>_open(const ExpensesPage()),child:Text(posText('Expenses'))),
+                if(admin) OutlinedButton(onPressed:()=>_open(const CashBookPage()),child:Text(posText('Cash Book'))),
+                if(admin) OutlinedButton(onPressed:()=>_open(const ReportsPage()),child:Text(posText('Reports'))),
               ],
             ),
             const SizedBox(height:12),
@@ -618,33 +617,33 @@ class _FuelPageState extends State<FuelPage> {
               crossAxisSpacing:8,
               childAspectRatio:1.7,
               children:[
-                QamvioStatCard(label:"Today's Liters Sold",value:_m(liters),icon:Icons.water_drop_outlined),
-                QamvioStatCard(label:"Today's Fuel Sales",value:_m(sales),icon:Icons.local_gas_station_outlined),
-                QamvioStatCard(label:"Today's Cash Received",value:_m(cash),icon:Icons.payments_outlined),
-                QamvioStatCard(label:"Today's Credit / Due",value:_m(due),icon:Icons.account_balance_wallet_outlined),
+                QamvioStatCard(label:posText('Today\'s Liters Sold'),value:_m(liters),icon:Icons.water_drop_outlined),
+                QamvioStatCard(label:posText('Today\'s Fuel Sales'),value:_m(sales),icon:Icons.local_gas_station_outlined),
+                QamvioStatCard(label:posText('Today\'s Cash Received'),value:_m(cash),icon:Icons.payments_outlined),
+                QamvioStatCard(label:posText('Today\'s Credit / Due'),value:_m(due),icon:Icons.account_balance_wallet_outlined),
               ],
             ),
             if(admin) ...[
               const SizedBox(height:14),
               _adminCard(
-                title:'Fuel Tanks',
-                notice:'Create fuel products first (Petrol, Diesel, etc.), then link each tank to one product. Product opening stock is synchronized from the opening liters of all linked tanks.',
+                title:posText('Fuel Tanks'),
+                notice:posText('Create fuel products first (Petrol, Diesel, etc.), then link each tank to one product. Product opening stock is synchronized from the opening liters of all linked tanks.'),
                 buttons:[
-                  OutlinedButton(onPressed:seedFuelProducts,child:const Text('Create Default Fuel Products')),
-                  FilledButton(onPressed:()=>tankDialog(),child:const Text('Save Tank')),
+                  OutlinedButton(onPressed:seedFuelProducts,child:Text(posText('Create Default Fuel Products'))),
+                  FilledButton(onPressed:()=>tankDialog(),child:Text(posText('Save Tank'))),
                 ],
                 table:_tankTable(),
               ),
               const SizedBox(height:12),
               _adminCard(
-                title:'Pumps / Nozzles',
-                buttons:[FilledButton(onPressed:()=>nozzleDialog(),child:const Text('Save Nozzle'))],
+                title:posText('Pumps / Nozzles'),
+                buttons:[FilledButton(onPressed:()=>nozzleDialog(),child:Text(posText('Save Nozzle')))],
                 table:_nozzleTable(),
               ),
               const SizedBox(height:12),
               _adminCard(
-                title:'Fuel Purchase / Tank Delivery',
-                buttons:[FilledButton(onPressed:deliveryDialog,child:const Text('Save Fuel Delivery'))],
+                title:posText('Fuel Purchase / Tank Delivery'),
+                buttons:[FilledButton(onPressed:deliveryDialog,child:Text(posText('Save Fuel Delivery')))],
                 table:_deliveryTable(),
               ),
             ],
@@ -655,11 +654,11 @@ class _FuelPageState extends State<FuelPage> {
                 child:Column(
                   crossAxisAlignment:CrossAxisAlignment.start,
                   children:[
-                    const Text('Nozzle Meter Sale / Shift',style:TextStyle(fontSize:19,fontWeight:FontWeight.w900)),
+                    Text(posText('Nozzle Meter Sale / Shift'),style:TextStyle(fontSize:19,fontWeight:FontWeight.w900)),
                     const SizedBox(height:5),
-                    const Text('Closing Meter − Opening Meter = Liters Sold. Saving creates a normal sales invoice automatically and updates stock, balances, reports and cash book.'),
+                    Text(posText('Closing Meter − Opening Meter = Liters Sold. Saving creates a normal sales invoice automatically and updates stock, balances, reports and cash book.')),
                     const SizedBox(height:10),
-                    FilledButton(onPressed:meterSaleDialog,child:const Text('Save Meter Sale')),
+                    FilledButton(onPressed:meterSaleDialog,child:Text(posText('Save Meter Sale'))),
                     const SizedBox(height:10),
                     _shiftTable(),
                   ],
@@ -675,8 +674,8 @@ class _FuelPageState extends State<FuelPage> {
                     spacing:8,
                     runSpacing:8,
                     children:[
-                      FilledButton.icon(onPressed:fuelClosing,icon:const Icon(Icons.event_available_outlined),label:const Text('Fuel Daily Closing')),
-                      OutlinedButton.icon(onPressed:()=>_open(const DailyClosingPage()),icon:const Icon(Icons.summarize_outlined),label:const Text('Business Daily Closing')),
+                      FilledButton.icon(onPressed:fuelClosing,icon:const Icon(Icons.event_available_outlined),label:Text(posText('Fuel Daily Closing'))),
+                      OutlinedButton.icon(onPressed:()=>_open(const DailyClosingPage()),icon:const Icon(Icons.summarize_outlined),label:Text(posText('Business Daily Closing'))),
                     ],
                   ),
                 ),
@@ -728,14 +727,14 @@ class _FuelPageState extends State<FuelPage> {
   Widget _tankTable()=>SingleChildScrollView(
     scrollDirection:Axis.horizontal,
     child:DataTable(
-      columns:const [
-        DataColumn(label:Text('Tank')),
-        DataColumn(label:Text('Product')),
-        DataColumn(label:Text('Capacity'),numeric:true),
-        DataColumn(label:Text('Opening'),numeric:true),
-        DataColumn(label:Text('Current Liters'),numeric:true),
-        DataColumn(label:Text('Free Capacity'),numeric:true),
-        DataColumn(label:Text('Status')),
+      columns:[
+        DataColumn(label:Text(posText('Tank'))),
+        DataColumn(label:Text(posText('Product'))),
+        DataColumn(label:Text(posText('Capacity')),numeric:true),
+        DataColumn(label:Text(posText('Opening')),numeric:true),
+        DataColumn(label:Text(posText('Current Liters')),numeric:true),
+        DataColumn(label:Text(posText('Free Capacity')),numeric:true),
+        DataColumn(label:Text(posText('Status'))),
         DataColumn(label:Text('')),
       ],
       rows:[
@@ -747,7 +746,7 @@ class _FuelPageState extends State<FuelPage> {
             DataCell(Text(_m(x['opening_liters']))),
             DataCell(Text(_m(x['current_stock']))),
             DataCell(Text(_m((_n(x['capacity'])-_n(x['current_stock'])).clamp(0,double.infinity)))),
-            DataCell(Text(_n(x['current_stock'])<=0?'EMPTY':'OK')),
+            DataCell(Text(_n(x['current_stock'])<=0?posText('EMPTY'):posText('OK'))),
             DataCell(IconButton(onPressed:()=>tankDialog(x),icon:const Icon(Icons.edit_outlined))),
           ]),
       ],
@@ -757,12 +756,12 @@ class _FuelPageState extends State<FuelPage> {
   Widget _nozzleTable()=>SingleChildScrollView(
     scrollDirection:Axis.horizontal,
     child:DataTable(
-      columns:const [
-        DataColumn(label:Text('Nozzle')),
-        DataColumn(label:Text('Tank')),
-        DataColumn(label:Text('Product')),
-        DataColumn(label:Text('Last Meter'),numeric:true),
-        DataColumn(label:Text('Note')),
+      columns:[
+        DataColumn(label:Text(posText('Nozzle'))),
+        DataColumn(label:Text(posText('Tank'))),
+        DataColumn(label:Text(posText('Product'))),
+        DataColumn(label:Text(posText('Last Meter')),numeric:true),
+        DataColumn(label:Text(posText('Note'))),
         DataColumn(label:Text('')),
       ],
       rows:[
@@ -782,15 +781,15 @@ class _FuelPageState extends State<FuelPage> {
   Widget _deliveryTable()=>SingleChildScrollView(
     scrollDirection:Axis.horizontal,
     child:DataTable(
-      columns:const [
-        DataColumn(label:Text('Date')),
-        DataColumn(label:Text('Supplier')),
-        DataColumn(label:Text('Tank')),
-        DataColumn(label:Text('Invoice')),
-        DataColumn(label:Text('Liters'),numeric:true),
-        DataColumn(label:Text('Cost/L'),numeric:true),
-        DataColumn(label:Text('Total'),numeric:true),
-        DataColumn(label:Text('Paid'),numeric:true),
+      columns:[
+        DataColumn(label:Text(posText('Date'))),
+        DataColumn(label:Text(posText('Supplier'))),
+        DataColumn(label:Text(posText('Tank'))),
+        DataColumn(label:Text(posText('Invoice'))),
+        DataColumn(label:Text(posText('Liters')),numeric:true),
+        DataColumn(label:Text(posText('Cost/L')),numeric:true),
+        DataColumn(label:Text(posText('Total')),numeric:true),
+        DataColumn(label:Text(posText('Paid')),numeric:true),
       ],
       rows:[
         for(final x in deliveries)
@@ -811,18 +810,18 @@ class _FuelPageState extends State<FuelPage> {
   Widget _shiftTable()=>SingleChildScrollView(
     scrollDirection:Axis.horizontal,
     child:DataTable(
-      columns:const [
-        DataColumn(label:Text('Date')),
-        DataColumn(label:Text('Shift')),
-        DataColumn(label:Text('Nozzle')),
-        DataColumn(label:Text('Invoice')),
-        DataColumn(label:Text('Salesman')),        DataColumn(label:Text('Customer')),
-        DataColumn(label:Text('Opening'),numeric:true),
-        DataColumn(label:Text('Closing'),numeric:true),
-        DataColumn(label:Text('Liters'),numeric:true),
-        DataColumn(label:Text('Price/L'),numeric:true),
-        DataColumn(label:Text('Total'),numeric:true),
-        DataColumn(label:Text('Cash'),numeric:true),
+      columns:[
+        DataColumn(label:Text(posText('Date'))),
+        DataColumn(label:Text(posText('Shift'))),
+        DataColumn(label:Text(posText('Nozzle'))),
+        DataColumn(label:Text(posText('Invoice'))),
+        DataColumn(label:Text(posText('Salesman'))),        DataColumn(label:Text(posText('Customer'))),
+        DataColumn(label:Text(posText('Opening')),numeric:true),
+        DataColumn(label:Text(posText('Closing')),numeric:true),
+        DataColumn(label:Text(posText('Liters')),numeric:true),
+        DataColumn(label:Text(posText('Price/L')),numeric:true),
+        DataColumn(label:Text(posText('Total')),numeric:true),
+        DataColumn(label:Text(posText('Cash')),numeric:true),
       ],
       rows:[
         for(final x in shifts)

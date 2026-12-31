@@ -1,3 +1,4 @@
+import 'package:qamvio_pos/core/localization/pashto.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/business/business_model_controller.dart';
@@ -14,19 +15,18 @@ class BusinessModelPage extends StatelessWidget {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text('Use ${type.label}?'),
+        title: Text(posText('Use @0?', [posText(type.label)])),
         content: Text(
-          'QAMVIO will tailor the dashboard and menu for this business model. '
-          'Your core sales, stock and accounts data stay in the same encrypted database.',
+          posText('QAMVIO will tailor the dashboard and menu for this business model. Your core sales, stock and accounts data stay in the same encrypted database.'),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
+            child: Text(posText('Cancel')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Continue'),
+            child: Text(posText('Continue')),
           ),
         ],
       ),
@@ -53,20 +53,20 @@ class BusinessModelPage extends StatelessWidget {
                   children: [
                     const Icon(Icons.admin_panel_settings_outlined, size: 54),
                     const SizedBox(height: 16),
-                    const Text(
-                      'Business setup requires Admin access',
+                    Text(
+                      posText('Business setup requires Admin access'),
                       textAlign: TextAlign.center,
                       style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900),
                     ),
                     const SizedBox(height: 8),
-                    const Text(
-                      'Sign in with the Admin account and choose the business model once for this device.',
+                    Text(
+                      posText('Sign in with the Admin account and choose the business model once for this device.'),
                       textAlign: TextAlign.center,
                     ),
                     const SizedBox(height: 18),
                     FilledButton(
                       onPressed: () => auth.logout(),
-                      child: const Text('Sign out'),
+                      child: Text(posText('Sign out')),
                     ),
                   ],
                 ),
@@ -79,11 +79,11 @@ class BusinessModelPage extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Business Setup'),
+        title: Text(posText('Business Setup')),
         actions: [
           TextButton(
             onPressed: () => auth.logout(),
-            child: const Text('Sign out'),
+            child: Text(posText('Sign out')),
           ),
         ],
       ),
@@ -91,10 +91,10 @@ class BusinessModelPage extends StatelessWidget {
         child: ListView(
           padding: QamvioUi.pagePadding,
           children: [
-            const QamvioPageIntro(
-              title: 'Choose your business model',
+            QamvioPageIntro(
+              title: posText('Choose your business model'),
               subtitle:
-                  'QAMVIO will show the tools that match your business. You can keep one simple app while each business gets its own workflow.',
+                  posText('QAMVIO will show the tools that match your business. You can keep one simple app while each business gets its own workflow.'),
               icon: Icons.storefront_rounded,
             ),
             const SizedBox(height: 18),
@@ -133,12 +133,9 @@ class BusinessModelPage extends StatelessWidget {
                       color: Theme.of(context).colorScheme.primary,
                     ),
                     const SizedBox(width: 10),
-                    const Expanded(
+                    Expanded(
                       child: Text(
-                        'Retail will not show Fuel tools. Oil / Fuel enables the fuel module. '
-                        'Pharmacy enables medicine and expiry tools. Restaurant currently uses '
-                        'QAMVIO core POS while restaurant-specific tables and kitchen workflow '
-                        'can be added as a separate module.',
+                        posText('Retail will not show Fuel tools. Oil / Fuel enables the fuel module. Pharmacy enables medicine and expiry tools. Restaurant currently uses QAMVIO core POS while restaurant-specific tables and kitchen workflow can be added as a separate module.'),
                       ),
                     ),
                   ],

@@ -1,3 +1,5 @@
+import 'package:qamvio_pos/core/localization/print_locale.dart';
+import 'package:qamvio_pos/core/localization/pashto.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
@@ -60,7 +62,7 @@ class _SalesPageState extends State<SalesPage> {
     final forced=user?.role==UserRole.salesman ? user?.salesmanId??'' : '';
     if(user?.role==UserRole.salesman&&forced.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content:Text('This login is not linked to a Salesman account.')),
+        SnackBar(content:Text(posText('This login is not linked to a Salesman account.'))),
       );
       return;
     }
@@ -81,11 +83,11 @@ class _SalesPageState extends State<SalesPage> {
     final ok=await showDialog<bool>(
       context:context,
       builder:(ctx)=>AlertDialog(
-        title:const Text('Delete Sale?'),
-        content:Text('Move invoice ${sale['invoice_no']} to Recycle Bin?'),
+        title:Text(posText('Delete Sale?')),
+        content:Text(posText('Move invoice @0 to Recycle Bin?', [sale['invoice_no']])),
         actions:[
-          TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Cancel')),
-          FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Delete')),
+          TextButton(onPressed:()=>Navigator.pop(ctx,false),child:Text(posText('Cancel'))),
+          FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:Text(posText('Delete'))),
         ],
       ),
     );
@@ -99,18 +101,18 @@ class _SalesPageState extends State<SalesPage> {
     try {
       await WhatsAppShare.shareInvoice(sale);
     } catch(e) {
-      if(mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('WhatsApp: $e')));
+      if(mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(posText('WhatsApp: @0', [posError(e)]))));
     }
   }
 
   @override
   Widget build(BuildContext context)=>Scaffold(
-    appBar:AppBar(title:const Text('Sales / Cash Report')),
+    appBar:AppBar(title:Text(posText('Sales / Cash Report'))),
     floatingActionButton:LocalAuthService.instance.canSell
       ?FloatingActionButton.extended(
         onPressed:()=>openInvoice(),
         icon:const Icon(Icons.add),
-        label:const Text('New Sale'),
+        label:Text(posText('New Sale')),
       )
       :null,
     body:loading
@@ -122,7 +124,7 @@ class _SalesPageState extends State<SalesPage> {
             FilledButton.icon(
               onPressed:()=>openInvoice(),
               icon:const Icon(Icons.add_shopping_cart_rounded),
-              label:const Text('New / Clear Form'),
+              label:Text(posText('New / Clear Form')),
             ),
           const SizedBox(height:14),
           Card(
@@ -131,20 +133,20 @@ class _SalesPageState extends State<SalesPage> {
               child:Column(
                 crossAxisAlignment:CrossAxisAlignment.start,
                 children:[
-                  const Text('Saved Sales',style:TextStyle(fontSize:19,fontWeight:FontWeight.w900)),
+                  Text(posText('Saved Sales'),style:TextStyle(fontSize:19,fontWeight:FontWeight.w900)),
                   const SizedBox(height:8),
                   SingleChildScrollView(
                     scrollDirection:Axis.horizontal,
                     child:DataTable(
-                      columns:const [
-                        DataColumn(label:Text('Date')),
-                        DataColumn(label:Text('Invoice')),
-                        DataColumn(label:Text('Customer')),
-                        DataColumn(label:Text('Salesman')),
-                        DataColumn(label:Text('Qty'),numeric:true),
-                        DataColumn(label:Text('Net Sale'),numeric:true),
-                        DataColumn(label:Text('Received'),numeric:true),
-                        DataColumn(label:Text('Due'),numeric:true),
+                      columns:[
+                        DataColumn(label:Text(posText('Date'))),
+                        DataColumn(label:Text(posText('Invoice'))),
+                        DataColumn(label:Text(posText('Customer'))),
+                        DataColumn(label:Text(posText('Salesman'))),
+                        DataColumn(label:Text(posText('Qty')),numeric:true),
+                        DataColumn(label:Text(posText('Net Sale')),numeric:true),
+                        DataColumn(label:Text(posText('Received')),numeric:true),
+                        DataColumn(label:Text(posText('Due')),numeric:true),
                         DataColumn(label:Text('')),
                       ],
                       rows:[
@@ -163,18 +165,18 @@ class _SalesPageState extends State<SalesPage> {
                               children:[
                                 if(LocalAuthService.instance.canSell)
                                   IconButton(
-                                    tooltip:'Edit',
+                                    tooltip:posText('Edit'),
                                     onPressed:()=>openInvoice(x),
                                     icon:const Icon(Icons.edit_outlined),
                                   ),
                                 IconButton(
-                                  tooltip:'WhatsApp',
+                                  tooltip:posText('WhatsApp'),
                                   onPressed:()=>share(x),
                                   icon:const Icon(Icons.chat_rounded),
                                 ),
                                 if(LocalAuthService.instance.isAdmin)
                                   IconButton(
-                                    tooltip:'Delete',
+                                    tooltip:posText('Delete'),
                                     onPressed:()=>deleteSale(x),
                                     icon:const Icon(Icons.delete_outline_rounded),
                                   ),
@@ -386,8 +388,8 @@ class _V15InvoicePageState extends State<V15InvoicePage> {
         title:Text(title),
         content:Text(text),
         actions:[
-          TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Cancel')),
-          FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Continue')),
+          TextButton(onPressed:()=>Navigator.pop(ctx,false),child:Text(posText('Cancel'))),
+          FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:Text(posText('Continue'))),
         ],
       ),
     )??false;
@@ -396,14 +398,14 @@ class _V15InvoicePageState extends State<V15InvoicePage> {
   Future<bool> _validate() async {
     if(cart.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content:Text('Enter sold quantity for at least one product.')),
+        SnackBar(content:Text(posText('Enter sold quantity for at least one product.'))),
       );
       return false;
     }
     if((due>0||recovery>0)&&customerId.isEmpty&&salesmanId.isEmpty) {
       if(!mounted) return false;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content:Text('Please select either a Customer or a Salesman so the due/recovery can be posted.')),
+        SnackBar(content:Text(posText('Please select either a Customer or a Salesman so the due/recovery can be posted.'))),
       );
       return false;
     }
@@ -411,7 +413,7 @@ class _V15InvoicePageState extends State<V15InvoicePage> {
       final c=customers.where((x)=>x['id'].toString()==customerId);
       final limit=c.isEmpty?0:_n(c.first['credit_limit']);
       if(limit>0&&newBalance>limit) {
-        if(!await _confirm('Customer Credit Limit','Customer credit limit is ${_money(limit)}. New balance will be ${_money(newBalance)}. Save anyway?')) {
+        if(!await _confirm(posText('Customer Credit Limit'),posText('Customer credit limit is @0. New balance will be @1. Save anyway?', [_money(limit), _money(newBalance)]))) {
           return false;
         }
       }
@@ -419,7 +421,7 @@ class _V15InvoicePageState extends State<V15InvoicePage> {
       final s=salesmen.where((x)=>x['id'].toString()==salesmanId);
       final limit=s.isEmpty?0:_n(s.first['credit_limit']);
       if(limit>0&&newBalance>limit) {
-        if(!await _confirm('Salesman Credit Limit','Salesman credit limit is ${_money(limit)}. New balance will be ${_money(newBalance)}. Save anyway?')) {
+        if(!await _confirm(posText('Salesman Credit Limit'),posText('Salesman credit limit is @0. New balance will be @1. Save anyway?', [_money(limit), _money(newBalance)]))) {
           return false;
         }
       }
@@ -451,13 +453,13 @@ class _V15InvoicePageState extends State<V15InvoicePage> {
       );
       if(!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content:Text(editing?'Invoice updated.':'Invoice saved.')),
+        SnackBar(content:Text(editing?posText('Invoice updated.'):posText('Invoice saved.'))),
       );
       Navigator.pop(context,true);
     } catch(e) {
       if(mounted) {
         setState(()=>saving=false);
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Invoice save failed: $e')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(posText('Invoice save failed: @0', [posError(e)]))));
       }
     }
   }
@@ -476,35 +478,33 @@ class _V15InvoicePageState extends State<V15InvoicePage> {
 
   Future<void> shareCurrent() async {
     final b=StringBuffer()
-      ..writeln('QAMVIO POS — Cash Report')
-      ..writeln('Vehicle No: ${vehicle.text}')
-      ..writeln('Salesman: $salesmanName')
-      ..writeln('Date: ${_date(date)}')
-      ..writeln('Customer: $customerName')
-      ..writeln('Invoice No: ${invoiceNo.text}')
+      ..writeln(posText('QAMVIO POS — Cash Report'))
+      ..writeln(posText('Vehicle No: @0', [vehicle.text]))
+      ..writeln(posText('Salesman: @0', [salesmanName]))
+      ..writeln(posText('Date: @0', [_date(date)]))
+      ..writeln(posText('Customer: @0', [customerName]))
+      ..writeln(posText('Invoice No: @0', [invoiceNo.text]))
       ..writeln()
-      ..writeln('Products:');
+      ..writeln(posText('Products:'));
     for(final x in cart.values) {
       b.writeln(
-        '• ${x['product_name']} | Price ${_money(x['price'])} | '
-        'Qty ${_money(x['qty'])} | Amount ${_money(_n(x['price'])*_n(x['qty']))} | '
-        'Discount ${_money(x['discount'])} | T Amount ${_money((_n(x['price'])*_n(x['qty'])-_n(x['discount'])).clamp(0,double.infinity))}',
+        posText('• @0 | Price @1 | Qty @2 | Amount @3 | Discount @4 | T Amount @5', [x['product_name'], _money(x['price']), _money(x['qty']), _money(_n(x['price'])*_n(x['qty'])), _money(x['discount']), _money((_n(x['price'])*_n(x['qty'])-_n(x['discount'])).clamp(0,double.infinity))]),
       );
     }
     b
       ..writeln()
-      ..writeln('G.TOTAL Qty: ${_money(totalQty)}')
-      ..writeln('Gross: ${_money(gross)}')
-      ..writeln('Discount: ${_money(lineDiscount)}')
-      ..writeln('Invoice Net Amount: ${_money(net)}')
-      ..writeln('Received Cash: ${_money(receivedValue)}')
-      ..writeln('Invoice Due: ${_money(due)}')
-      ..writeln('Recovery: ${_money(recovery)}')
-      ..writeln('Old Account Balance: ${_money(oldBalance)}')
-      ..writeln('New Account Balance: ${_money(newBalance)}')
-      ..writeln('Oil Expense: ${_money(oil.text)}')
-      ..writeln('Masre / Other Expense: ${_money(other.text)}')
-      ..writeln('Total Cash After Expenses: ${_money(totalCash)}');
+      ..writeln(posText('G.TOTAL Qty: @0', [_money(totalQty)]))
+      ..writeln(posText('Gross: @0', [_money(gross)]))
+      ..writeln(posText('Discount: @0', [_money(lineDiscount)]))
+      ..writeln(posText('Invoice Net Amount: @0', [_money(net)]))
+      ..writeln(posText('Received Cash: @0', [_money(receivedValue)]))
+      ..writeln(posText('Invoice Due: @0', [_money(due)]))
+      ..writeln(posText('Recovery: @0', [_money(recovery)]))
+      ..writeln(posText('Old Account Balance: @0', [_money(oldBalance)]))
+      ..writeln(posText('New Account Balance: @0', [_money(newBalance)]))
+      ..writeln(posText('Oil Expense: @0', [_money(oil.text)]))
+      ..writeln(posText('Masre / Other Expense: @0', [_money(other.text)]))
+      ..writeln(posText('Total Cash After Expenses: @0', [_money(totalCash)]));
     await WhatsAppShare.send(
       b.toString(),
       phone:customerId.isEmpty?null:customers.where((x)=>x['id'].toString()==customerId).firstOrNull?['phone']?.toString(),
@@ -516,6 +516,8 @@ class _V15InvoicePageState extends State<V15InvoicePage> {
     final doc=pw.Document();
     doc.addPage(
       pw.MultiPage(
+        theme: await receiptTheme(),
+        textDirection: usePashto ? pw.TextDirection.rtl : pw.TextDirection.ltr,
         pageFormat:PdfPageFormat.a4,
         margin:const pw.EdgeInsets.all(28),
         build:(ctx)=>[
@@ -526,14 +528,14 @@ class _V15InvoicePageState extends State<V15InvoicePage> {
           pw.Text(settings['business_phone']??''),
           pw.Text(settings['business_address']??''),
           pw.SizedBox(height:10),
-          pw.Text('Cash Report',style:pw.TextStyle(fontSize:18,fontWeight:pw.FontWeight.bold)),
+          pw.Text(posText('Cash Report'),style:pw.TextStyle(fontSize:18,fontWeight:pw.FontWeight.bold)),
           pw.SizedBox(height:6),
           pw.Wrap(spacing:18,runSpacing:4,children:[
-            pw.Text('Vehicle No: ${vehicle.text}'),
-            pw.Text('Salesman: $salesmanName'),
-            pw.Text('Date: ${_date(date)}'),
-            pw.Text('Customer: $customerName'),
-            pw.Text('Invoice No: ${invoiceNo.text}'),
+            pw.Text(posText('Vehicle No: @0', [vehicle.text])),
+            pw.Text(posText('Salesman: @0', [salesmanName])),
+            pw.Text(posText('Date: @0', [_date(date)])),
+            pw.Text(posText('Customer: @0', [customerName])),
+            pw.Text(posText('Invoice No: @0', [invoiceNo.text])),
           ]),
           pw.SizedBox(height:12),
           pw.Table(
@@ -542,7 +544,7 @@ class _V15InvoicePageState extends State<V15InvoicePage> {
               pw.TableRow(
                 decoration:const pw.BoxDecoration(color:PdfColors.grey300),
                 children:[
-                  for(final h in ['Products','Price','Qty','Amount','Discount','T Amount'])
+                  for(final h in [posText('Products'),posText('Price'),posText('Qty'),posText('Amount'),posText('Discount'),posText('T Amount')])
                     pw.Padding(padding:const pw.EdgeInsets.all(4),child:pw.Text(h,style:pw.TextStyle(fontWeight:pw.FontWeight.bold))),
                 ],
               ),
@@ -556,7 +558,7 @@ class _V15InvoicePageState extends State<V15InvoicePage> {
                   _pdfCell(_money((_n(x['price'])*_n(x['qty'])-_n(x['discount'])).clamp(0,double.infinity))),
                 ]),
               pw.TableRow(children:[
-                _pdfCell('G.TOTAL',bold:true),
+                _pdfCell(posText('G.TOTAL'),bold:true),
                 _pdfCell(''),
                 _pdfCell(_money(totalQty),bold:true),
                 _pdfCell(_money(gross),bold:true),
@@ -567,15 +569,15 @@ class _V15InvoicePageState extends State<V15InvoicePage> {
           ),
           pw.SizedBox(height:12),
           for(final pair in <(String,String)>[
-            ('Invoice Net Amount',_money(net)),
-            ('Received Cash',_money(receivedValue)),
-            ('Invoice Due',_money(due)),
-            ('Recovery',_money(recovery)),
-            ('Old Account Balance',_money(oldBalance)),
-            ('New Account Balance',_money(newBalance)),
-            ('Oil Expense',_money(oil.text)),
-            ('Masre / Other Expense',_money(other.text)),
-            ('Total Cash After Expenses',_money(totalCash)),
+            (posText('Invoice Net Amount'),_money(net)),
+            (posText('Received Cash'),_money(receivedValue)),
+            (posText('Invoice Due'),_money(due)),
+            (posText('Recovery'),_money(recovery)),
+            (posText('Old Account Balance'),_money(oldBalance)),
+            (posText('New Account Balance'),_money(newBalance)),
+            (posText('Oil Expense'),_money(oil.text)),
+            (posText('Masre / Other Expense'),_money(other.text)),
+            (posText('Total Cash After Expenses'),_money(totalCash)),
           ])
             pw.Padding(
               padding:const pw.EdgeInsets.symmetric(vertical:2),
@@ -588,8 +590,8 @@ class _V15InvoicePageState extends State<V15InvoicePage> {
           pw.Row(
             mainAxisAlignment:pw.MainAxisAlignment.spaceBetween,
             children:[
-              pw.Text('__________________\noffice'),
-              pw.Text('__________________\nsales man'),
+              pw.Text(posText('__________________\noffice')),
+              pw.Text(posText('__________________\nsales man')),
             ],
           ),
         ],
@@ -617,7 +619,7 @@ class _V15InvoicePageState extends State<V15InvoicePage> {
   @override
   Widget build(BuildContext context)=>Scaffold(
     appBar:AppBar(
-      title:Text(editing?'Edit Sales / Cash Report':'Sales / Cash Report'),
+      title:Text(editing?posText('Edit Sales / Cash Report'):posText('Sales / Cash Report')),
     ),
     body:loading
       ?const Center(child:CircularProgressIndicator())
@@ -631,9 +633,8 @@ class _V15InvoicePageState extends State<V15InvoicePage> {
               borderRadius:BorderRadius.circular(10),
               border:Border.all(color:const Color(0xFFBFDBFE)),
             ),
-            child:const Text(
-              'Due and recovery are automatic. Customer balance is used when a Customer is selected. '
-              'Otherwise Salesman due/recovery is posted automatically.',
+            child:Text(
+              posText('Due and recovery are automatic. Customer balance is used when a Customer is selected. Otherwise Salesman due/recovery is posted automatically.'),
             ),
           ),
           const SizedBox(height:10),
@@ -643,20 +644,20 @@ class _V15InvoicePageState extends State<V15InvoicePage> {
               child:Column(
                 crossAxisAlignment:CrossAxisAlignment.stretch,
                 children:[
-                  const Text('Cash Report',style:TextStyle(fontSize:21,fontWeight:FontWeight.w900)),
+                  Text(posText('Cash Report'),style:TextStyle(fontSize:21,fontWeight:FontWeight.w900)),
                   const SizedBox(height:12),
                   Wrap(
                     spacing:10,
                     runSpacing:10,
                     children:[
-                      SizedBox(width:180,child:TextField(controller:vehicle,decoration:const InputDecoration(labelText:'Vehicle No'))),
+                      SizedBox(width:180,child:TextField(controller:vehicle,decoration:InputDecoration(labelText:posText('Vehicle No')))),
                       SizedBox(width:210,child:_salesmanField()),
                       SizedBox(
                         width:170,
                         child:InkWell(
                           onTap:chooseDate,
                           child:InputDecorator(
-                            decoration:const InputDecoration(labelText:'Date'),
+                            decoration:InputDecoration(labelText:posText('Date')),
                             child:Text(_date(date)),
                           ),
                         ),
@@ -667,9 +668,9 @@ class _V15InvoicePageState extends State<V15InvoicePage> {
                         child:Column(
                           crossAxisAlignment:CrossAxisAlignment.stretch,
                           children:[
-                            TextField(controller:invoiceNo,decoration:const InputDecoration(labelText:'Invoice No')),
+                            TextField(controller:invoiceNo,decoration:InputDecoration(labelText:posText('Invoice No'))),
                             const SizedBox(height:5),
-                            OutlinedButton(onPressed:generateInvoiceNo,child:const Text('Auto No')),
+                            OutlinedButton(onPressed:generateInvoiceNo,child:Text(posText('Auto No'))),
                           ],
                         ),
                       ),
@@ -691,7 +692,7 @@ class _V15InvoicePageState extends State<V15InvoicePage> {
                             _updateOldBalance();
                             setState(() {});
                           },
-                          child:const Text('New / Clear Form'),
+                          child:Text(posText('New / Clear Form')),
                         ),
                       ),
                     ],
@@ -700,27 +701,27 @@ class _V15InvoicePageState extends State<V15InvoicePage> {
                   FilledButton.icon(
                     onPressed:addItem,
                     icon:const Icon(Icons.add),
-                    label:const Text('Add Item'),
+                    label:Text(posText('Add Item')),
                   ),
                   const SizedBox(height:8),
                   SingleChildScrollView(
                     scrollDirection:Axis.horizontal,
                     child:DataTable(
                       columnSpacing:14,
-                      columns:const [
-                        DataColumn(label:Text('Products')),
-                        DataColumn(label:Text('Price')),
-                        DataColumn(label:Text('Total Sale (Qty)')),
-                        DataColumn(label:Text('Amount')),
-                        DataColumn(label:Text('Discount')),
-                        DataColumn(label:Text('T Amount')),
+                      columns:[
+                        DataColumn(label:Text(posText('Products'))),
+                        DataColumn(label:Text(posText('Price'))),
+                        DataColumn(label:Text(posText('Total Sale (Qty)'))),
+                        DataColumn(label:Text(posText('Amount'))),
+                        DataColumn(label:Text(posText('Discount'))),
+                        DataColumn(label:Text(posText('T Amount'))),
                         DataColumn(label:Text('')),
                       ],
                       rows:[
                         for(final entry in cart.entries)
                           _lineRow(entry.key,entry.value),
                         DataRow(cells:[
-                          const DataCell(Text('G.TOTAL',style:TextStyle(fontWeight:FontWeight.w900))),
+                          DataCell(Text(posText('G.TOTAL'),style:TextStyle(fontWeight:FontWeight.w900))),
                           const DataCell(Text('')),
                           DataCell(Text(_money(totalQty),style:const TextStyle(fontWeight:FontWeight.w900))),
                           DataCell(Text(_money(gross),style:const TextStyle(fontWeight:FontWeight.w900))),
@@ -733,11 +734,11 @@ class _V15InvoicePageState extends State<V15InvoicePage> {
                   ),
                   const SizedBox(height:12),
                   _summaryBox(),                  const SizedBox(height:22),
-                  const Row(
+                  Row(
                     children:[
-                      Expanded(child:Column(children:[Divider(),Text('office')])),
+                      Expanded(child:Column(children:[Divider(),Text(posText('office'))])),
                       SizedBox(width:30),
-                      Expanded(child:Column(children:[Divider(),Text('sales man')])),
+                      Expanded(child:Column(children:[Divider(),Text(posText('sales man'))])),
                     ],
                   ),
                   const SizedBox(height:14),
@@ -747,22 +748,22 @@ class _V15InvoicePageState extends State<V15InvoicePage> {
                     children:[
                       FilledButton(
                         onPressed:saving?null:save,
-                        child:Text(saving?'Saving…':'Save Invoice'),
+                        child:Text(saving?posText('Saving…'):posText('Save Invoice')),
                       ),
                       if(editing)
                         OutlinedButton(
                           onPressed:()=>Navigator.pop(context),
-                          child:const Text('Cancel Edit'),
+                          child:Text(posText('Cancel Edit')),
                         ),
                       OutlinedButton.icon(
                         onPressed:printCurrent,
                         icon:const Icon(Icons.print_outlined),
-                        label:const Text('Print'),
+                        label:Text(posText('Print')),
                       ),
                       FilledButton.tonalIcon(
                         onPressed:shareCurrent,
                         icon:const Icon(Icons.chat_rounded),
-                        label:const Text('WhatsApp Bill'),
+                        label:Text(posText('WhatsApp Bill')),
                       ),
                     ],
                   ),
@@ -778,15 +779,15 @@ class _V15InvoicePageState extends State<V15InvoicePage> {
     final forced=(widget.forcedSalesmanId??'').isNotEmpty;
     if(forced) {
       return InputDecorator(
-        decoration:const InputDecoration(labelText:'Salesman'),
-        child:Text(salesmanName.isEmpty?'Linked Salesman':salesmanName),
+        decoration:InputDecoration(labelText:posText('Salesman')),
+        child:Text(salesmanName.isEmpty?posText('Linked Salesman'):salesmanName),
       );
     }
     return DropdownButtonFormField<String>(
       initialValue:salesmanId,
-      decoration:const InputDecoration(labelText:'Salesman'),
+      decoration:InputDecoration(labelText:posText('Salesman')),
       items:[
-        const DropdownMenuItem(value:'',child:Text('Select Salesman')),
+        DropdownMenuItem(value:'',child:Text(posText('Select Salesman'))),
         for(final x in salesmen)
           DropdownMenuItem(value:x['id'].toString(),child:Text(x['name'].toString())),
       ],
@@ -799,9 +800,9 @@ class _V15InvoicePageState extends State<V15InvoicePage> {
 
   Widget _customerField()=>DropdownButtonFormField<String>(
     initialValue:customerId,
-    decoration:const InputDecoration(labelText:'Customer'),
+    decoration:InputDecoration(labelText:posText('Customer')),
     items:[
-      const DropdownMenuItem(value:'',child:Text('Select Customer')),
+      DropdownMenuItem(value:'',child:Text(posText('Select Customer'))),
       for(final x in customers)
         DropdownMenuItem(value:x['id'].toString(),child:Text(x['name'].toString())),
     ],
@@ -889,27 +890,27 @@ class _V15InvoicePageState extends State<V15InvoicePage> {
     border:TableBorder.all(color:const Color(0xFFDFE4EE)),
     columnWidths:const {0:FlexColumnWidth(1.5),1:FlexColumnWidth(1)},
     children:[
-      _sumRow('Invoice Net Amount',Text(_money(net),style:const TextStyle(fontWeight:FontWeight.w900))),
-      _sumRow('Received Cash',TextField(
+      _sumRow(posText('Invoice Net Amount'),Text(_money(net),style:const TextStyle(fontWeight:FontWeight.w900))),
+      _sumRow(posText('Received Cash'),TextField(
         controller:received,
         keyboardType:const TextInputType.numberWithOptions(decimal:true),
         decoration:const InputDecoration(isDense:true),
       )),
-      _sumRow('Invoice Due',Text(_money(due),style:const TextStyle(fontWeight:FontWeight.w900))),
-      _sumRow('Recovery',Text(_money(recovery),style:const TextStyle(fontWeight:FontWeight.w900))),
-      _sumRow('Old Account Balance',Text(_money(oldBalance),style:const TextStyle(fontWeight:FontWeight.w900))),
-      _sumRow('New Account Balance',Text(_money(newBalance),style:const TextStyle(fontWeight:FontWeight.w900))),
-      _sumRow('Oil Expense',TextField(
+      _sumRow(posText('Invoice Due'),Text(_money(due),style:const TextStyle(fontWeight:FontWeight.w900))),
+      _sumRow(posText('Recovery'),Text(_money(recovery),style:const TextStyle(fontWeight:FontWeight.w900))),
+      _sumRow(posText('Old Account Balance'),Text(_money(oldBalance),style:const TextStyle(fontWeight:FontWeight.w900))),
+      _sumRow(posText('New Account Balance'),Text(_money(newBalance),style:const TextStyle(fontWeight:FontWeight.w900))),
+      _sumRow(posText('Oil Expense'),TextField(
         controller:oil,
         keyboardType:const TextInputType.numberWithOptions(decimal:true),
         decoration:const InputDecoration(isDense:true),
       )),
-      _sumRow('Masre / Other Expense',TextField(
+      _sumRow(posText('Masre / Other Expense'),TextField(
         controller:other,
         keyboardType:const TextInputType.numberWithOptions(decimal:true),
         decoration:const InputDecoration(isDense:true),
       )),
-      _sumRow('Total Cash After Expenses',Text(_money(totalCash),style:const TextStyle(fontWeight:FontWeight.w900))),
+      _sumRow(posText('Total Cash After Expenses'),Text(_money(totalCash),style:const TextStyle(fontWeight:FontWeight.w900))),
     ],
   );
 
@@ -956,14 +957,14 @@ class _ProductPickerState extends State<_ProductPicker> {
           height:MediaQuery.sizeOf(context).height*.72,
           child:Column(
             children:[
-              const Text('Add Item',style:TextStyle(fontSize:21,fontWeight:FontWeight.w900)),
+              Text(posText('Add Item'),style:TextStyle(fontSize:21,fontWeight:FontWeight.w900)),
               const SizedBox(height:10),
               TextField(
                 controller:search,
                 autofocus:true,
                 onChanged:(_)=>setState(() {}),
-                decoration:const InputDecoration(
-                  labelText:'Search Product',
+                decoration:InputDecoration(
+                  labelText:posText('Search Product'),
                   prefixIcon:Icon(Icons.search_rounded),
                 ),
               ),
@@ -975,7 +976,7 @@ class _ProductPickerState extends State<_ProductPicker> {
                     final x=rows[i];
                     return ListTile(
                       title:Text(x['name'].toString()),
-                      subtitle:Text('Stock ${_money(x['stock'])} • Price ${_money(x['price'])}'),
+                      subtitle:Text(posText('Stock @0 • Price @1', [_money(x['stock']), _money(x['price'])])),
                       trailing:const Icon(Icons.add_circle_outline_rounded),
                       onTap:()=>Navigator.pop(context,x),
                     );

@@ -480,7 +480,7 @@ class _StockLedgerPageState extends State<StockLedgerPage> {
       padding:QamvioUi.pagePadding,
       children:[
         const QamvioPageIntro(
-          title:'Stock Ledger',
+          title:'',
           subtitle:'Opening, purchases, adjustments and sales movement by product.',
           icon:Icons.format_list_numbered_rounded,
         ),

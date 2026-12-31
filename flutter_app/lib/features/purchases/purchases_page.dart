@@ -82,8 +82,6 @@ class _PurchasesPageState extends State<PurchasesPage> {
       :ListView(
         padding:QamvioUi.pagePadding,
         children:[
-          const Text('Purchases',style:TextStyle(fontSize:26,fontWeight:FontWeight.w900)),
-          const SizedBox(height:10),
           if(LocalAuthService.instance.canEdit)
             FilledButton.icon(
               onPressed:()=>openPurchase(),

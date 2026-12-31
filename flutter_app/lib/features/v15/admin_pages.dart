@@ -643,7 +643,7 @@ class _SafetyCenterPageState extends State<SafetyCenterPage> {
         padding:QamvioUi.pagePadding,
         children:[
           const QamvioPageIntro(
-            title:'Safety Center',
+            title:'',
             subtitle:'Security status, business setup and local data protection.',
             icon:Icons.shield_rounded,
           ),
